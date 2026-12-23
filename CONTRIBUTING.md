@@ -250,7 +250,7 @@ it is fixed. Describe it there without copying data, as above.
    - `start_coding_session`'s paragraph on a project in use
    - `import_documents`' list of what it refuses
 
-   Rule 9 of the opening text says what the assistant does when a tool
+   Rule 8 of the opening text says what the assistant does when a tool
    reports another program. When the rule's words change, change them in
    each of these texts too.
 

@@ -400,8 +400,12 @@ def _tools(mode="full"):
 # The readings read again (v0.15.3), 247 characters, 4 lines: 41,340 in 644.
 # Their readability reading, the one conversation said plainly: 41,470 in 646.
 # Their fix round, Codex's databases and Ultra's limit, 84 and a line: 41,554 in 647.
-README_LIMIT = 41_554
-README_LINES = 647
+# The branch of v0.15.5 left it at 41,361 in 647. The method release (ruling
+# 139): the review list kept in the project's folder, 55 characters
+# more: 41,416 in 647. Who built Exegete, and how, in the opening: 79
+# characters and a line: 41,495 in 648.
+README_LIMIT = 41_495
+README_LINES = 648
 
 
 def test_the_readme_stays_short():

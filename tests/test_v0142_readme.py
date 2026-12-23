@@ -100,8 +100,10 @@ def test_the_first_screen_says_what_it_does_and_where_to_go():
             # licence named, and what it costs, in "Start here")
             "Exegete is free, open-source software (LGPL-3.0-or-later) and "
             "costs nothing, though your assistant may (see \"Start here\").",
-            "It is an early version, an alpha, built by one researcher and "
-            "tested on Windows, macOS and Linux.",
+            # (v0.15.5, the method release: who built it, and how, in a
+            # sentence of its own, tests/test_v0155_readme_method.py)
+            "It is an early version, an alpha, tested on Windows, macOS "
+            "and Linux.",
             "Parts marked Experimental have had little or no use yet.",
             # (v0.15.4, the readability reading: the warning said as what
             # happens, for an order, as docs/WRITING.md asks)

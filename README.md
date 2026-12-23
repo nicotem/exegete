@@ -57,11 +57,12 @@ files by themselves. Before you use participants' data, read
 
 Exegete is free, open-source software (LGPL-3.0-or-later) and costs
 nothing, though your assistant may (see "Start here"). It is an early
-version, an alpha, built by one researcher and tested on Windows, macOS
-and Linux. Parts marked Experimental have had little or no use yet.
-[GitHub Issues](https://github.com/nicotem/exegete/issues), not email,
-takes questions and ideas. An issue is public, so participants' data put
-into one is published with it.
+version, an alpha, tested on Windows, macOS and Linux. One researcher,
+Niccolò Tempini, designed Exegete, built it with an AI assistant and is
+answerable for it. Parts marked Experimental have had little or no use
+yet. [GitHub Issues](https://github.com/nicotem/exegete/issues), not
+email, takes questions and ideas. An issue is public, so participants'
+data put into one is published with it.
 
 ## What you can do
 

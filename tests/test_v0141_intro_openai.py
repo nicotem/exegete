@@ -199,7 +199,9 @@ class TestTheIntroduction:
                 "not make it and have not endorsed it.") in compatibility
         assert ("[QualCoder](https://github.com/ccbogel/QualCoder) by Dr "
                 "Colin Curtain and Dr Kai Dröge") in readme
-        assert "built by one researcher" in opening
+        # (v0.15.5, the method release: the one researcher named, as the
+        # citation file names him, tests/test_v0155_readme_method.py)
+        assert "One researcher, Niccolò Tempini," in opening
         # The kappa headline: QualCoder's figure is not Cohen's kappa
         # (v0.15.2, the readability reading: Cohen's kappa beside it)
         assert ("**Compare two coders**, code by code, with Cohen's kappa "

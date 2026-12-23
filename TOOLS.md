@@ -920,6 +920,8 @@ the tool's description ask it not to.
 Exegete gives the assistant one brief: how it expects the assistant
 to work with you. The brief says what no single tool says:
 
+- who the assistant is to be, the principles it works by, and what
+  holds whatever is decided, even when you insist;
 - to work on the project only through these tools;
 - how the project, Exegete and QualCoder relate;
 - how changes and approval happen;
@@ -939,8 +941,10 @@ reaches it four ways:
   9 November 2026);
 - `read_brief()`, a tool in every tool set, whose description asks the
   assistant to call it once at the start of every conversation about a
-  project: it returns the full brief (about 14,600 characters), or in
-  the `core` set the short version;
+  project: it returns the full brief (about 33,400 characters), or in
+  the `core` set the short version followed by a paragraph that sums up
+  who the assistant is to be, its principles and what holds whatever is
+  decided;
 - the same full brief as the help topic `explain_ai_coding_tools('brief')`
   and the resource `exegete://guidance/brief`;
 - a one-line reminder in the answers that open or check a project
@@ -948,9 +952,10 @@ reaches it four ways:
   start a coding session (`start_coding_session`).
 
 The brief is **provisional**: it carries the tools' own rules, adds how
-to work with the researcher where no single tool says, and leaves out
-the lines that would take a position on method. A later release may
-change it.
+to work with the researcher where no single tool says, and says who the
+assistant is to be, the principles it works by and what holds whatever
+is decided, which take positions on method. A later release may change
+it.
 Once read, the full brief stays in that conversation and is sent again
 with every later request, until the host shortens the conversation.
 
@@ -1155,7 +1160,7 @@ declares, and each tool's own description says what each one does.
 > docs/installing-from-the-terminal.md for what that means for context length.
 
 **Project management:**
-- `read_brief()` - The assistant's brief (provisional): how Exegete expects the assistant to work with you. Its description asks the assistant to call it once at the start of every conversation about a project; it returns the full brief, or in the `core` set the short version, and reads nothing from the project. In every tool set (see "What the assistant is told" above)
+- `read_brief()` - The assistant's brief (provisional): how Exegete expects the assistant to work with you. Its description asks the assistant to call it once at the start of every conversation about a project; it returns the full brief, or in the `core` set the short version followed by a paragraph that sums up who the assistant is to be, its principles and what holds whatever is decided, and reads nothing from the project. In every tool set (see "What the assistant is told" above)
 - `list_available_projects(search_directories)` - Discover projects (folders ending in .qda) on your system; anything in a project's `Exegete` folder is left out, wherever a place searched leads
 - `select_project(project_path)` - Open/switch to a different project (reports `qualcoder_gui_signals`, `qualcoder_history` when the project or this computer shows a trace of QualCoder, or when the answer to "Do you also use QualCoder on this computer?" in Exegete's settings (`EXEGETE_USES_QUALCODER`, on the Terminal route) is yes or no (yes also when the switch "I use QualCoder on this computer" is on), with that answer as its `setting`, and `coder_name_notes` when a note on the researcher's own coder name in Exegete's settings applies, and remembers the selection for the recovery hint); a project kept in a project's `Exegete` folder is refused
 - `get_current_project()` - Show which project is open, whether the project's lock file is active (`qualcoder_open`: QualCoder 3.8.2 has the project open, or another conversation using Exegete is writing to it), and the 4.0 signs (`qualcoder_gui_signals`); `qualcoder_lock` names the lock file's kind when it is not an ordinary file (a named pipe or a folder, say), and every change to the project's database is then refused until that entry is moved out of the project folder; `qualcoder_history` gives the traces of QualCoder found when the project was selected, when there are any or when the answer to "Do you also use QualCoder on this computer?" is yes or no (yes also when the switch "I use QualCoder on this computer" is on), with that answer as `setting`; `pseudonyms_json` says whether the project's own `pseudonyms.json` is present and how many entries it has, never a name; `coder_name_notes` as `select_project` gives them; `files_exegete_keeps` lists the files kept for the project in its `Exegete` folder (name, kind, size and date, never their contents); Exegete names only the files it makes there, and anything else there is counted, never named

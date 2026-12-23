@@ -603,15 +603,42 @@ class TestProvisionalAndHeldBack:
         assert "until this project's statement on method" not in tools
 
 
+def test_what_holds_says_what_is_true_of_the_names_list():
+    """v0.15.5, the new brief, corrected by the lead on 23 December: its
+    list of what holds whatever is decided says that no tool shows the
+    assistant the list that maps real names to pseudonyms, and that the
+    assistant never opens it. It does not say that the list never enters
+    the conversation, which is untrue of names typed as a mapping for
+    pseudonymise_source. The list is served by read_brief and the help
+    topic `brief` in the full set, and by the brief's resource in both."""
+    places = {"full": ("read_brief's answer", "help brief",
+                       "exegete://guidance/brief"),
+              "core": ("exegete://guidance/brief",)}
+    for mode in TOOL_SETS:
+        with _in_set(mode):
+            served = {name: _flat(text)
+                      for name, text in _served_now().items()}
+        for name in places[mode]:
+            text = served[name]
+            holds = text[text.index("**What holds whatever is decided"):
+                         text.index("**1. Help, not judge.**")]
+            assert ("no tool shows you the list that maps real names to "
+                    "pseudonyms, you never open it") in holds, (mode, name)
+        for name, text in served.items():
+            assert "pseudonyms never enters the conversation" not in text, \
+                (mode, name)
+
+
 def test_the_tool_says_what_a_typed_mapping_sends():
     """v0.15.5, the new brief: its list of what holds whatever is decided
-    says that the list that maps real names to pseudonyms never enters the
-    conversation. pseudonymise_source also takes a mapping typed in the
-    conversation, and its advice for two people who share a name gives
-    the second person one. The names in a typed mapping reach the AI
-    provider with the conversation, and the tool's description says so
-    where the assistant types them, in the full set, the only one that
-    has the tool."""
+    says that no tool shows the assistant the list that maps real names
+    to pseudonyms, and that the assistant never opens it.
+    pseudonymise_source also takes a mapping typed in the conversation,
+    and its advice for two people who share a name gives the second
+    person one. The names in a typed mapping reach the AI provider with
+    the conversation, and the tool's description says so where the
+    assistant types them, in the full set, the only one that has the
+    tool."""
     for mode in TOOL_SETS:
         with _in_set(mode):
             tools = {tool.name: _flat(tool.description or "")

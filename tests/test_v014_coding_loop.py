@@ -256,7 +256,9 @@ class TestTheLabelOnTheWayToTheProject:
 
 class TestSessionsFromEarlierReleases:
     """A pre-v0.14 session file carries a number and a threshold; it
-    loads, shows no label, and applies the reason alone."""
+    loads and shows no label. Until v0.15.5 it applied the reason alone;
+    the apply now refuses it until it is labelled, then writes the label
+    and the reason."""
 
     @staticmethod
     def _old_session(qualcoder_db_path, status="approved"):
@@ -289,16 +291,24 @@ class TestSessionsFromEarlierReleases:
 
     @pytest.mark.parametrize("clock", [None, CLOCK_HOLDING_THE_OLD_NUMBER],
                              ids=["real-clock", "clock-at-22-17-10-852926"])
-    def test_it_applies_the_reason_alone_and_forgets_the_number(
+    def test_it_is_applied_once_labelled_and_forgets_the_number(
             self, setup_server, qualcoder_db_path, monkeypatch, clock):
         if clock is not None:
             fix_the_clock(monkeypatch, clock)
         sid, path = self._old_session(qualcoder_db_path)
-        out = call("apply_codings", coding_session_id=sid)
+        guid = "0f0f0f0f-0000-4000-8000-0000000000aa"
+        refused = jcall("apply_codings", coding_session_id=sid)
+        assert [f["reason"] for f in refused["failures"]] == [
+            server.READING_MISSING]
+        call("update_suggestion_status", coding_session_id=sid,
+             reopen=[guid])
+        jcall("edit_suggestion", coding_session_id=sid,
+              suggestion_guid=guid, reading="explicit")
+        out = approve_and_apply(sid, [guid])
         assert "Codings applied" in out, out
         memo = rows(qualcoder_db_path, "SELECT memo FROM code_text WHERE "
                     "owner = 'AI Coding Assistant'")[0]["memo"]
-        assert memo == "old reason"
+        assert memo == EXPLICIT + "\n\nold reason"
         saved = path.read_text()
         assert "confidence" not in saved       # min_confidence included
         # 0.85 as a value of its own, as for 0.95 above: the file's
@@ -1148,10 +1158,12 @@ class TestFixRoundTheLabelBelongsToItsCode:
         review = call("review_suggestions", coding_session_id=sid)
         assert "not given (cleared when the code was changed" in review
         assert "states it" not in review
-        assert "Codings applied" in approve_and_apply(sid, [guid])
-        memo = rows(qualcoder_db_path, "SELECT memo FROM code_text WHERE "
-                    "owner = 'AI Coding Assistant'")[0]["memo"]
-        assert memo == "reason for Stress"                  # no label
+        # until v0.15.5 applied with the reason alone; now refused
+        refused = json.loads(approve_and_apply(sid, [guid]))
+        assert [f["reason"] for f in refused["failures"]] == [
+            server.READING_MISSING]
+        assert rows(qualcoder_db_path, "SELECT memo FROM code_text WHERE "
+                    "owner = 'AI Coding Assistant'") == []
 
     def test_a_label_given_with_the_change_labels_the_new_pairing(
             self, setup_server, qualcoder_db_path):
@@ -2308,17 +2320,18 @@ class TestFixRound2TheMinors:
         assert "| `update_suggestion_status(coding_session_id, approve, " \
             "reject, reopen)` |" in guide
 
-    def test_apply_says_which_memos_have_no_reading(self, setup_server):
+    def test_apply_says_each_memo_has_its_reading(self, setup_server):
+        """Until v0.15.5 the answer counted the memos written without a
+        reading; the apply now refuses a suggestion without one, so
+        every memo has its reading."""
         sid = new_session()
         moved, kept = [r["guid"] for r in record(
             sid, item(), item(COPE, "Coping"))["recorded"]]
         cleared = jcall("edit_suggestion", coding_session_id=sid,
                         suggestion_guid=moved, code_name="Coping")
         assert "reading_cleared" in cleared
-        out = approve_and_apply(sid, [moved, kept])
-        flat = " ".join(out.split())
-        assert "Each memo gives the reading first (explicit or " \
-            "interpretive), then the reason; 1 had no reading" in flat
+        refused = json.loads(approve_and_apply(sid, [moved, kept]))
+        assert [f["guid"] for f in refused["failures"]] == [moved]
         sid = new_session()                 # every memo with its reading
         g = record(sid, item())["recorded"][0]["guid"]
         again = " ".join(approve_and_apply(sid, [g]).split())

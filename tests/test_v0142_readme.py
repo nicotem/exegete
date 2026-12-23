@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "src"))
 
 import exegete.server as server                   # noqa: E402
-from exegete import texts                         # noqa: E402
+from exegete import private_files, texts          # noqa: E402
 
 
 def _read(name):
@@ -149,10 +149,12 @@ def test_how_it_works_explains_before_it_instructs():
             # when anything is written, and not more than that: approving
             # marks, and the assistant writes in a step of its own
             # (the readability reading: one idea to a sentence; the
-            # label is the one What you can do defines)
-            "Suggested codings and proposed codes wait in a review list "
-            "outside the project. The assistant is told to show you each "
-            "passage with its label and its reason.",
+            # label is the one What you can do defines; v0.15.5: the
+            # review list kept in the project's folder, as from 0.15.4)
+            "Suggested codings and proposed codes wait in a review list, "
+            f"kept in the project's `{private_files.SESSIONS_FOLDER}` "
+            "folder. The assistant is told to show you each passage with "
+            "its label and its reason.",
             "Other changes, such as making a code or writing a memo, are "
             "made at once.",
             # the approval, with its reason and its limit

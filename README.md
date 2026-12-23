@@ -141,16 +141,16 @@ Exegete runs on your computer. It has no AI of its own.
 ```
 
 **When anything is written.** Reading changes nothing in your project.
-Suggested codings and proposed codes wait in a review list outside the
-project. The assistant is told to show you each passage with its label
-and its reason. Once you approve them, Exegete checks them again and
-takes a backup. Then it writes every approved coding, or none, under the
-AI coder name you chose. Other changes, such as making a code or writing
-a memo, are made at once. The larger ones show a preview first: merging
-or deleting codes and categories, replacing names, restoring a backup or
-clearing old ones, bringing documents in, correcting your own coder
-name, saving the names list and undoing a change. Coding with the
-assistant is described in
+Suggested codings and proposed codes wait in a review list, kept in the
+project's `Exegete coding sessions` folder. The assistant is told to
+show you each passage with its label and its reason. Once you approve
+them, Exegete checks them again and takes a backup. Then it writes every
+approved coding, or none, under the AI coder name you chose. Other
+changes, such as making a code or writing a memo, are made at once. The
+larger ones show a preview first: merging or deleting codes and
+categories, replacing names, restoring a backup or clearing old ones,
+bringing documents in, correcting your own coder name, saving the names
+list and undoing a change. Coding with the assistant is described in
 [AI_CODING_GUIDE.md](https://github.com/nicotem/exegete/blob/main/AI_CODING_GUIDE.md).
 
 A suggested coding takes this path:
@@ -162,9 +162,9 @@ You ask        "Suggest codings for coping in Interview 3"
 The assistant  reads the file through Exegete and suggests.
   │            Exegete checks each quote is the file's own words
   ▼
-Review list    outside your project, not yet written. The
-  │            assistant is told to show you each passage with
-  │            its label and its reason
+Review list    kept in your project's folder, not yet among
+  │            its codings. The assistant is told to show you
+  │            each passage with its label and its reason
   ▼
 You decide     approve, reject or reopen, in the conversation.
   │            The assistant passes it on: check the counts

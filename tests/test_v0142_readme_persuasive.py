@@ -38,7 +38,7 @@ sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(REPO / "scripts"))
 
 import exegete.server as server                   # noqa: E402
-from exegete import names, texts                  # noqa: E402
+from exegete import names, private_files, texts   # noqa: E402
 
 
 def _read(name):
@@ -590,9 +590,10 @@ def test_the_path_of_a_coding():
     drawn = _words(block)
     for words in ("reads the file through Exegete and suggests. Exegete "
                   "checks each quote is the file's own words",
-                  "outside your project, not yet written. The assistant is "
-                  "told to show you each passage with its label and its "
-                  "reason",
+                  # v0.15.5: kept with the project since 0.15.4
+                  "kept in your project's folder, not yet among its "
+                  "codings. The assistant is told to show you each passage "
+                  "with its label and its reason",
                   "approve, reject or reopen, in the conversation. The "
                   "assistant passes it on: check the counts",
                   "Exegete checks again, takes a backup, then writes every "
@@ -601,9 +602,13 @@ def test_the_path_of_a_coding():
         assert words in drawn, words
     section = _flat(raw)
     # (v0.15.2, the readability reading: one step to a sentence)
+    # (v0.15.5, the method release: the review list is kept in the
+    # project's folder, which 0.15.4 made the place of a new session)
     for words in ("Suggested codings and proposed codes wait in a review "
-                  "list outside the project. The assistant is told to show "
-                  "you each passage with its label and its reason.",
+                  "list, kept in the project's "
+                  f"`{private_files.SESSIONS_FOLDER}` folder. The assistant "
+                  "is told to show you each passage with its label and its "
+                  "reason.",
                   "Once you approve them, Exegete checks them again and takes "
                   "a backup. Then it writes every approved coding, or none, "
                   "under the AI coder name you chose.",

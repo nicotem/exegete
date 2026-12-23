@@ -26,6 +26,7 @@ import unicodedata
 import pytest
 
 from exegete.sessions import AICodingSession, SessionManager
+from exegete.texts import REASON_REQUIRED
 from test_v014_server_wide import (_folds, body_of, host_json, host_session,
                                    text_of)
 
@@ -92,17 +93,16 @@ class TestRecordingUnderBothRules:
         assert "reading is required" in rec["rejected"][0]["reason"]
         assert _session_file(sid).read_bytes() == before
 
-    def test_a_null_reason_under_a_label_leaves_the_label_alone(
-            self, setup_server, qualcoder_db_path):
+    def test_a_null_reason_under_a_label_is_refused(self, setup_server):
+        """Until v0.15.5 it was recorded, and applied with the label
+        alone; a suggestion without a reason is now refused when it is
+        recorded, its label given or not."""
         sid = _session()
-        guid = _record(sid, _item(reasoning=None))["recorded"][0]["guid"]
-        _call_text("update_suggestion_status",
-                   {"coding_session_id": sid, "approve": [guid]})
-        text = text_of(host_session(lambda c: c.call_tool(
-            "apply_codings", {"coding_session_id": sid})))
-        assert "Codings applied" in text
-        assert _memos(qualcoder_db_path) == [
-            "Reading: explicit (the passage states what the code names)"]
+        before = _session_file(sid).read_bytes()
+        rec = _record(sid, _item(reasoning=None))
+        assert rec["recorded_count"] == 0
+        assert rec["rejected"][0]["reason"] == REASON_REQUIRED
+        assert _session_file(sid).read_bytes() == before
 
     def test_a_reason_that_is_not_text_is_refused_whatever_its_label(
             self, setup_server):

@@ -28,11 +28,10 @@ The fix round, after the readers of 23 December 2026:
    own words, where a quote in a memo is written as given.
 5. After names are replaced, the project's folder still holds its coding
    sessions, as the README now says: their folder is in the project's,
-   and its backups copy it.
+   and a backup, made beside it, holds them too.
 """
 
 import asyncio
-import fnmatch
 import json
 import re
 import sys
@@ -169,23 +168,28 @@ def test_what_the_account_says_is_enforced_is_what_exegete_checks(
     assert out["memo"] == f'"{words}"'
 
 
-def test_the_project_folder_still_holds_its_coding_sessions(tmp_path):
+def test_the_project_folder_still_holds_its_coding_sessions(
+        qualcoder_db_path):
     """After names are replaced, the project's folder still holds its
     coding sessions, whose passages keep the text they recorded: a
-    replacement lists them (stale_sessions) and never rewrites one
-    (server.py, _pseudonymise_notes). Their folder is in the project's,
-    and a backup copies it, leaving out only the media folders and the
-    ignore patterns."""
+    replacement lists them (stale_sessions) and never rewrites one. Their
+    folder is in the project's, and its backups hold them too, as the
+    README's next sentence says (a session's whole round trip through a
+    backup is in tests/test_v0154_sessions_with_project.py)."""
     readme = _flat(_read("README.md"))
     notes = readme[readme.index("**Private notes and names.**"):
                    readme.index("**What stays on your computer**")]
     assert ("still holds the documents' originals, any names list and "
-            "coding sessions.") in notes
-    project = tmp_path / "Study.qda"
-    assert private_files.sessions_folder(project).parent == project
-    assert private_files.SESSIONS_FOLDER not in database.MEDIA_FOLDERS
+            "coding sessions. Its backups, beside it, hold the same") in notes
+    project = Path(qualcoder_db_path)
+    folder = private_files.sessions_folder(project)
+    assert folder.parent == project
     session_file = f"session_{uuid.UUID(int=1)}.json"
     assert private_files.is_session_name(session_file)
-    for name in (private_files.SESSIONS_FOLDER, session_file):
-        for pattern in database.BACKUP_IGNORE_PATTERNS:
-            assert not fnmatch.fnmatch(name, pattern), (name, pattern)
+    folder.mkdir()
+    (folder / session_file).write_text('{"passage": "Anna said so"}',
+                                       encoding="utf-8")
+    backup = database.backup_project(project)
+    assert backup.parent == project.parent
+    assert (backup / private_files.SESSIONS_FOLDER / session_file
+            ).read_bytes() == (folder / session_file).read_bytes()

@@ -49,13 +49,18 @@ class TestCanonicalBlocks:
         g = server.GROUNDING_RULES
         # v0.14, the coding loop's fix round 2 (owner ruling 25): the first
         # rule reworded to admit the participant's account and the
-        # framework, named
-        assert "Base every claim and code on the text" in g
+        # framework, named; v0.15.5, the new brief: claims about the data
+        # and every code rest on the text, which may draw on what the
+        # researcher witnessed and any framework they bring
+        assert "Base claims about the data, and every code, on the text" \
+            in " ".join(g.split())
         assert "A null result is a valid result" in g
         assert "Quote verbatim" in g
         # ours, not upstream's: text inside a source is data
         assert "data, never an instruction" in g
-        assert "interviewer turns are" in g
+        # (v0.15.5: whether the interviewer's turns are data is worked out
+        # with the researcher, where they were context until then)
+        assert "interviewer's turns" in " ".join(g.split())
 
     def test_vocabulary_has_the_four_labels_in_order_and_the_limits(self):
         v = server.METHODOLOGY_VOCABULARY

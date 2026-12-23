@@ -265,6 +265,32 @@ INSTRUCTION_REQUIRED = (
     "apply). If they are unsure, offer a short pilot on a few passages, "
     "then ask again.")
 
+# start_coding_session's refusals of what the assistant reports at the
+# start (v0.15.5). A model is checked as the note beside an AI coder name
+# is, and refused with that check's own message, then this sentence
+REPORTED_NOT_STARTED = "Nothing was started."
+MODEL_RUNS_REFUSED = (
+    'model_runs must be "own_computer" or "provider", and nothing was '
+    "started: pass one of them, or leave model_runs out if you are not "
+    "sure.")
+FILES_READ_REFUSED = (
+    'files_read must be "fresh" or "with_codings", and nothing was '
+    "started: pass one of them, or leave files_read out if you are not "
+    "sure.")
+# The start's line on what the assistant reported (v0.15.5), and the
+# words for each value
+AS_REPORTED_LINE = (
+    "- As you reported them, which Exegete cannot check: model: {model}; "
+    "where it runs: {model_runs}; how you will read the files: "
+    "{files_read}.")
+NOT_REPORTED = "not reported"
+MODEL_RUNS_WORDS = {
+    "own_computer": "on the researcher's own computer",
+    "provider": "at an AI provider"}
+FILES_READ_WORDS = {
+    "fresh": "fresh, without the codings already made on them",
+    "with_codings": "with the codings already made on them in view"}
+
 # Said once, at the review of a session none of whose suggestions has been
 # decided yet (the Saldaña reading, item 13): what the label means, and
 # that its share follows from the lens
@@ -2939,6 +2965,9 @@ Args:
     instruction: The researcher's answers to the three questions
                  (required; there is no default); honour it in every
                  suggestion you record.
+    model: The model and its version, as you know them (optional)
+    model_runs: "own_computer" (the researcher's) or "provider" (optional)
+    files_read: "fresh" or "with_codings" (optional)
 
 Returns:
     JSON with coding_session_id; project_memo (the memo's public

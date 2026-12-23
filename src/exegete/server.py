@@ -233,7 +233,8 @@ from .sessions import (SessionManager, AICodingSession, CodingSuggestion,
                        memo_with_reading, guids_in_more_than_one,
                        KEPT_IN_PROJECT, KEPT_ON_THIS_COMPUTER,
                        SessionsListing, days_back_to_year_one,
-                       APPROVAL_MARK_FIELD, unique_in_order)
+                       APPROVAL_MARK_FIELD, unique_in_order,
+                       check_as_reported)
 # The texts this module serves, written in texts.py. Each constant is
 # imported by its name, so each use here reads it as before; each tool's,
 # prompt's and resource's description is read as texts.<NAME>_DESCRIPTION
@@ -260,6 +261,13 @@ from .texts import (
     EDIT_PARITY_REMOVED,
     HELP_TOPIC_REMOVED,
     INSTRUCTION_REQUIRED,
+    REPORTED_NOT_STARTED,
+    MODEL_RUNS_REFUSED,
+    FILES_READ_REFUSED,
+    AS_REPORTED_LINE,
+    NOT_REPORTED,
+    MODEL_RUNS_WORDS,
+    FILES_READ_WORDS,
     READING_NOTE,
     GROUNDING_PROPOSE,
     GROUNDING_READ,
@@ -8458,11 +8466,21 @@ def start_coding_session(
     file_ids: List[int],
     code_names: Optional[List[str]] = None,
     instruction: Optional[str] = None,
+    model: Optional[str] = None,
+    model_runs: Optional[str] = None,
+    files_read: Optional[str] = None,
 ) -> str:
     # The researcher's answers come first (owner ruling 25, question 5):
     # there is no default instruction
     if not isinstance(instruction, str) or not instruction.strip():
         return json.dumps({"error": INSTRUCTION_REQUIRED})
+    # Then what the assistant reports (v0.15.5), each optional and kept as
+    # reported, since Exegete cannot check it; a value the check refuses
+    # starts nothing
+    as_reported, refusal = _as_reported_at_start(model, model_runs,
+                                                 files_read)
+    if refusal is not None:
+        return json.dumps({"error": refusal})
 
     db = get_db()
 
@@ -8561,7 +8579,8 @@ def start_coding_session(
         # rows are written under the NEW name (a name change never
         # re-attributes) and the apply says which name they were recorded
         # under (D7 section 7).
-        ai_coder_name_at_record=read_sidecar(_current_project_folder()).name
+        ai_coder_name_at_record=read_sidecar(_current_project_folder()).name,
+        as_reported=as_reported
     )
 
     # Save session (the assistant records its suggestions with
@@ -8652,6 +8671,12 @@ action_required: {action_required}
     code_scope = ("only these codes: a suggestion under any other code is "
                   "refused" if code_names else
                   "every code, including codes created later")
+    reported_line = AS_REPORTED_LINE.format(
+        model=as_reported["model"] or NOT_REPORTED,
+        model_runs=MODEL_RUNS_WORDS.get(as_reported["model_runs"],
+                                        NOT_REPORTED),
+        files_read=FILES_READ_WORDS.get(as_reported["files_read"],
+                                        NOT_REPORTED))
     output = f"""{qualcoder_banner}
 **Coding session started** (no file has been read yet)
 
@@ -8662,6 +8687,7 @@ Session ID: `{session.session_id}`
 - Files: {len(files_to_analyze)} files ({', '.join(f['name'] for f in files_to_analyze)})
 - Codes: {len(codes_to_use)} codes ({', '.join(c['name'] for c in codes_to_use)})
 - Instruction: "{instruction}"
+{reported_line}
 {not_found_lines}
 {study_lines}
 **Next steps:**
@@ -8749,6 +8775,32 @@ Once you have recorded and presented the suggestions, the researcher can:
     envelope["brief"] = BRIEF_REMINDER
     envelope["instructions"] = output
     return json.dumps(envelope, indent=2)
+
+
+def _as_reported_at_start(model: Any, model_runs: Any, files_read: Any
+                          ) -> Tuple[Dict[str, Optional[str]], Optional[str]]:
+    """What the assistant reports at a coding session's start, checked
+    (v0.15.5): the values to keep, None for one not reported, and the
+    refusal of the first value the check does not accept, or None. A
+    model is refused with the message of the check of the note beside an
+    AI coder name, which names the argument; each choice with its own."""
+    values: Dict[str, Optional[str]] = {}
+    for field, given in (("model", model), ("model_runs", model_runs),
+                         ("files_read", files_read)):
+        if given is None:
+            values[field] = None
+            continue
+        try:
+            values[field] = check_as_reported(field, given)
+        except ValueError as e:
+            if field == "model":
+                message = str(e)
+                if not message.endswith("."):
+                    message += "."
+                return values, f"{message} {REPORTED_NOT_STARTED}"
+            return values, (MODEL_RUNS_REFUSED if field == "model_runs"
+                            else FILES_READ_REFUSED)
+    return values, None
 
 
 def _match_code_name(codes: List[Dict[str, Any]], name: Any
@@ -14475,6 +14527,14 @@ def get_coding_session_info(coding_session_id: str) -> str:
                     entry["recorded_status"] = item.status
         payload["statistics"] = session.get_statistics()
         payload["proposal_statistics"] = session.proposal_statistics()
+        # What the assistant reported at the start, as checked (v0.15.5),
+        # never the file's own text: a value the file holds that no check
+        # accepts is null here, named in as_reported_not_read, and kept in
+        # the file as it is
+        payload["as_reported"] = dict(session.as_reported)
+        if session.as_reported_not_read:
+            payload["as_reported_not_read"] = list(
+                session.as_reported_not_read)
         payload.update(_came_with_project_fields(session))
         # The text shown is the review's: the file's own, read now; never
         # a stored one (owner ruling 25, question 9)

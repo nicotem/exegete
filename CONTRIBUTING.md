@@ -172,7 +172,9 @@ it is fixed. Describe it there without copying data, as above.
    runs the test files of the comparison with QualCoder 4.0, above,
    against QualCoder's newest code. It is red when one of them fails
    there, as it does when that code stores a different text, and the
-   maintainer reads a red run that day.
+   maintainer reads a red run that day. It is red too when the
+   functions the comparison runs have moved in that code, and its step
+   summary then says what moved and where.
 
    A change to a workflow, to `pyproject.toml` or to `uv.lock` also runs
    once on the full tier, on its own branch, before it is merged. To

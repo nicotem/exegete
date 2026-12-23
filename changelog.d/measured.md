@@ -14,12 +14,13 @@ Python 3.13 with the libraries in `uv.lock`:
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
-  start_coding_session's definition. Its description carries the
-  brief's grounding rules and its four answers to a request, word for
-  word. The description grows by 1,237 characters, from 6,111 to 7,348
-  in `full` and from 6,144 to 7,381 in `core`. The other 12 are the
-  definition's escaping of the description's line breaks and quotation
-  marks. The grounding rules grow from 1,436 characters to 2,949. The
+  start_coding_session's definition. Its description carries, word for
+  word, the brief's passage on grounding, which says what a claim about
+  the data may rest on, and its four answers to a request. The
+  description grows by 1,237 characters, from 6,111 to 7,348 in `full`
+  and from 6,144 to 7,381 in `core`. The other 12 are the definition's
+  escaping of the description's line breaks and quotation marks. The
+  passage on grounding grows from 1,436 characters to 2,949. The
   four answers no longer give examples, and shrink from 1,191
   characters to 915. They still end within the first 2,048 characters
   of the description, at character 1,618. The opening text is 3

@@ -93,8 +93,10 @@ RULES = {
     # their carriers are the same)
     "grounding_propose": ("grounding", "Grounding (inductive coding):",
                           None),
+    # ("Grounding rules (every analysis tool expects these):" until
+    # v0.15.5's new brief)
     "grounding_rules": (
-        "grounding", "Grounding rules (every analysis tool expects these):",
+        "grounding", "Grounding (every analysis tool expects this):",
         "whatever it says."),
     "methodological_judgement": (
         "judgement", "Methodological judgement: before acting on a request",
@@ -257,7 +259,8 @@ CARRIERS = {
 # What does not fit, and why. Moving words and nothing else, the first
 # 2,048 characters of these two descriptions cannot hold every rule
 # they carry: start_coding_session's grounding rules (1,394 characters)
-# and judgement of requests (1,245) are 2,641 together, and ten of
+# and judgement of requests (1,245) were 2,641 together, and since
+# v0.15.5's new brief are 3,864 (2,949 and 915), and ten of
 # pseudonymise_source's paragraphs are rules. The ones placed first are
 # the ones no other text gives the model. The rest reach the model
 # another way, named in each reason, and v0.15's shorter descriptions

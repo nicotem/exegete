@@ -46,7 +46,7 @@ def _sid(out: str) -> str:
 
 def _approved_session(project_path):
     sid = _sid(server.start_coding_session([1], instruction="test"))
-    rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+    rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
         "file_id": 1, "code_name": "Stress",
         "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
     }]))
@@ -230,7 +230,7 @@ class TestNoBypassNoCaching:
         cur = json.loads(server.get_current_project())
         assert cur["qualcoder_open"] is False        # re-check endpoint agrees
 
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
         }]))
@@ -245,7 +245,7 @@ class TestNoBypassNoCaching:
         sid = _sid(server.start_coding_session([1], instruction="test"))
         _stale(qualcoder_db_path)                    # heartbeat aged out
         try:
-            rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+            rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
                 "file_id": 1, "code_name": "Coping",
                 "segment_text": "I cope by exercising",
             }]))
@@ -306,7 +306,7 @@ class TestConcurrencyLadder:
 
             # session-side tools (no DB writes) still function under the lock
             rec = json.loads(server.record_suggestions(_sid(
-                server.start_coding_session([1], instruction="test")), [{"reading": "explicit",
+                server.start_coding_session([1], instruction="test")), [{"reading": "explicit", "reasoning": "says so",
                     "file_id": 1, "code_name": "Coping",
                     "segment_text": "I cope by exercising"}]))
             assert rec["recorded_count"] == 1

@@ -275,11 +275,11 @@ def test_a_quote_across_the_marker_includes_it(setup_server,
     sid = _sid(server.start_coding_session([file_id], instruction="test"))
     across = "was far[Footnote 1] from home."
     recorded = json.loads(server.record_suggestions(sid, [{
-        "reading": "explicit", "file_id": file_id, "code_name": "Stress",
+        "reading": "explicit", "reasoning": "says so", "file_id": file_id, "code_name": "Stress",
         "segment_text": across, "start_pos": stored.index(across),
         "end_pos": stored.index(across) + len(across)}]))
     assert recorded["recorded_count"] == 1, recorded
     without = json.loads(server.record_suggestions(sid, [{
-        "reading": "explicit", "file_id": file_id, "code_name": "Stress",
+        "reading": "explicit", "reasoning": "says so", "file_id": file_id, "code_name": "Stress",
         "segment_text": "was far from home."}]))
     assert without["recorded_count"] == 0, without

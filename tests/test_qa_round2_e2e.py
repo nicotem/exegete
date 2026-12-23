@@ -231,7 +231,7 @@ class TestUnhappyPaths:
         server.session_manager = SessionManager(
             str(server.session_manager.storage_dir))
         sid = _session_id(server.start_coding_session([1], instruction="test"))
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
         }]))
@@ -244,7 +244,7 @@ class TestUnhappyPaths:
         assert json.loads(server.select_project(str(project_b)))["success"]
 
         # record refuses
-        rec2 = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec2 = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 0, "end_pos": 4, "segment_text": FULLTEXT[0:4],
         }]))
@@ -269,7 +269,7 @@ class TestUnhappyPaths:
         """A stale foreign lock lets the write proceed unheld; QualCoder
         'opening' between validation and commit must abort with rollback."""
         sid = _session_id(server.start_coding_session([1], instruction="test"))
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
         }]))
@@ -308,7 +308,7 @@ class TestUnhappyPaths:
     def test_fresh_lock_blocks_the_whole_flow_but_not_reads(
             self, setup_server, qualcoder_db_path):
         sid = _session_id(server.start_coding_session([1], instruction="test"))
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
         }]))
@@ -337,7 +337,7 @@ class TestUnhappyPaths:
         sid = _session_id(server.start_coding_session([1], instruction="test"))
         # "I " occurs twice in the fixture text; wrong positions + ambiguous
         # text must be rejected, not guessed
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 0, "end_pos": 2, "segment_text": "I ",
         }]))
@@ -345,7 +345,7 @@ class TestUnhappyPaths:
         assert "times in the file" in rec["rejected"][0]["reason"]
 
         # text not in the file at all -> rejected with both snippets
-        rec2 = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec2 = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 0, "end_pos": 9, "segment_text": "NOT PRESENT",
         }]))
@@ -358,7 +358,7 @@ class TestUnhappyPaths:
         """Simulates QualCoder (or anything) editing the text after the
         suggestion was recorded: apply must re-validate and refuse."""
         sid = _session_id(server.start_coding_session([1], instruction="test"))
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 1, "code_name": "Stress",
             "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55],
         }]))
@@ -400,7 +400,7 @@ class TestUnhappyPaths:
                 "file_id": fid,
                 "code_name": "Stress" if i % 2 else "Coping",
                 "start_pos": start, "end_pos": start + len(snippet),
-                "segment_text": snippet, "reading": "explicit",
+                "segment_text": snippet, "reading": "explicit", "reasoning": "says so",
             })
         t0 = time.perf_counter()
         rec = json.loads(server.record_suggestions(sid, suggestions))

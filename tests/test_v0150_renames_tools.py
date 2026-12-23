@@ -151,7 +151,7 @@ def _session_answers(registered):
         code_names=["Stress", "Nope"], instruction="test")
     good = {"file_id": 1, "code_name": "Stress", "reading": "explicit",
             "segment_text": "I feel stressed about deadlines",
-            "reason": "The participant says so."}
+            "reasoning": "The participant says so."}
     texts["record_suggestions"] = _call(
         "record_suggestions", coding_session_id=sid,
         suggestions=[good, {**good, "file_id": 60,

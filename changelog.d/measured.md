@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 210,033 | 214,132 |
-| `core` (26 tools) | 76,476 | 78,208 |
+| `full` (78 tools) | 210,228 | 214,132 |
+| `core` (26 tools) | 76,671 | 78,208 |
 | The opening text | 2,047 | 2,047 |
 | The full brief | 14,630 | 14,630 |
 | The brief in `core` | 1,928 | 1,928 |
@@ -37,6 +37,15 @@ Python 3.13 with the libraries in `uv.lock`:
   list_attribute_types (162) and review_proposals (129). In `core`, five
   tools change: search_coded_text, search_files, create_code,
   set_project_ai_coder_name and list_backups.
+- The reason now required, and the reading before an apply, add 195
+  characters to each set, in three tools that are in both:
+  record_suggestions 97 (its grounding says that a suggestion without a
+  reason is refused, and its entry for `reasoning` says what the reason
+  is), apply_codings 80 (its checks name the reason and the reading,
+  and say that one suggestion that fails stops the apply) and
+  edit_suggestion 18 (a suggestion whose reading is cleared is refused
+  at the apply until it is labelled again, where it said that its memo
+  would carry the reason only).
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

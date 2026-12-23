@@ -2673,10 +2673,11 @@ suggestions are stored in the session for the researcher to review and
 decide on.
 
 Grounding: reasoning states, in a sentence or two, what in segment_text
-supports the code. reading is "explicit" where the passage states what
-the code names, "interpretive" where the code rests on what the passage
-implies rather than on what it says; then the reason gives the words it
-rests on, and any passage elsewhere or framework concept it draws on.
+supports the code; a suggestion without one is refused. reading is
+"explicit" where the passage states what the code names,
+"interpretive" where the code rests on what the passage implies rather
+than on what it says; then the reason gives the words it rests on, and
+any passage elsewhere or framework concept it draws on.
 An interpretive reading is legitimate; label it so rather than present
 it as a statement. There is no score: never give a number.
 Recording nothing for a file or for a code is a valid outcome:
@@ -2715,7 +2716,8 @@ Args:
         reading (str, required): "explicit" (the passage states
         what the code names) or "interpretive" (the code rests on
         what it implies); no score,
-        reasoning (str).
+        reasoning (str, required): what in segment_text supports
+        the code.
         The text shown around each suggestion at review is read
         from the file; context_before and context_after are not
         taken (a value sent is set aside, and the answer says so)
@@ -2919,10 +2921,10 @@ scope when the session names codes.
 
 Reading and code: the reading (explicit or interpretive) belongs to
 the code it was given for. A new code without a new reading clears
-it: the suggestion shows "not given", its memo would carry the reason
-only, and the answer says so. Pass reading with the code change to
-label the new pairing, or alone to relabel. The reason stays as
-recorded.
+it: the suggestion shows "not given", Exegete refuses to apply it
+until it is labelled again, and the answer says so. Pass reading with
+the code change to label the new pairing, or alone to relabel. The
+reason stays as recorded.
 
 Edits are not reversible via the alternatives: they recompute from
 the current span (shorter after longer is the new paragraph's core
@@ -3229,8 +3231,10 @@ Safety guarantees:
   QualCoder, the codings can show shifted there.
 - Every approved suggestion is checked again before the backup and the
   write: the file must exist and be a text source, the code must exist,
-  and the passage must match the file text at the stored positions.
-  If anything fails the check, nothing is written and no backup is made.
+  the passage must match the file text at the stored positions, and the
+  suggestion must have a reason and a reading. If anything fails the
+  check, even for one suggestion, nothing is written and no backup is
+  made.
 - All codings are written in a single all-or-nothing transaction.
 - Applied suggestions are marked "applied", so the session cannot be
   applied twice by accident.

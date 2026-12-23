@@ -3,11 +3,11 @@
     "brief_characters": 1928,
     "opening_text_characters": 2047,
     "tool_count": 26,
-    "tool_definitions_characters": 76476,
+    "tool_definitions_characters": 76671,
     "tools": {
       "apply_codings": {
-        "definition_characters": 2507,
-        "description_characters": 2191
+        "definition_characters": 2587,
+        "description_characters": 2269
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,
@@ -22,8 +22,8 @@
         "description_characters": 2614
       },
       "edit_suggestion": {
-        "definition_characters": 4602,
-        "description_characters": 3421
+        "definition_characters": 4620,
+        "description_characters": 3439
       },
       "get_coded_segments": {
         "definition_characters": 3444,
@@ -62,8 +62,8 @@
         "description_characters": 2328
       },
       "record_suggestions": {
-        "definition_characters": 5083,
-        "description_characters": 4484
+        "definition_characters": 5180,
+        "description_characters": 4579
       },
       "restore_backup": {
         "definition_characters": 4119,
@@ -116,7 +116,7 @@
     "brief_characters": 14630,
     "opening_text_characters": 2047,
     "tool_count": 78,
-    "tool_definitions_characters": 210033,
+    "tool_definitions_characters": 210228,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -127,8 +127,8 @@
         "description_characters": 1025
       },
       "apply_codings": {
-        "definition_characters": 2507,
-        "description_characters": 2191
+        "definition_characters": 2587,
+        "description_characters": 2269
       },
       "check_for_updates": {
         "definition_characters": 921,
@@ -187,8 +187,8 @@
         "description_characters": 448
       },
       "edit_suggestion": {
-        "definition_characters": 4602,
-        "description_characters": 3421
+        "definition_characters": 4620,
+        "description_characters": 3439
       },
       "explain_ai_coding_tools": {
         "definition_characters": 786,
@@ -339,8 +339,8 @@
         "description_characters": 1209
       },
       "record_suggestions": {
-        "definition_characters": 5083,
-        "description_characters": 4484
+        "definition_characters": 5180,
+        "description_characters": 4579
       },
       "rename_case": {
         "definition_characters": 2474,

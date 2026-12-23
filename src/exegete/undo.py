@@ -351,7 +351,7 @@ def kept_length(text: str) -> int:
     places in QualCoder's window differ (database.position_safe), the
     smaller of that count and the window's, which counts "\\r\\n" as one
     character and a character past U+FFFF as two, since a row coded there
-    carries the window's places: the smaller errs towards keeping work."""
+    carries the window's places: the smaller errs towards refusing."""
     count = len(text)
     if position_safe(text):
         return count

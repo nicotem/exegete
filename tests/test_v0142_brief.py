@@ -603,6 +603,28 @@ class TestProvisionalAndHeldBack:
         assert "until this project's statement on method" not in tools
 
 
+def test_the_tool_says_what_a_typed_mapping_sends():
+    """v0.15.5, the new brief: its list of what holds whatever is decided
+    says that the list that maps real names to pseudonyms never enters the
+    conversation. pseudonymise_source also takes a mapping typed in the
+    conversation, and its advice for two people who share a name gives
+    the second person one. The names in a typed mapping reach the AI
+    provider with the conversation, and the tool's description says so
+    where the assistant types them, in the full set, the only one that
+    has the tool."""
+    for mode in TOOL_SETS:
+        with _in_set(mode):
+            tools = {tool.name: _flat(tool.description or "")
+                     for tool in asyncio.run(server.mcp.list_tools())}
+        if mode == "core":
+            assert "pseudonymise_source" not in tools
+            continue
+        text = tools["pseudonymise_source"]
+        assert re.search(r"\bmapping: [^:]*\breach the AI provider with the "
+                         r"conversation\b", text)
+        assert "give the second person a typed mapping" in text
+
+
 # ---------------------------------------------------------------------------
 # The per-request sizes
 # ---------------------------------------------------------------------------

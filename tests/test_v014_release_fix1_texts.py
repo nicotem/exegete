@@ -199,10 +199,16 @@ def test_the_changelog_says_what_the_assistant_is_told():
     assert "**What an interpretive reading may rest on.**" in entry
     assert ("never on outside facts or assumptions about the participant, "
             "their group or what is typical") in entry
-    # (0.15.3: the rule reads "the person" where 0.14's entry, above,
-    # says "the participant", so that it holds for any document)
-    assert ("never on outside facts or assumptions about the person, "
-            "their group or what is typical") in _flat(server.GROUNDING_RULES)
+    # (0.15.3: the rule read "the person" where 0.14's entry, above,
+    # says "the participant", so that it held for any document; v0.15.5,
+    # the new brief: that a reading rests on the person's own words, with
+    # what is typical of a group weighed with care, is an indication, not
+    # a rule, as the owner's statement on method says)
+    grounding = _flat(server.GROUNDING_RULES)
+    assert "never on outside facts" not in grounding
+    assert ("That a reading normally rests on the person's own words, and "
+            "that what is typical of a group is something to weigh with "
+            "care, is an indication you weigh, not a rule.") in grounding
     assert ("The review does not yet show a passage a reason draws on from "
             "elsewhere (planned for v0.15): open the file the reason "
             "names.") in entry

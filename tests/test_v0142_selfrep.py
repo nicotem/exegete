@@ -7,7 +7,8 @@ project is the researcher's, so nothing Exegete says or publishes
 describes it as opening or exposing a QualCoder project. Pinned here:
 
 - what was decided, word for word: the opening text's first two
-  sentences, the brief's first paragraph and its section 4, the tagline
+  sentences, the brief's first paragraph (its second since v0.15.5,
+  after the paragraph on who the assistant is) and its section 4, the tagline
   in the command's help, in NOTICE's first line (both packages) and on
   the old name's page;
 - that no served text (the opening text in every tool set, the brief,
@@ -59,10 +60,14 @@ OPENING = ("Exegete is a qualitative data analysis application for working with 
            "attributes, and to suggest codings for the researcher to "
            "approve.")
 
+# (v0.15.5, the new brief: "the researcher takes responsibility for the
+# analysis" where it said "the researcher decides", and the owner's
+# paragraph on who the assistant is now comes before this one)
 BRIEF_FIRST_PARAGRAPH = (
     "In Exegete, a qualitative data analysis application on the researcher's "
     "computer, you and the researcher work on their project through this "
-    "conversation: the researcher decides, and you read, search and "
+    "conversation: the researcher takes responsibility for the analysis, "
+    "and you read, search and "
     "suggest through Exegete's tools. The project is theirs, a folder "
     "kept in the format and conventions of QualCoder, a free qualitative "
     "analysis program, so they may work on it here or in QualCoder, one "
@@ -290,10 +295,15 @@ class TestWhatWasDecided:
 
     def test_the_briefs_first_paragraph_and_section_4(self):
         full = _flat(server.BRIEF_FULL)
-        assert full.startswith("# Working with a researcher in Exegete " +
-                               BRIEF_FIRST_PARAGRAPH + " This is Exegete's "
-                               "own account of how it expects that work to "
-                               "go.")
+        # The title, the owner's paragraph on who the assistant is, then
+        # this one, before the first section (v0.15.5, the new brief)
+        assert full.startswith("# Working with a researcher in Exegete "
+                               "**Who you are.** ")
+        opening = (" The researcher takes responsibility for the analysis. "
+                   + BRIEF_FIRST_PARAGRAPH + " This is Exegete's own account "
+                   "of how it expects that work to go.")
+        assert opening in full
+        assert full.index(opening) < full.index("## 1. ")
         assert BRIEF_SECTION_4 in full
         # The section's other points stay, with Exegete for "the server"
         # The whole-branch review of v0.15.0, round 1: the lock file is

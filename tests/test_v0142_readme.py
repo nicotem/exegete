@@ -142,11 +142,14 @@ def test_how_it_works_explains_before_it_instructs():
         _readme()
     # the owner's word of 29 October 2026: the drawings back, the first
     # after the two sentences it had before it, the second saying what
-    # Exegete checks (record_suggestions' verbatim check)
-    for words in ("## How it works Exegete runs on your computer. It has no "
-                  "AI of its own. ```text",
-                  "Exegete checks each quote is the file's own words"):
-        assert words in section, words
+    # Exegete checks (record_suggestions' verbatim check); from v0.15.5,
+    # the method release (ruling 139), a paragraph between the two
+    # sentences and the drawing says what guides the assistant
+    assert section.startswith("## How it works Exegete runs on your "
+                              "computer. It has no AI of its own. ")
+    assert section.index("```text") < section.index(
+        "**When anything is written.**")
+    assert "Exegete checks each quote is the file's own words" in section
     for words in (
             # when anything is written, and not more than that: approving
             # marks, and the assistant writes in a step of its own

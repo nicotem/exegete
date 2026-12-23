@@ -404,8 +404,11 @@ def _tools(mode="full"):
 # 139): the review list kept in the project's folder, 55 characters
 # more: 41,416 in 647. Who built Exegete, and how, in the opening: 79
 # characters and a line: 41,495 in 648.
-README_LIMIT = 41_495
-README_LINES = 648
+# "How it works" says that Exegete guides the assistant as well as
+# offering it tools, its drawing an arrow each way: 607 characters and
+# 9 lines: 42,102 in 657.
+README_LIMIT = 42_102
+README_LINES = 657
 
 
 def test_the_readme_stays_short():
@@ -502,10 +505,13 @@ def test_the_architecture_diagram():
     the AI provider, QualCoder as a choice, the database the backup
     covers."""
     section = _section("How it works", "Where your data goes")
-    # the two sentences it had before it
+    # the two sentences it had before it; from v0.15.5, the method release
+    # (ruling 139), a paragraph says that Exegete also guides the assistant
+    # and that this guidance is asked, not enforced
     before = _flat(section[:section.index("```text")])
-    assert before == ("## How it works Exegete runs on your computer. It has "
-                      "no AI of its own.")
+    assert before.startswith("## How it works Exegete runs on your computer. "
+                             "It has no AI of its own. ")
+    assert "may follow this guidance imperfectly" in before
     block = _blocks(section)[0]
     flat = _words(block)
     # v0.14.2, the README's first round of checks: the technical labels
@@ -517,6 +523,9 @@ def test_the_architecture_diagram():
     # the project's, not one of Exegete's own)
     for label in ("Your computer", "You ask Assistant app",
                   "uses Exegete's tools (on this computer)",
+                  # v0.15.5, the method release: the second direction
+                  "guides the assistant: how to do the analysis and work "
+                  "with you",
                   "Exegete (no AI of its own)",
                   # the two writes outside the database take no backup
                   # ("Go back", below)
@@ -551,6 +560,11 @@ def test_the_architecture_diagram():
     assert sum(line.rstrip().endswith("┐") for line in lines) == 2
     exegete = next(line for line in lines if "Exegete (no AI" in line)
     assert not set("◄►") & set(exegete)
+    # v0.15.5, the method release: between the assistant app and Exegete,
+    # an arrow each way, the tools down and the guidance up
+    between = lines[lines.index(assistant) + 1:lines.index(exegete)]
+    assert any("▼" in line for line in between)
+    assert any("▲" in line for line in between)
     readme = _flat(_read("README.md"))
     opening = readme[:readme.index("## What you can do")]
     # (v0.15.2, the readability reading: a sentence to each fact)

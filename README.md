@@ -115,24 +115,33 @@ project in Exegete, from its creation to the finished analysis.
 
 ## How it works
 
-Exegete runs on your computer. It has no AI of its own.
+Exegete runs on your computer. It has no AI of its own. The assistant
+uses Exegete's tools to read and change your project. Exegete in turn
+guides how the assistant should do the analysis and work with you. At
+the start of every conversation about a project, the assistant is asked
+to read Exegete's brief, which sets this out. The tools' descriptions
+add more, such as what to ask you before a coding session. An assistant
+may follow this guidance imperfectly. What Exegete enforces, from the
+check of each quote to the backups, does not depend on it.
 
 ```text
 ┌─ Your computer ──────────────────────────────────┐
 │  You ─ ask ─► Assistant app ◄────────────────────┼─┐
 │               (Claude Desktop, ChatGPT...)       │ │
-│                    │ uses Exegete's tools        │ │
-│                    │ (on this computer)          │ │
-│                    ▼                             │ │
+│ uses Exegete's tools │  ▲                        │ │
+│   (on this computer) │  │                        │ │
+│                      │  │ guides the assistant:  │ │
+│                      │  │ how to do the analysis │ │
+│                      ▼  │ and work with you      │ │
 │               Exegete (no AI of its own)         │ │
-│                    │ reads (read-only) and       │ │
-│                    │ changes the project's       │ │
-│                    │ database only after         │ │
-│                    │ a backup                    │ │
-│                    ▼                             │ │
+│                      │ reads (read-only) and     │ │
+│                      │ changes the project's     │ │
+│                      │ database only after       │ │
+│                      │ a backup                  │ │
+│                      ▼                           │ │
 │               Your project, in QualCoder's       │ │
 │               format                             │ │
-│                    ▲ one program at a time       │ │
+│                      ▲ one program at a time     │ │
 │               QualCoder, if you use it           │ │
 └──────────────────────────────────────────────────┘ │
   The AI model, on the AI provider's computers ◄─────┘

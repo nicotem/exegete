@@ -4566,7 +4566,8 @@ def _brief() -> str:
 
 def _small_tool_set() -> bool:
     """Whether the registered tools are the small set for local models
-    (`core`), where read_brief answers with the short version."""
+    (`core`), where read_brief answers with the short version followed
+    by the short form of the whole brief's rule."""
     return set(mcp._tool_manager._tools) <= CORE_TOOLSET
 
 
@@ -4588,8 +4589,9 @@ def get_brief() -> str:
 @_tool_guard
 def read_brief() -> str:
     """The brief: its full version, or in the small set for local models
-    its short version without the sentence that sends the assistant here.
-    Reads nothing from the project and changes nothing."""
+    its short version without the sentence that sends the assistant here,
+    followed by the short form of the whole brief's rule. Reads nothing
+    from the project and changes nothing."""
     if _small_tool_set():
         return BRIEF_SHORT_SMALL_SET
     return _brief()

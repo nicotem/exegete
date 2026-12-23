@@ -564,6 +564,29 @@ class TestThePublishedSchemaBudget:
         assert left, "Step 4 no longer says what 32k leaves"
         assert abs(int(left.group(1)) * 1000 - (32_000 - tokens)) <= 1000
 
+    def test_install_says_what_64k_leaves_once_the_full_brief_is_read(self):
+        """v0.15.5, the new brief: in `full`, read_brief returns the full
+        brief, which its description asks the assistant to read at the
+        start of each conversation. With the full set's schema it leaves a
+        few thousand tokens of 64k, read as 64,000 or as 65,536, where the
+        brief of 0.15.4 left about 8,000 to 9,000. Step 4 says so, and
+        gives the brief's size to the thousand, at four characters a
+        token."""
+        install = self._read("docs/installing-from-the-terminal.md")
+        step = install[install.index("**Step 4."):
+                       install.index("**Step 5.")]
+        schema = SNAPSHOT_SIZES["full"]["tool_definitions_characters"] / 4
+        brief = SNAPSHOT_SIZES["full"]["brief_characters"] / 4
+        assert SNAPSHOT_SIZES["full"]["brief_characters"] == \
+            len(server.BRIEF_FULL)
+        stated = re.search(r"full brief\b[^.]*\. It is about (\d+),000 "
+                           r"tokens\.", step)
+        assert stated, "Step 4 no longer gives the full brief's size"
+        assert abs(int(stated.group(1)) * 1000 - brief) <= 500
+        assert re.search(r"\bfew thousand tokens of 64k\b", step)
+        for context in (64_000, 65_536):
+            assert 2_000 <= context - schema - brief < 5_000, context
+
     def test_the_growth_is_arithmetically_possible(self):
         """The defect that gave this away: a full delta smaller than the
         core delta plus the tools outside core."""

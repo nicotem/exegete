@@ -1155,7 +1155,7 @@ declares, and each tool's own description says what each one does.
 > `uv.lock` (the serialised tool definitions: name, description and
 > input schema), the definitions run to about 210,000 characters for
 > `full`, roughly 53k tokens at four characters per token, and about
-> 78,000 characters for `core`, roughly 19k tokens.
+> 78,000 characters for `core`, roughly 20k tokens.
 > [docs/snapshot/](docs/snapshot/) gives the exact figures, in
 > `sizes.json`, and what Exegete sends the assistant before a project
 > is open, with the brief, written again by `scripts/served_texts.py`

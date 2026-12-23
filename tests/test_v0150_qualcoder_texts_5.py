@@ -12,8 +12,8 @@ often"; QUALCODER_MENTIONS_AUDIT.md, sections 3.1 to 3.3 and 4.3).
   is seen only by signs. The paragraph is now one sentence that says
   so, in 26 descriptions; apply_codings' and restore_backup's own
   wordings, and the help's overview, say the same.
-- The opening text's rule 9 follows what a tool says, and the full
-  brief's section 12 likewise.
+- The opening text's rule 9 (rule 8 since v0.15.5) follows what a tool
+  says, and the full brief's section 12 likewise.
 - create_project's question for the coder name offers the flag to a
   researcher who would rather not give a name.
 - Six failure messages give the route every researcher has, and name
@@ -79,7 +79,9 @@ HELP_FEATURE = (
     "an open window (qualcoder_gui_signals), and if there are some, ask "
     "the researcher before writing")
 
-RULE_9 = ("9. When a tool says another program, such as QualCoder, may "
+# Rule 9 until v0.15.5, whose new brief took out the rule on what coding
+# frequencies count, so that the rules after it moved up by one
+RULE_8 = ("8. When a tool says another program, such as QualCoder, may "
           "have the project open, do not write: ask the researcher to "
           "close it there.")
 # The last clause as the coder names, piece 3, worded it (the AI coder
@@ -298,17 +300,17 @@ class TestTheWriteToolsSentence:
 
 class TestTheOpeningText:
 
-    def test_rule_9_follows_what_a_tool_says(self):
+    def test_the_rule_on_another_program_follows_what_a_tool_says(self):
         short = server.BRIEF_SHORT
-        assert RULE_9 in short
-        assert short.index(RULE_9) + len(RULE_9) <= CUT
+        assert RULE_8 in short
+        assert short.index(RULE_8) + len(RULE_8) <= CUT
         assert "9. If QualCoder may have the project open" not in short
         # 1,988 characters before; the new rule took it to 2,034, within
         # Claude Code's cut, as the design says (v0.15.2: the opening texts
         # took it to 2,046, saying once what QualCoder is, and rule 8, naming
         # undoing a change, to 2,042; v0.15.4's 'data' in its first
-        # sentence, to 2,047; the exact figure is
-        # docs/snapshot/sizes.json's)
+        # sentence, to 2,047; v0.15.5's new brief, to 2,044; the exact
+        # figure is docs/snapshot/sizes.json's)
         assert len(short) == len(short.encode("utf-8")) <= CUT
 
     @pytest.mark.parametrize("mode", TOOL_SETS)
@@ -316,16 +318,16 @@ class TestTheOpeningText:
         _listed(mode)       # applies the set
         opening = (server.mcp._mcp_server.create_initialization_options()
                    .instructions or "")
-        assert RULE_9 in opening, mode
-        assert opening.index(RULE_9) + len(RULE_9) <= CUT, mode
+        assert RULE_8 in opening, mode
+        assert opening.index(RULE_8) + len(RULE_8) <= CUT, mode
         assert len(opening) <= CUT, mode
 
     def test_read_brief_in_the_small_set_carries_it(self):
         _listed("core")
         answer = server.read_brief()
         assert answer == server.BRIEF_SHORT_SMALL_SET
-        assert RULE_9 in answer
-        assert answer.index(RULE_9) + len(RULE_9) <= CUT
+        assert RULE_8 in answer
+        assert answer.index(RULE_8) + len(RULE_8) <= CUT
 
     @pytest.mark.parametrize("mode", TOOL_SETS)
     def test_the_full_brief_asks_when_a_tool_says_so(self, mode):

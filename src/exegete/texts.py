@@ -4783,6 +4783,15 @@ UNDO_REFUSAL_TEXTS = {
         "would go, delete_coding for a coding and delete_annotation for a "
         "note. No tool removes a case's link to a file or an attribute "
         "value." + _THE_WAY_BACK),
+    undo.TEXT_DEPENDED_ON: (
+        "Later work depends on this change: codings, notes or case links "
+        "made or moved since reach beyond the end of the text this undo "
+        "would leave (counted by table in rows, and by coder). "
+        "later_changes gives the receipts of later changes this "
+        "conversation's Exegete made, which can be undone first, or in the "
+        "same call. Other work can be removed first where a tool removes "
+        "it: delete_coding for a coding and delete_annotation for a note. "
+        "No tool removes a case's link to a file." + _THE_WAY_BACK),
     undo.SUGGESTIONS_DEPEND: (
         "Coding suggestions in this project's coding sessions use a code "
         "this undo would remove (counted in suggestions). The next code "

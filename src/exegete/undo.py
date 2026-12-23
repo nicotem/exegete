@@ -11,11 +11,12 @@ each change's own backup. Nothing here writes but `write`.
 
 A change is refused, whole, when a row it touched has been changed since
 (judged by the rows' content), when later work depends on a row it would
-remove, in the project or in a coding session, or when a row it would put
-back or set back would no longer fit: its key or a unique value taken, a
-row it points at gone, or another row in its place under the same id, a
-loop in the tree of categories or of codes. Each value crosses from the
-backup with its storage class and its bytes, nothing decoded.
+remove, in the project or in a coding session, or on the end of a file's
+text it would take away (v0.15.5), or when a row it would put back or set
+back would no longer fit: its key or a unique value taken, a row it
+points at gone, or another row in its place under the same id, a loop in
+the tree of categories or of codes. Each value crosses from the backup
+with its storage class and its bytes, nothing decoded.
 
 Three kinds of change take a route of their own (v0.15.2, the third undo
 piece). A pseudonymisation run (route "whole") is undone only while
@@ -50,7 +51,8 @@ from .database import (POSITIONED_TABLES, ContentRow,
                        _sqlite_ro_immutable_uri, backup_database_is_link,
                        coder_name_record_kinds, content_rows,
                        documents_name_key, file_name_problem, is_coder_list,
-                       is_this_servers_backup_name, table_content,
+                       is_this_servers_backup_name, position_safe,
+                       sqlite_text_codec, table_content,
                        unclean_backup_side_files, validate_qda_path)
 from .sessions import SessionManager
 
@@ -74,6 +76,9 @@ PROJECT_ROW_CHANGED = "project_row_changed"
 SCHEMA_CHANGED = "schema_changed"
 TEXT_CHANGED = "text_changed"
 DEPENDED_ON = "depended_on"
+# Codings, notes or case links made or moved since that reach beyond the
+# end of the text an undo would leave a file (v0.15.5)
+TEXT_DEPENDED_ON = "text_depended_on"
 SUGGESTIONS_DEPEND = "suggestions_depend"
 KEY_IN_USE = "key_in_use"
 VALUE_TAKEN = "value_taken"
@@ -227,6 +232,13 @@ for _reference in REFERENCES:
         _reference.table, ()) + (_reference,)
 del _reference
 
+# The references by which a coding, a note or a case link sits at places
+# in a file's text (v0.15.5): pos0 and pos1 count characters of its text
+PLACED_IN_TEXT: Tuple[Reference, ...] = tuple(
+    ref for ref in REFERENCES
+    if ref.table in POSITIONED_TABLES and ref.columns == ("fid",)
+    and ref.target == "source")
+
 # The order rows are put back in, parents first; rows are removed in the
 # opposite order, children first. A table not named here comes last.
 TABLE_ORDER = (
@@ -331,6 +343,21 @@ def integer_of(value: Optional[Value]) -> Optional[int]:
     if value is None or value.kind != "integer":
         return None
     return int(value.number)
+
+
+def kept_length(text: str) -> int:
+    """How far a coding, a note or a case link may reach in a file's text:
+    its count of characters, as Exegete counts positions. On a text whose
+    places in QualCoder's window differ (database.position_safe), the
+    smaller of that count and the window's, which counts "\\r\\n" as one
+    character and a character past U+FFFF as two, since a row coded there
+    carries the window's places: the smaller errs towards keeping work."""
+    count = len(text)
+    if position_safe(text):
+        return count
+    window = count - text.count("\r\n") + sum(
+        1 for c in text if ord(c) > 0xFFFF)
+    return min(count, window)
 
 
 # ---------------------------------------------------------------------------
@@ -1017,6 +1044,9 @@ class _Planner:
         self._records = records
         self._index: Optional[Dict[Tuple[str, Any], List[Tuple[Any, ...]]]] = None
         self._contents = contents
+        # The project's text encoding as a Python codec, read when a text
+        # is first counted
+        self._text_codec: Optional[str] = None
 
     def close(self) -> None:
         for conn in self._open:
@@ -1316,6 +1346,7 @@ class _Planner:
         self.check_unique(change)
         try:
             self.check_parents(change, backup)
+            self.check_text_shortened(change, backup)
         except BackupUnreadable:
             change.refuse(BACKUP_UNREADABLE)
         self.check_documents(change)
@@ -1488,6 +1519,83 @@ class _Planner:
             for actual, _ in found.values():
                 counts[actual] = counts.get(actual, 0) + 1
             change.refuse(DEPENDED_ON, rows=counts,
+                          owners=[_owner_of(row) for _, row in found.values()],
+                          **self.later(change, [(actual, key) for (
+                              _, key), (actual, _) in found.items()]))
+
+    def text_codec(self) -> str:
+        """The project's text encoding as a Python codec, read once: a
+        text Value holds its bytes in the database's own encoding."""
+        if self._text_codec is None:
+            try:
+                found = self.db_.conn.execute("PRAGMA encoding").fetchone()
+            except sqlite3.Error:
+                found = None
+            self._text_codec = sqlite_text_codec(found[0] if found else None)
+        return self._text_codec
+
+    def file_text(self, value: Optional[Value]) -> str:
+        """A file's text as characters, decoded in the project's encoding
+        with letters that cannot be decoded replaced, only to be counted;
+        NULL, or a value that is not a text, holds none."""
+        if value is None or value.kind != "text" or value.raw is None:
+            return ""
+        return value.raw.decode(self.text_codec(), "replace")
+
+    def check_text_shortened(self, change: ChangePlan,
+                             backup: Optional[Source]) -> None:
+        """Later work in the end of a file's text that the undo would take
+        away (v0.15.5). For each file the undo sets back to a text shorter
+        than the one it replaces, a coding, a note or a case link of that
+        file, as the undo so far leaves the project, whose pos1 (a whole
+        number) reaches beyond the kept text (`kept_length`) is counted
+        unless the change's backup holds it, by its key, at the same
+        place (fid, pos0 and pos1): one it does not hold there was made
+        or moved since. A row the backup holds there reached beyond that
+        end before the change as well, and goes back as it was. A backup
+        that cannot be read raises BackupUnreadable."""
+        if backup is None:
+            return
+        shortened: List[Tuple[Row, int]] = []
+        for step in change.set_back:
+            if step.table.lower() != "source" or step.now is None or \
+                    step.values is None or "fulltext" not in step.values:
+                continue
+            kept = self.file_text(step.values["fulltext"])
+            if len(kept) < len(self.file_text(step.now.get("fulltext"))):
+                shortened.append((step.now, kept_length(kept)))
+        if not shortened:
+            return
+        found: Dict[Tuple[str, Any], Tuple[str, Row]] = {}
+        for ref in PLACED_IN_TEXT:
+            info = self.table_info(ref.table)
+            if info is None:
+                continue
+            reaching: Dict[Any, Row] = {}
+            for now, kept in shortened:
+                target = tuple(now.get(c, NULL) for c in ref.target_columns)
+                if any(v.kind == "null" for v in target):
+                    continue
+                for key, row in self._pointing(ref, info, [target]).items():
+                    end = integer_of(row.get("pos1"))
+                    if end is not None and end > kept:
+                        reaching[key] = row
+            if not reaching:
+                continue
+            before = backup.rows(info[0], info[1], info[2], list(reaching),
+                                 only=("fid", "pos0", "pos1"))
+            for key, row in reaching.items():
+                then = before.get(key)
+                if then is not None and all(
+                        _norm(then.get(c, NULL)) == _norm(row.get(c, NULL))
+                        for c in ("fid", "pos0", "pos1")):
+                    continue
+                found[(info[0].lower(), key)] = (info[0], row)
+        if found:
+            counts: Dict[str, int] = {}
+            for actual, _ in found.values():
+                counts[actual] = counts.get(actual, 0) + 1
+            change.refuse(TEXT_DEPENDED_ON, rows=counts,
                           owners=[_owner_of(row) for _, row in found.values()],
                           **self.later(change, [(actual, key) for (
                               _, key), (actual, _) in found.items()]))

@@ -1,9 +1,9 @@
 {
   "core": {
-    "brief_characters": 1928,
-    "opening_text_characters": 2047,
+    "brief_characters": 4948,
+    "opening_text_characters": 2044,
     "tool_count": 26,
-    "tool_definitions_characters": 76986,
+    "tool_definitions_characters": 77725,
     "tools": {
       "apply_codings": {
         "definition_characters": 2507,
@@ -98,8 +98,8 @@
         "description_characters": 2199
       },
       "start_coding_session": {
-        "definition_characters": 7302,
-        "description_characters": 6338
+        "definition_characters": 8041,
+        "description_characters": 7381
       },
       "undo_changes": {
         "definition_characters": 1990,
@@ -113,10 +113,10 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 14630,
-    "opening_text_characters": 2047,
+    "brief_characters": 33425,
+    "opening_text_characters": 2044,
     "tool_count": 78,
-    "tool_definitions_characters": 210543,
+    "tool_definitions_characters": 211282,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -407,8 +407,8 @@
         "description_characters": 1104
       },
       "start_coding_session": {
-        "definition_characters": 7269,
-        "description_characters": 6305
+        "definition_characters": 8008,
+        "description_characters": 7348
       },
       "undo_changes": {
         "definition_characters": 1990,

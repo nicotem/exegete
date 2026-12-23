@@ -7,11 +7,26 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 210,543 | 214,132 |
-| `core` (26 tools) | 76,986 | 78,208 |
-| The opening text | 2,047 | 2,047 |
-| The full brief | 14,630 | 14,630 |
-| The brief in `core` | 1,928 | 1,928 |
+| `full` (78 tools) | 211,282 | 214,132 |
+| `core` (26 tools) | 77,725 | 78,208 |
+| The opening text | 2,044 | 2,047 |
+| The full brief | 33,425 | 14,630 |
+| The brief in `core` | 4,948 | 1,928 |
+
+- The new brief adds 1,249 characters to each set, all of them in
+  start_coding_session's definition: its description, which carries
+  the brief's grounding rules and its four answers to a request word
+  for word, grows by 1,237, from 6,111 characters to 7,348 in `full`
+  (6,144 to 7,381 in `core`), and the definition's escaping of its
+  line breaks and quotation marks takes the other 12. The grounding
+  rules grow from 1,436 characters to 2,949; the four answers, which no
+  longer give examples, shrink from 1,191 to 915, and still end within
+  the first 2,048 characters of the description, at character 1,618.
+  The opening text is 3 characters shorter. The full brief, which now
+  carries the principles the assistant works by, is 18,795 characters
+  longer. In `core`, `read_brief` adds to the short version a paragraph
+  that sums up who the assistant is to be, its principles and what
+  holds whatever is decided, 3,020 characters more in all.
 
 - The earlier names of the two renamed tools, removed, take 1,231
   characters from each set: their two definitions, of 671 and 556

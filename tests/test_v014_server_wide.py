@@ -19,6 +19,7 @@ from mcp.shared.memory import create_connected_server_and_client_session
 
 import exegete.server as server
 from exegete.database import read_project_pseudonyms
+from exegete.texts import REASON_REQUIRED
 
 
 def host_session(drive):
@@ -2824,9 +2825,10 @@ def test_a_replace_of_items_already_in_the_session_replaces_as_before(
 
 
 def test_a_null_note_is_stored_empty_never_as_none(tmp_path):
-    """Fix round 2 (QA's m2): a reasoning, a rationale or a definition
-    sent as null is empty; no memo the project holds reads "None" after
-    the suggestion is applied and the proposal created."""
+    """Fix round 2 (QA's m2): a rationale or a definition sent as null is
+    empty; no memo the project holds reads "None" after the proposal is
+    created. A reasoning sent as null was stored empty too, until v0.15.5
+    refused a suggestion without a reason when it is recorded."""
     server._apply_toolset("full")
 
     async def drive(client):
@@ -2834,10 +2836,16 @@ def test_a_null_note_is_stored_empty_never_as_none(tmp_path):
             return body_of(text_of(await client.call_tool(name, args)))
         ids = await _marker_project(client, tmp_path)
         session = ids["session"]
-        recorded = await call("record_suggestions", {
+        refused = await call("record_suggestions", {
             "coding_session_id": session, "suggestions": [{"reading": "explicit",
                 "file_id": 1, "code_name": "Trust", "segment_text": QUOTE,
                 "reasoning": None}]})
+        assert refused["recorded_count"] == 0, refused
+        assert refused["rejected"][0]["reason"] == REASON_REQUIRED
+        recorded = await call("record_suggestions", {
+            "coding_session_id": session, "suggestions": [{"reading": "explicit",
+                "file_id": 1, "code_name": "Trust", "segment_text": QUOTE,
+                "reasoning": "trust is stated"}]})
         await call("update_suggestion_status", {
             "coding_session_id": session,
             "approve": [recorded["recorded"][0]["guid"]]})

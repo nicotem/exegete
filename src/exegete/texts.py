@@ -103,10 +103,11 @@ reason to withhold project data the researcher asks to see."""
 
 # Per-tool reminders (D6 section 3.5), attached where the rule applies
 GROUNDING_RECORD = """Grounding: reasoning states, in a sentence or two, what in segment_text
-supports the code. reading is "explicit" where the passage states what
-the code names, "interpretive" where the code rests on what the passage
-implies rather than on what it says; then the reason gives the words it
-rests on, and any passage elsewhere or framework concept it draws on.
+supports the code; a suggestion without one is refused. reading is
+"explicit" where the passage states what the code names,
+"interpretive" where the code rests on what the passage implies rather
+than on what it says; then the reason gives the words it rests on, and
+any passage elsewhere or framework concept it draws on.
 An interpretive reading is legitimate; label it so rather than present
 it as a statement. There is no score: never give a number.
 Recording nothing for a file or for a code is a valid outcome:
@@ -122,6 +123,12 @@ READING_REQUIRED = (
     "implies rather than on what it says)")
 CONFIDENCE_NOT_TAKEN = (
     "; confidence is no longer taken: Exegete records no score")
+# record_suggestions' refusal of a suggestion without its reason (v0.15.5):
+# the reason becomes the applied coding's memo, so every coding Exegete
+# writes carries one
+REASON_REQUIRED = (
+    "reasoning is required: say, in a sentence or two, what in "
+    "segment_text supports the code")
 READING_NOT_GIVEN = "not given (recorded before v0.14)"
 READING_CLEARED = ("not given (cleared when the code was changed; give one "
                    "with edit_suggestion's reading)")
@@ -3003,7 +3010,8 @@ Args:
         reading (str, required): "explicit" (the passage states
         what the code names) or "interpretive" (the code rests on
         what it implies); no score,
-        reasoning (str).
+        reasoning (str, required): what in segment_text supports
+        the code.
         The text shown around each suggestion at review is read
         from the file; context_before and context_after are not
         taken (a value sent is set aside, and the answer says so)

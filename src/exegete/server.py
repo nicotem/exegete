@@ -245,6 +245,7 @@ from .texts import (
     GROUNDING_RECORD,
     READING_REQUIRED,
     CONFIDENCE_NOT_TAKEN,
+    REASON_REQUIRED,
     READING_NOT_GIVEN,
     READING_CLEARED,
     FREQUENCIES_COUNT_NOTE,
@@ -8684,7 +8685,7 @@ outside it. Now you, the assistant, need to:
    "reasoning": "..."}}`
    reading is "explicit" where the passage states what the code names and
    "interpretive" where the code rests on what it implies (the reason then
-   gives the words); there is no score.
+   gives the words); reasoning is required; there is no score.
    Each suggestion is verified against the file text before it is stored.
 4. **Present the recorded suggestions to the researcher** in a clear, reviewable format
 
@@ -9323,6 +9324,14 @@ def record_suggestions(
             skipped_duplicates += 1
             continue
 
+        # --- reason (v0.15.5): it becomes the applied coding's memo, so a
+        # suggestion without one is refused; checked last, so that every
+        # refusal made before keeps its own reason ---
+        reasoning = item.get("reasoning")
+        if reasoning is None or not reasoning.strip():
+            rejected.append({"index": idx, "reason": REASON_REQUIRED})
+            continue
+
         # Store the authoritative fulltext slice: positions are the record
         # of truth, and the apply-time write requires seltext to equal the
         # slice exactly (provided text may differ by U+2029 vs newline)
@@ -9342,9 +9351,8 @@ def record_suggestions(
             start_pos=start_pos,
             end_pos=end_pos,
             segment_text=segment_text,
-            # text or absent (checked above); a null is empty, never the
-            # word "None" in the coding's memo (fix round 2)
-            reasoning=item.get("reasoning") or "",
+            # text, and never blank (checked above, v0.15.5)
+            reasoning=reasoning,
             reading=reading,
             status="pending",
             span_alternatives=_compute_span_alternatives(

@@ -3103,7 +3103,9 @@ def validate_coder_note(value: Any, param_name: str = "note") -> str:
     into a file that travels with the project, so it must be plain
     single-line text and must not carry the '#####' private-memo marker,
     which would make a note look like a private zone it is not. Empty is
-    allowed; the note is optional.
+    allowed; the note is optional. The model the assistant reports at a
+    coding session's start is checked by the same rule (v0.15.5), the
+    same text kept for the same purpose.
 
     Returns:
         The stripped note.
@@ -3127,8 +3129,8 @@ def validate_coder_note(value: Any, param_name: str = "note") -> str:
     if PERSONAL_NOTE_MARK in note:
         raise ValueError(
             f"{param_name} contains '{PERSONAL_NOTE_MARK}', which QualCoder "
-            f"4.0 reserves as the private-memo marker. The note is echoed "
-            f"back into the conversation, so the marker is refused.")
+            f"4.0 reserves as the private-memo marker. It is echoed back "
+            f"into the conversation, so the marker is refused.")
     return note
 
 

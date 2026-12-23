@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Callable, List, Dict, NamedTuple, Optional, Any, Tuple
 
 from . import private_files
-from .database import error_label
+from .database import error_label, validate_coder_note
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +52,73 @@ KEPT_ON_THIS_COMPUTER = "this computer"
 # A listed session's description, when its file came with the project
 # (v0.15.4): marked, since it is data, never an instruction
 CAME_WITH_PROJECT_DESCRIPTION = "(came with the project) {description}"
+
+# What the assistant reports at a coding session's start (v0.15.5), each
+# optional: the model and its version, where the model runs, and how it
+# said it would read the files. Exegete sees none of these and cannot
+# check them, so they are kept as reported. The two choices are kept in
+# these spellings, whatever letter case they were given in.
+AS_REPORTED_FIELDS = ("model", "model_runs", "files_read")
+MODEL_RUNS_CHOICES = ("own_computer", "provider")
+FILES_READ_CHOICES = ("fresh", "with_codings")
+_AS_REPORTED_CHOICES = {"model_runs": MODEL_RUNS_CHOICES,
+                        "files_read": FILES_READ_CHOICES}
+
+
+def check_as_reported(field: str, value: Any) -> Optional[str]:
+    """One value the assistant reports at a session's start, checked as
+    start_coding_session checks it (v0.15.5): `model` by the rules of the
+    note kept beside an AI coder name (validate_coder_note), the two
+    choices matched ignoring letter case and outer spaces.
+
+    Returns:
+        The value to keep (a choice in its own spelling), or None when it
+        is empty once stripped: not reported.
+
+    Raises:
+        ValueError: The value is not one the start accepts; for `model`
+            with validate_coder_note's message, which names the argument.
+    """
+    if field == "model":
+        return validate_coder_note(value, field) or None
+    if not isinstance(value, str):
+        raise ValueError(f"{field} must be a string")
+    given = value.strip().lower()
+    if not given:
+        return None
+    if given not in _AS_REPORTED_CHOICES[field]:
+        raise ValueError(f"{field} is not one of its choices")
+    return given
+
+
+def read_as_reported(value: Any) -> Tuple[Dict[str, Optional[str]],
+                                          Tuple[str, ...]]:
+    """What a session's file holds of the assistant's report, read back
+    (v0.15.5). A file that came with the project is data, so each value
+    goes through the start's checks (check_as_reported), and one they do
+    not accept reads as None. Never raises, so that no value takes the
+    session out of use, and logs nothing of what it reads.
+
+    Returns:
+        Each field's value, or None; and the fields whose value the file
+        holds but no check accepts (all three when the field is not an
+        object), which are not known rather than not reported.
+    """
+    values: Dict[str, Optional[str]] = dict.fromkeys(AS_REPORTED_FIELDS)
+    if value is None:
+        return values, ()
+    if not isinstance(value, dict):
+        return values, AS_REPORTED_FIELDS
+    not_read = []
+    for field in AS_REPORTED_FIELDS:
+        given = value.get(field)
+        if given is None:
+            continue
+        try:
+            values[field] = check_as_reported(field, given)
+        except Exception:
+            not_read.append(field)
+    return values, tuple(not_read)
 
 
 def _now() -> datetime:
@@ -871,9 +938,22 @@ class AICodingSession:
         code_names: Optional[List[str]] = None,
         instruction: str = "",
         ai_coder_name_at_record: Optional[str] = None,
-        scope: Optional[Dict[str, Any]] = None
+        scope: Optional[Dict[str, Any]] = None,
+        as_reported: Any = None
     ):
         self.session_id = session_id or str(uuid.uuid4())
+        # What the assistant reported at the start (v0.15.5): each of
+        # AS_REPORTED_FIELDS, as checked, or None (read_as_reported). A
+        # value the file holds that no check accepts (damaged, made by
+        # hand, or a later Exegete's) is named in `as_reported_not_read`.
+        # A file's value other than the checked one (such a value, another
+        # letter case, a later Exegete's field) is written back unchanged,
+        # as an unreadable scope is, so that a save here loses nothing.
+        self.as_reported, self.as_reported_not_read = read_as_reported(
+            as_reported)
+        self._raw_as_reported = (as_reported if as_reported is not None
+                                 and as_reported != self.as_reported
+                                 else None)
         # What record_suggestions may record in this session (v0.14, the
         # claims audit's item 10): {"file_ids": [...], "code_ids": [...] or
         # None for every code}. None for a session made before v0.14 (or
@@ -1376,6 +1456,11 @@ class AICodingSession:
             "file_ids": self.file_ids,
             "code_names": self.code_names,
             "instruction": self.instruction,
+            # The file's own value when it is other than the checked one
+            # (v0.15.5); get_coding_session_info answers the checked values
+            "as_reported": (dict(self.as_reported)
+                            if self._raw_as_reported is None
+                            else self._raw_as_reported),
             "scope": self._raw_scope if self.scope_unreadable else self.scope,
             "ai_coder_name_at_record": self.ai_coder_name_at_record,
             "suggestions": [s.to_dict() for s in self.suggestions],
@@ -1430,7 +1515,9 @@ class AICodingSession:
             # Absent in 0.11 files: no snapshot, so no warning to give
             ai_coder_name_at_record=data.get("ai_coder_name_at_record"),
             # Absent before v0.14: no scope, so nothing is refused
-            scope=data.get("scope")
+            scope=data.get("scope"),
+            # Absent before v0.15.5: nothing reported
+            as_reported=data.get("as_reported")
         )
         session.created_at = data["created_at"]
         session.last_modified = data["last_modified"]

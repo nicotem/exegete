@@ -595,7 +595,12 @@ context of 8k. In the model's load settings, or its default settings
 length to at least 32k for the core toolset. That leaves about 13k
 tokens for your transcript excerpts and conversation. At 16k the schema
 alone would not fit. For the full tool set, `full`, whose schema alone
-is about 53,000 tokens, you could set 64k.
+is about 53,000 tokens, you could set 64k. In `full`, the assistant is
+asked to read Exegete's full brief, on how to work with you, at the
+start of each conversation. It is about 8,000 tokens. The schema and the
+brief together leave only a few thousand tokens of 64k for your
+excerpts and conversation. A larger context leaves more, if the model
+and your computer's memory allow it.
 
 **Step 5. Add Exegete.** Open the Program tab in the right sidebar,
 click Install, then Edit mcp.json, and add these lines (LM Studio

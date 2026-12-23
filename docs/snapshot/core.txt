@@ -1473,6 +1473,9 @@ Args:
     instruction: The researcher's answers to the three questions
                  (required; there is no default); honour it in every
                  suggestion you record.
+    model: The model and its version, as you know them (optional)
+    model_runs: "own_computer" (the researcher's) or "provider" (optional)
+    files_read: "fresh" or "with_codings" (optional)
 
 Returns:
     JSON with coding_session_id; project_memo (the memo's public
@@ -1526,6 +1529,42 @@ Example:
         ],
         "default": null,
         "title": "Instruction"
+      },
+      "model": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Model"
+      },
+      "model_runs": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Model Runs"
+      },
+      "files_read": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Files Read"
       }
     },
     "required": [

@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 210,033 | 214,132 |
-| `core` (26 tools) | 76,476 | 78,208 |
+| `full` (78 tools) | 210,543 | 214,132 |
+| `core` (26 tools) | 76,986 | 78,208 |
 | The opening text | 2,047 | 2,047 |
 | The full brief | 14,630 | 14,630 |
 | The brief in `core` | 1,928 | 1,928 |
@@ -37,6 +37,11 @@ Python 3.13 with the libraries in `uv.lock`:
   list_attribute_types (162) and review_proposals (129). In `core`, five
   tools change: search_coded_text, search_files, create_code,
   set_project_ai_coder_name and list_backups.
+- What the assistant reports at a coding session's start adds 510
+  characters to each set, all in start_coding_session: 194 for the
+  three lines of its description that give the new optional
+  arguments, `model`, `model_runs` and `files_read`, and 316 for
+  their entries in its input schema.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

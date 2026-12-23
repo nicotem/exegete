@@ -3,7 +3,7 @@
     "brief_characters": 1928,
     "opening_text_characters": 2047,
     "tool_count": 26,
-    "tool_definitions_characters": 76476,
+    "tool_definitions_characters": 76986,
     "tools": {
       "apply_codings": {
         "definition_characters": 2507,
@@ -98,8 +98,8 @@
         "description_characters": 2199
       },
       "start_coding_session": {
-        "definition_characters": 6792,
-        "description_characters": 6144
+        "definition_characters": 7302,
+        "description_characters": 6338
       },
       "undo_changes": {
         "definition_characters": 1990,
@@ -116,7 +116,7 @@
     "brief_characters": 14630,
     "opening_text_characters": 2047,
     "tool_count": 78,
-    "tool_definitions_characters": 210033,
+    "tool_definitions_characters": 210543,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -407,8 +407,8 @@
         "description_characters": 1104
       },
       "start_coding_session": {
-        "definition_characters": 6759,
-        "description_characters": 6111
+        "definition_characters": 7269,
+        "description_characters": 6305
       },
       "undo_changes": {
         "definition_characters": 1990,

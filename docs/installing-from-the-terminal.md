@@ -393,7 +393,7 @@ within each description's first 2,048 characters. The few named
 exceptions reach the model through `read_brief` or the tools' answers.
 Four of `full`'s 78 descriptions are longer than 4,096 characters
 (`pseudonymise_source`, about 19,000; `start_coding_session`, about
-7,300; `search_files`, about 4,900; `record_suggestions`, about 4,500).
+7,500; `search_files`, about 4,900; `record_suggestions`, about 4,500).
 [docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
 exact length. `pseudonymise_source` is longer than 16,384, so its last
 part, its sentence on the lock file included, is cut even through tool
@@ -580,7 +580,7 @@ reports place the practical minimum for work with many tools around
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 78 tools by default, and the serialised tool definitions
 alone measure about 210,000 characters, roughly 53,000 tokens, against
-about 78,000 characters, roughly 19,000 tokens, for the 26 tools of
+about 78,000 characters, roughly 20,000 tokens, for the 26 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
 figures). The full set fills LM Studio's default context of 8k several
@@ -589,10 +589,10 @@ long before a count this size. `EXEGETE_TOOLSET=core`, in the entry of
 step 5, gives only the smaller set.
 
 **Step 4. Raise the context length.** Even the core toolset's roughly
-19,000 tokens of schema, its tool definitions, exceed the default
+20,000 tokens of schema, its tool definitions, exceed the default
 context of 8k. In the model's load settings, or its default settings
 (<https://lmstudio.ai/docs/app/advanced/per-model>), set the context
-length to at least 32k for the core toolset. That leaves about 13k
+length to at least 32k for the core toolset. That leaves about 12k
 tokens for your transcript excerpts and conversation. At 16k the schema
 alone would not fit. For the full tool set, `full`, whose schema alone
 is about 53,000 tokens, you could set 64k. In `full`, the assistant is

@@ -489,6 +489,19 @@ HELD_BACK = (
 # Notes meant for the owner, never for the assistant
 OWNER_MARKS = ("Owner's note", "Note for the owner", "[Provisional",
                "held back", "open to your statement")
+# v0.15.5, the new brief: sentences of the brief he decided that wait for
+# the builds they describe, turning the reading labels off for a project
+# and asking to see more or less of the text around a passage. Until then
+# every suggestion carries its label (record_suggestions refuses one
+# without: tests/test_v014_coding_loop.py), so no served text says
+# either; each build serves its sentences with its change.
+HELD_FOR_THEIR_BUILDS = (
+    "labels off",       # principle 5, sections 6, 7 and 9, what holds,
+                        # the short form
+    "labels are on",    # rule 6's later form
+    "With labels on",   # section 6 and the short form
+    "more or less of the text around a passage",    # section 6
+)
 
 
 def _served_now():
@@ -527,6 +540,21 @@ class TestProvisionalAndHeldBack:
                 flat = _flat(text)
                 for words in HELD_BACK + OWNER_MARKS:
                     assert words not in flat, (mode, where, words)
+
+    def test_no_served_text_says_what_is_not_built_yet(self):
+        for mode in TOOL_SETS:
+            with _in_set(mode):
+                served = _served_now()
+            assert "read_brief's answer" in served, mode
+            for where, text in served.items():
+                flat = _flat(text)
+                for words in HELD_FOR_THEIR_BUILDS:
+                    assert words not in flat, (mode, where, words)
+        # What is served in their place: every suggestion is labelled
+        assert "6. Label each suggestion explicit or interpretive" in \
+            _flat(server.BRIEF_SHORT)
+        assert ("- The reading label (explicit or interpretive, no score): "
+                "record_suggestions.") in _flat(server.BRIEF_FULL)
 
     def test_the_documents_say_it_is_provisional(self):
         tools = _flat((REPO / "TOOLS.md").read_text(encoding="utf-8"))
@@ -724,3 +752,26 @@ def test_the_lengths_the_documents_give_are_the_briefs():
             assert int(figure.replace(",", "")) == round(full, -2), where
     assert "under 2,048 characters" in tools and short < 2048
     assert "under 2,000 characters" not in tools
+    # v0.15.5, the new brief: the guide's note on Codex, which passes a
+    # model it does not list 12,000 bytes of an answer, gives the full
+    # brief's bytes and read_brief's in the small set, to the hundred
+    full_bytes = len(server.BRIEF_FULL.encode("utf-8"))
+    small_bytes = len(server.BRIEF_SHORT_SMALL_SET.encode("utf-8"))
+    assert re.findall(r"full brief that `read_brief` returns is about "
+                      r"([\d,]+) bytes", guide) == [
+        f"{round(full_bytes, -2):,}"]
+    assert re.findall(r"`read_brief` returns about ([\d,]+) bytes",
+                      guide) == [f"{round(small_bytes, -2):,}"]
+    assert "and 12,000 bytes to others" in guide
+    assert small_bytes < 12000 < full_bytes
+    # "nearly two thirds" lost, and section 3 among it however Codex
+    # divides the 12,000 bytes it keeps between the two ends
+    assert "it loses nearly two thirds from its middle" in guide
+    assert 0.6 < (full_bytes - 12000) / full_bytes < 2 / 3
+    start = len(server.BRIEF_FULL[:server.BRIEF_FULL.index(
+        "## 3. Only through these tools")].encode("utf-8"))
+    end = len(server.BRIEF_FULL[:server.BRIEF_FULL.index(
+        "## 4. ")].encode("utf-8"))
+    assert 12000 <= start and end <= full_bytes - 12000
+    assert ("includes its section on working with the project only "
+            "through Exegete's tools") in guide

@@ -61,7 +61,7 @@ pass on, so the brief reaches the assistant four ways:
   session, after other tools, rather than first (checked on 9 November
   2026).
 - **A help topic and the resource `exegete://guidance/brief`**, which
-  hold the same text. Claude Desktop does not let the assistant read
+  hold the full brief. Claude Desktop does not let the assistant read
   Exegete's resources, in its chat or in Cowork.
 - **A one-line reminder** in the answers that open a project.
 

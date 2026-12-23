@@ -365,9 +365,9 @@ coder's codings, hidden or not."""
 # what they pass on (the brief study, decision 1): the short version as the
 # server's opening text (SERVER_INSTRUCTIONS); read_brief, a small tool in
 # every tool set whose description asks to be called at the start of every
-# conversation about a project, which returns the full version (the short
-# one in the small set for local models); the same full version as the help
-# topic explain_ai_coding_tools('brief') and the resource
+# conversation about a project, which returns the full version (in the
+# small set for local models, BRIEF_SHORT_SMALL_SET); the same full version
+# as the help topic explain_ai_coding_tools('brief') and the resource
 # exegete://guidance/brief; and a one-line reminder, under the key `brief`,
 # in the answers that open or check a project and that start a coding
 # session. The server sees tool calls, not conversations, so nothing is
@@ -392,8 +392,7 @@ READ_BRIEF_DESCRIPTION = (
     "It reads nothing from the project.")
 
 # The one sentence of the short version that names read_brief: left out of
-# read_brief's own answer in the small set, which is the short version
-# followed by the short form of the whole brief's rule
+# read_brief's own answer in the small set (BRIEF_SHORT_SMALL_SET)
 BRIEF_START = (
     "At the start of every conversation about a project, call read_brief "
     "once: it sets out how Exegete expects you to work.")
@@ -437,10 +436,11 @@ BRIEF_SHORT = (
 
 # What read_brief answers in the small set, whose local models get no
 # other brief: the short version without the sentence that sends the
-# assistant to read_brief, then, after one line break, the short form of
-# the whole brief's rule (v0.15.5), which the opening text has no room
-# for. The short form names the rules that still hold when the
-# researcher insists by their numbers in the short version.
+# assistant to read_brief, then, after one line break, the short form
+# (v0.15.5). The short form is one paragraph that sums up who the
+# assistant is to be, its principles and what holds whatever is decided;
+# the opening text has no room for it. It names, by their numbers in the
+# short version, the rules that still hold when the researcher insists.
 BRIEF_SHORT_SMALL_SET = BRIEF_SHORT.replace(f" {BRIEF_START}", "") + (
     f"\nWorking in {names.SERVER_NAME} with "
     "the researcher whose project this is, you are an extremely "

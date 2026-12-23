@@ -16,9 +16,12 @@ standard library. They run in the file's order, at the file's own
 lines, in a namespace that otherwise holds only the libraries they need,
 given by hand (v0.15.5: QualCoder's newest code reads a text file with
 helpers beside the function). Where QualCoder's code is no longer where,
-or as, this script takes it, the run stops before any of it runs, with
-a message that names what moved and where the tree defines it now
-(`LayoutChanged`), not a NameError halfway through. The order of the
+or as, this script takes it, or a statement of the file that it leaves
+out could change what the functions use, as `_load` tells, the run
+stops before any of it runs, with a message that names what changed
+and, where it can, where QualCoder's package defines it now
+(`LayoutChanged`): not a NameError halfway through, nor a reading
+QualCoder's own import would not give. The order of the
 steps around them follows `load_file_text` (`manage_files.py` 3213-3341
 at 9bddf17, 3248-3376 in the 4.0 release) and, for subtitle files,
 `import_transcription_from_file` (2484-2505 at 9bddf17). QualCoder
@@ -43,6 +46,7 @@ import ast
 import builtins
 import copy
 import gc
+import importlib.util
 import json
 import logging
 import os
@@ -77,8 +81,8 @@ builtins._ = getattr(builtins, "_", lambda s: s)   # QualCoder's gettext
 class LayoutChanged(Exception):
     """QualCoder's code is no longer where, or as, this script takes it
     (v0.15.5). The message names what changed and, where it can, where
-    QualCoder's tree defines the missing part now, so that the lists in
-    `QualCoder.__init__` can be brought up to date. Before, the run
+    QualCoder's package defines the missing part now, so that the lists
+    in `QualCoder.__init__` can be brought up to date. Before, the run
     stopped halfway with a NameError that named none of it."""
 
 
@@ -194,24 +198,243 @@ def _outside(node, name: str) -> bool:
     return module.split(".")[0] not in sys.stdlib_module_names
 
 
+def _binds(node) -> set:
+    """The names a statement at the top of a module binds there, in any
+    of its parts: a function, a class, a value, a loop's or an
+    exception's name, or an import."""
+    table = symtable.symtable(ast.unparse(node), "<qualcoder>", "exec")
+    return {symbol.get_name() for symbol in table.get_symbols()
+            if symbol.is_assigned() or symbol.is_imported()}
+
+
+def _exported(node, source: Path):
+    """The names `from ... import *` (`node`) binds when it imports a
+    module of QualCoder's package (as manage_files.py imports
+    html_parser.py): those the module's file binds at its top that do
+    not start with an underscore. None for another module, or when the
+    file names its own in __all__."""
+    if node.level == 1 and node.module:
+        module = node.module
+    elif not node.level and (node.module or "").startswith("qualcoder."):
+        module = node.module.split(".", 1)[1]
+    else:
+        return None
+    file = source.joinpath(*module.split(".")).with_suffix(".py")
+    try:
+        names = _binds(ast.parse(file.read_text(encoding="utf-8")))
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return None
+    return None if "__all__" in names else {
+        name for name in names if not name.startswith("_")}
+
+
 def _now_in(source: Path, name: str) -> str:
-    """Where QualCoder's tree defines `name` now, at the top of a module
-    or of a class: the second sentence of LayoutChanged's message."""
+    """Where QualCoder's package defines `name` now, in a module or in one
+    of its classes, inside a block or not: the second sentence of
+    LayoutChanged's message."""
     places = []
     for path in sorted(source.rglob("*.py")):
         try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            table = symtable.symtable(path.read_text(encoding="utf-8"),
+                                      str(path), "exec")
         except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
             continue
         where = path.relative_to(source).as_posix()
-        if _defines(_top_level(tree.body).get(name, [])):
-            places.append(where)
-        places += [f"{where}, class {node.name}" for node in tree.body
-                   if isinstance(node, ast.ClassDef)
-                   and _defines(_top_level(node.body).get(name, []))]
+        scopes = [table] + [child for child in table.get_children()
+                            if child.get_type() == "class"]
+        places += [where if scope is table
+                   else f"{where}, class {scope.get_name()}"
+                   for scope in scopes if name in scope.get_identifiers()
+                   and scope.lookup(name).is_assigned()]
     if not places:
-        return f"No file in QualCoder's tree defines {name}."
-    return f"QualCoder's tree defines {name} in {'; '.join(places)}."
+        return f"No module of QualCoder's package defines {name}."
+    return f"QualCoder's package defines {name} in {'; '.join(places)}."
+
+
+def _unimportable(node, ns):
+    """Why an import inside a function this script takes would fail as
+    the function runs here, or None: what it imports, why, and a name to
+    look for in QualCoder's package (v0.15.5, review round 1). Of
+    QualCoder's own modules, only those the script stands in for (in
+    sys.modules) can be imported, and other libraries only when they
+    are installed."""
+    if isinstance(node, ast.Import):
+        wanted = [(alias.name, None) for alias in node.names]
+    else:
+        look = next((alias.name for alias in node.names
+                     if alias.name != "*"), None)
+        if node.level and not ns.get("__package__"):
+            return ("from QualCoder's package", "which this script cannot "
+                    "give it: it runs the code outside QualCoder's package",
+                    look)
+        try:
+            module = importlib.util.resolve_name(
+                "." * node.level + (node.module or ""), ns.get("__package__"))
+        except (ImportError, ValueError):
+            return ("from outside QualCoder's package", "which this script "
+                    "cannot give it", look)
+        wanted = [(module, alias.name) for alias in node.names]
+    for module, name in wanted:
+        top = module.split(".")[0]
+        if top != "qualcoder":
+            if top not in sys.stdlib_module_names \
+                    and importlib.util.find_spec(top) is None:
+                return module, "which is not installed here", None
+        elif module not in sys.modules:
+            return (module, "for which this script has no stand-in",
+                    None if name == "*" else name)
+        elif name and name != "*" and not (
+                hasattr(sys.modules[module], name)
+                or f"{module}.{name}" in sys.modules):
+            return (f"{name} from {module}", "which this script's stand-in "
+                    "does not give", name)
+    return None
+
+
+def _root(node):
+    """The name an expression such as `PAGES`, `PAGES.extend` or
+    `PAGES["pl"]` starts from, or None."""
+    while isinstance(node, (ast.Attribute, ast.Subscript, ast.Call,
+                            ast.Starred)):
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return node.id if isinstance(node, ast.Name) else None
+
+
+def _plain(target) -> bool:
+    """Whether an assignment to `target` binds names only."""
+    if isinstance(target, ast.Starred):
+        return _plain(target.value)
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return all(_plain(item) for item in target.elts)
+    return isinstance(target, ast.Name)
+
+
+def _running(node, lazy: bool):
+    """The parts of a statement at the top of a module that Python runs
+    as it imports the module: all but the bodies of its functions and
+    lambdas, and annotations where Python does not evaluate them
+    (`lazy`)."""
+    yield node
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                         ast.Lambda)):
+        args = node.args
+        parts = args.defaults + [d for d in args.kw_defaults if d]
+        if not isinstance(node, ast.Lambda):
+            parts += node.decorator_list
+            if not lazy:
+                parts += [arg.annotation for arg in
+                          args.posonlyargs + args.args + args.kwonlyargs
+                          + [args.vararg, args.kwarg]
+                          if arg is not None and arg.annotation is not None]
+                parts += [node.returns] if node.returns else []
+    else:
+        parts = list(ast.iter_child_nodes(node))
+        if isinstance(node, ast.AnnAssign) and lazy:
+            parts.remove(node.annotation)
+    for part in parts:
+        yield from _running(part, lazy)
+
+
+# The builtins that reach a module's names
+_REACHING = frozenset({"globals", "vars", "locals", "exec", "eval",
+                       "setattr", "delattr", "__import__"})
+
+
+def _unrun(node, module, kept, own, lazy, source):
+    """What a statement at the top of QualCoder's file, which this script
+    does not run, does as QualCoder imports the file, when that could
+    change what the functions this script takes use: the part that does
+    it and how, or None (v0.15.5, review round 1).
+
+    A docstring, `pass`, an import of named names, and a block that runs
+    only when the file is run as a program (`if __name__ ==
+    "__main__":`) or by a type checker (`if TYPE_CHECKING:`) do nothing
+    here; nor does `from ... import *` when it imports a module of
+    QualCoder's package (in `source`) that binds no name of `kept`.
+    A definition, an assignment to names and a `try` block of
+    imports (QualCoder's optional import of vlc) run code as the file is
+    imported: their decorators, default values, class bodies, values and
+    `except` blocks. That code may not bind a name the functions use
+    (`kept`), store into the file's own functions, classes and values
+    (`own`) or into what the functions use, call the file's own or the
+    builtins that reach a module's names, nor hand the file's own to a
+    call, though a builtin or a literal's method may be handed values,
+    which it does not change. Any other statement is code this script
+    would leave out."""
+    if isinstance(node, ast.ImportFrom) and any(
+            alias.name == "*" for alias in node.names):
+        names = _exported(node, source)
+        hit = kept if names is None else names & kept
+        if hit:
+            return node, ("may change any name" if names is None
+                          else f"may change {', '.join(sorted(hit))}")
+        return None
+    if isinstance(node, (ast.Import, ast.ImportFrom, ast.Pass)) or (
+            isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Constant)):
+        return None
+    if isinstance(node, ast.If) and not node.orelse:
+        test = ast.unparse(node.test)
+        if test in ("__name__ == '__main__'", "'__main__' == __name__"):
+            return None
+        if test in ("TYPE_CHECKING", "typing.TYPE_CHECKING") and all(
+                isinstance(statement, (ast.Import, ast.ImportFrom))
+                for statement in module.get(test.split(".")[0], [])):
+            return None
+    hit = _binds(node) & kept
+    if hit:
+        return node, f"may change {', '.join(sorted(hit))}"
+    callables = {name for name, statements in module.items()
+                 if any(isinstance(statement, (ast.FunctionDef,
+                                               ast.AsyncFunctionDef,
+                                               ast.ClassDef))
+                        for statement in statements)}
+    statement = node
+    for part in _running(node, lazy):
+        if isinstance(part, ast.stmt):
+            statement = part
+        if isinstance(part, ast.Call):
+            callee = {use.id for use in ast.walk(part.func)
+                      if isinstance(use, ast.Name)}
+            handed = {use.id for arg in
+                      part.args + [keyword.value for keyword in part.keywords]
+                      for use in ast.walk(arg) if isinstance(use, ast.Name)}
+            # a builtin, as frozenset(PAGES), or a literal's method, as
+            # ", ".join(PAGES), changes no value handed to it, but may
+            # call a function or a class handed to it
+            pure = not callee or (
+                isinstance(part.func, ast.Name)
+                and part.func.id not in module
+                and part.func.id not in _REACHING | {"next"}
+                and hasattr(builtins, part.func.id))
+            hit = (callee if pure else callee | handed) & own & kept
+            if hit:
+                return part, f"may change {', '.join(sorted(hit))}"
+            hit = callee & (own | _REACHING)
+            if hit:
+                return part, f"calls {', '.join(sorted(hit))}"
+            hit = handed & (callables if pure else own)
+            if hit:
+                return part, f"passes {', '.join(sorted(hit))} to a call"
+        elif isinstance(part, (ast.Attribute, ast.Subscript)) \
+                and not isinstance(part.ctx, ast.Load) \
+                and _root(part) in own | kept:
+            return statement, f"may change {_root(part)}"
+        elif isinstance(part, (ast.Global, ast.Nonlocal)):
+            return part, f"may change {', '.join(part.names)}"
+    if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                          ast.ClassDef))
+            or (isinstance(node, ast.Assign)
+                and all(_plain(target) for target in node.targets))
+            or (isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name))
+            or (isinstance(node, (ast.Try, ast.TryStar))
+                and all(isinstance(statement, (ast.Import, ast.ImportFrom))
+                        for statement in node.body))):
+        return None
+    hit = {use.id for use in ast.walk(node) if isinstance(use, ast.Name)}
+    return node, (f"may change {', '.join(sorted(hit & kept))}"
+                  if hit & kept else "runs code")
 
 
 def _load(path: Path, names, ns, cls=None):
@@ -222,9 +445,17 @@ def _load(path: Path, names, ns, cls=None):
     not taken again, nor Python's builtins unless the file defines them
     anew. Each statement runs once, in the file's order, compiled at its
     place in the file with the file's `__future__` imports, so that a
-    traceback names the file's own line. Anything else they use stops
-    the run before any of it runs, with a message that names it
-    (LayoutChanged)."""
+    traceback names the file's own line.
+
+    The run stops before any of it runs, with a message that names what
+    changed (LayoutChanged), when the functions use anything else: a
+    name the file does not define at its top, a library or a module of
+    QualCoder's that the file imports at its top, inside the functions
+    one of QualCoder's modules this script has no stand-in for or a
+    library not installed here, or the file's own version of a name
+    given by hand. It stops too when a statement at the top of the file
+    that it does not run could change what they use (`_unrun`; v0.15.5,
+    review round 1)."""
     def changed(what, name=None):
         return LayoutChanged(
             f"{what}." + (f" {_now_in(path.parent, name)}" if name else ""))
@@ -255,10 +486,17 @@ def _load(path: Path, names, ns, cls=None):
         if not _defines(asked.get(name, [])):
             raise changed(f"{where} no longer defines {name}", name)
         for node in asked[name]:
-            params = (node.args.posonlyargs + node.args.args
-                      if cls is not None and isinstance(
-                          node, (ast.FunctionDef, ast.AsyncFunctionDef))
-                      else [])
+            if cls is None or not isinstance(
+                    node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            kind = next((decorator.id for decorator in node.decorator_list
+                         if isinstance(decorator, ast.Name) and decorator.id
+                         in ("staticmethod", "classmethod")), None)
+            if kind:
+                raise changed(f"{name} in {where} is now a {kind[:-6]} "
+                              f"method, which this script runs as a method "
+                              f"without its class, giving None for self")
+            params = node.args.posonlyargs + node.args.args
             if params and any(isinstance(use, ast.Name)
                               and use.id == params[0].arg
                               for use in ast.walk(node)):
@@ -266,6 +504,12 @@ def _load(path: Path, names, ns, cls=None):
                               f"{params[0].arg}, which this script cannot "
                               f"give it: it runs the method without its "
                               f"class")
+    inside = {}
+    for node in tree.body:
+        if isinstance(node, (ast.If, ast.Try, ast.TryStar, ast.For,
+                             ast.While, ast.With, ast.Match)):
+            for name in _binds(node):
+                inside.setdefault(name, node)
     taken = {}
     seen = set(names)
     queue = [(node, name, name) for name in names for node in asked[name]]
@@ -276,8 +520,43 @@ def _load(path: Path, names, ns, cls=None):
             continue
         if user != wanted:
             user = f"{user} (taken for {wanted})"
-        for needed in sorted(_needs(node, lazy) - seen - set(ns)):
-            seen.add(needed)
+        for inner in ast.walk(node):
+            problem = (isinstance(inner, (ast.Import, ast.ImportFrom))
+                       and _unimportable(inner, ns))
+            if problem:
+                raise changed(f"{user} in {path.name} imports {problem[0]} "
+                              f"at line {inner.lineno} "
+                              f"({ast.unparse(inner)}), {problem[1]}",
+                              problem[2])
+        needs = _needs(node, lazy) - seen
+        seen |= needs
+        for needed in sorted(needs):
+            if needed in ns:
+                # given by hand, unless the file has its own (v0.15.5)
+                for statement in module.get(needed, []):
+                    if isinstance(statement, ast.ImportFrom) and (
+                            statement.level
+                            or statement.module.split(".")[0] == "qualcoder"):
+                        how = "imports from QualCoder's package"
+                    elif isinstance(statement, (ast.FunctionDef,
+                                                ast.AsyncFunctionDef,
+                                                ast.ClassDef)):
+                        how = "defines itself"
+                    else:
+                        continue
+                    raise changed(f"{user} in {path.name} uses {needed}, "
+                                  f"which {path.name} {how} at line "
+                                  f"{statement.lineno}, while this script "
+                                  f"gives {needed} by hand")
+                continue
+            if needed not in module and needed in inside:
+                block = inside[needed]
+                raise changed(
+                    f"{user} in {path.name} uses {needed}, which "
+                    f"{path.name} defines only inside the "
+                    f"{type(block).__name__.lower().removesuffix('star')} "
+                    f"block at line {block.lineno}, which this script "
+                    f"does not run")
             if needed not in module and hasattr(builtins, needed):
                 continue
             if needed not in module:
@@ -295,17 +574,22 @@ def _load(path: Path, names, ns, cls=None):
                         needed)
                 queue.append((statement, needed, wanted))
     kept = {name for node in taken.values() for name in _bound(node)}
+    kept -= set(ns)
+    own = {name for node in tree.body
+           if not isinstance(node, (ast.Import, ast.ImportFrom))
+           for name in _bound(node)} - set(ns)
     for node in tree.body:
-        if id(node) in taken or _bound(node) or (
-                isinstance(node, ast.Expr)
-                and isinstance(node.value, ast.Constant)):
-            continue
-        touched = sorted({use.id for use in ast.walk(node)
-                          if isinstance(use, ast.Name)} & kept)
-        if touched:
-            raise changed(f"{path.name} changes {', '.join(touched)} at "
-                          f"line {node.lineno}, in a statement this script "
-                          f"does not run")
+        effect = id(node) not in taken and _unrun(node, module, kept, own,
+                                                  lazy, path.parent)
+        if effect:
+            part, what = effect
+            code = ast.unparse(part).splitlines()[0]
+            raise changed(
+                f"{path.name} {what} at line {part.lineno}, in a statement "
+                f"this script does not run "
+                f"({code if len(code) <= 70 else code[:67] + '...'}), so "
+                f"{', '.join(names)} could work differently here than in "
+                f"QualCoder")
     for node in sorted(taken.values(),
                        key=lambda node: (node.lineno, node.col_offset)):
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(path),

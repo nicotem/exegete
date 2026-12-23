@@ -129,9 +129,14 @@ CONFIDENCE_NOT_TAKEN = (
 REASON_REQUIRED = (
     "reasoning is required: say, in a sentence or two, what in "
     "segment_text supports the code")
-READING_NOT_GIVEN = "not given (recorded before v0.14)"
-READING_CLEARED = ("not given (cleared when the code was changed; give one "
-                   "with edit_suggestion's reading)")
+# A suggestion with no label is refused when it would be applied (v0.15.5),
+# which these lines of the review say
+READING_NOT_GIVEN = ("not given (recorded before v0.14); give one with "
+                     "edit_suggestion's reading, or it is refused when "
+                     "applied")
+READING_CLEARED = ("not given (cleared when the code was changed); give one "
+                   "with edit_suggestion's reading, or it is refused when "
+                   "applied")
 # What get_coding_frequencies' numbers are (owner ruling 26: the count
 # words fixed now)
 FREQUENCIES_COUNT_NOTE = (
@@ -3105,10 +3110,10 @@ scope when the session names codes.
 
 Reading and code: the reading (explicit or interpretive) belongs to
 the code it was given for. A new code without a new reading clears
-it: the suggestion shows "not given", its memo would carry the reason
-only, and the answer says so. Pass reading with the code change to
-label the new pairing, or alone to relabel. The reason stays as
-recorded.
+it: the suggestion shows "not given", Exegete refuses to apply it
+until it is labelled again, and the answer says so. Pass reading with
+the code change to label the new pairing, or alone to relabel. The
+reason stays as recorded.
 
 Edits are not reversible via the alternatives: they recompute from
 the current span (shorter after longer is the new paragraph's core
@@ -3190,6 +3195,26 @@ Example:
 REASONING_NOT_TEXT = ("its reasoning is not text. Reject this suggestion "
                       "and record it again.")
 
+# An approved suggestion without its reason or its reading (v0.15.5):
+# refused when it would be applied, so that every coding Exegete writes
+# carries both in its memo, as the record has required since. Checked
+# last, and never for one whose identical coding is already in the
+# project (an apply cut short after its commit), which the apply then
+# marks applied. A suggestion without a reason was recorded by an earlier
+# version, and edit_suggestion never gives one; a rejected suggestion
+# still counts as a duplicate in its session, so the way back is a new
+# session.
+REASON_MISSING = (
+    "it has no reason (recorded by an earlier version of Exegete, when "
+    "none was required), and every coding Exegete writes now carries one: "
+    "reject it, record the passage again with its reason in a new coding "
+    "session (this session would skip it as a duplicate), and ask the "
+    "researcher to decide on it there")
+READING_MISSING = (
+    "it has no reading (explicit or interpretive): reopen it "
+    "(update_suggestion_status reopen=[this guid]), give it one with "
+    "edit_suggestion's reading, then ask the researcher to decide again")
+
 # A suggestion whose code no longer bears the name the session recorded
 # for it (v0.15.3): the code was deleted or renamed since, and a code
 # deleted can have its number given again to a new one, since SQLite
@@ -3200,14 +3225,18 @@ REASONING_NOT_TEXT = ("its reasoning is not text. Reject this suggestion "
 # works in the same session (fix round 1): edit_suggestion naming the
 # code records the name it has now. Recording the passage again does
 # not, since the session keeps the refused suggestion and skips its
-# duplicate.
+# duplicate. The edit takes the name as a change of code and clears the
+# reading, which the apply then refuses (v0.15.5), so the way on passes a
+# reading in the same call.
 CODE_NOT_AS_RECORDED = (
     "code_id {code_id} is now called '{now}', not '{recorded}' as when "
     "this suggestion was recorded: the code was deleted or renamed since, "
     "so nothing is written under it. If the researcher wants it under "
-    "'{now}', reopen it with update_suggestion_status, name that code in "
-    "edit_suggestion, which records the name it has now, and approve it "
-    "again; or move it to another code the same way, or reject it.")
+    "'{now}', reopen it with update_suggestion_status; in edit_suggestion, "
+    "name that code, which records the name it has now, and pass a reading "
+    "(explicit or interpretive) in the same call, since a change of code "
+    "clears it; then approve it again. Or move it to another code the same "
+    "way, or reject it.")
 
 # A suggestion recorded as approved whose approval does not count here
 # (v0.15.4): in a session kept in a project, without a mark this
@@ -3258,8 +3287,10 @@ Safety guarantees:
   QualCoder, the codings can show shifted there.
 - Every approved suggestion is checked again before the backup and the
   write: the file must exist and be a text source, the code must exist,
-  and the passage must match the file text at the stored positions.
-  If anything fails the check, nothing is written and no backup is made.
+  the passage must match the file text at the stored positions, and the
+  suggestion must have a reason and a reading. If anything fails the
+  check, even for one suggestion, nothing is written and no backup is
+  made.
 - All codings are written in a single all-or-nothing transaction.
 - Applied suggestions are marked "applied", so the session cannot be
   applied twice by accident.

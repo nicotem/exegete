@@ -942,9 +942,12 @@ async def call_every_tool(client, root, lock_check=False):
             "reasoning": "trust is stated"}]})
     guid = recorded["recorded"][0]["guid"]
     await run("review_suggestions", {"coding_session_id": session})
+    # a change of code clears the reading, and the apply refuses a
+    # suggestion without one (v0.15.5): the reading goes with the code
     await run("edit_suggestion", {"coding_session_id": session,
                                   "suggestion_guid": guid,
-                                  "code_name": "Doubt"})
+                                  "code_name": "Doubt",
+                                  "reading": "explicit"})
     await run("update_suggestion_status", {"coding_session_id": session,
                                            "approve": [guid]})
     await run("apply_codings", {"coding_session_id": session})

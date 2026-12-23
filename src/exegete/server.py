@@ -398,6 +398,8 @@ from .texts import (
     CONTEXT_NOT_SHOWN_NOTE,
     APPROVAL_WITHDRAWN,
     REASONING_NOT_TEXT,
+    REASON_MISSING,
+    READING_MISSING,
     CODE_NOT_AS_RECORDED,
     NOT_APPROVED_HERE,
     NONE_APPROVED_HERE,
@@ -9796,12 +9798,12 @@ def edit_suggestion(
             sugg.reading_cleared = True
             result["reading_cleared"] = (
                 f"The reading was given for '{old_code_name}', so it is "
-                f"cleared: the suggestion shows 'not given' and its memo "
-                f"would carry the reason only. Ask whether the passage "
-                f"states what '{new_code['name']}' names (explicit) or "
-                f"implies it (interpretive), and pass reading with "
-                f"edit_suggestion. The reason, too, was written for "
-                f"'{old_code_name}'.")
+                f"cleared: the suggestion shows 'not given', and Exegete "
+                f"refuses to apply it until it is labelled again. Ask "
+                f"whether the passage states what '{new_code['name']}' "
+                f"names (explicit) or implies it (interpretive), and pass "
+                f"reading with edit_suggestion. The reason, too, was "
+                f"written for '{old_code_name}'.")
         elif wants_label:
             # The reason stays as written for the old code, whatever the
             # new reading (the re-verification's note 3)
@@ -9976,16 +9978,29 @@ def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
     """apply_codings' checks, which only read: each approved suggestion
     against the project (its reasoning text, the file, the code and the
     name it had when the suggestion was recorded, the positions and the
-    text at them), each one's memo made, then the codings already there.
-    Run on the read-only connection before any lock, and again on the
-    write connection under SQLite's write lock, before the backup's
-    database is copied (v0.15.1), so what another program changed
-    meanwhile is refused, or found already there, with no backup. The
-    search runs only when nothing failed."""
+    text at them, then its reason and its reading), each one's memo made,
+    then the codings already there. Run on the read-only connection
+    before any lock, and again on the write connection under SQLite's
+    write lock, before the backup's database is copied (v0.15.1), so
+    what another program changed meanwhile is refused, or found already
+    there, with no backup. The search runs only when nothing failed.
+
+    A suggestion without a reason (recorded by an earlier version) or a
+    reading (recorded before v0.14, or cleared by a change of code) is
+    refused (v0.15.5), so that every coding written carries both in its
+    memo; one whose identical coding is already in the project, as an
+    apply cut short after its commit leaves it, is spared, and the search
+    marks it applied."""
     codes_by_id = {c["id"]: c["name"] for c in db_.list_codes()}
     file_cache: Dict[int, Optional[Dict[str, Any]]] = {}
     failures: List[Dict[str, Any]] = []
     memos: Dict[str, str] = {}
+
+    def written_already(sugg) -> bool:
+        return db_.find_text_coding(sugg.code_id, sugg.file_id,
+                                    sugg.start_pos, sugg.end_pos,
+                                    owner) is not None
+
     for sugg in approved:
         problem = None
         if sugg.file_id not in file_cache:
@@ -10026,6 +10041,13 @@ def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
                 "expected_snippet": _snippet(fulltext[sugg.start_pos:sugg.end_pos]),
                 "provided_snippet": _snippet(sugg.segment_text),
             }
+        # Last, the reason and the reading (v0.15.5): None or text here,
+        # and a reason of white space alone is none, as the record holds
+        elif (sugg.reasoning is None or not sugg.reasoning.strip()) \
+                and not written_already(sugg):
+            problem = {"reason": REASON_MISSING}
+        elif sugg.reading is None and not written_already(sugg):
+            problem = {"reason": READING_MISSING}
         if problem is not None:
             failures.append({
                 "guid": sugg.guid,
@@ -10428,13 +10450,11 @@ def apply_codings(
     output.append("\n\n**The codings are in the project now: they can be "
                   "read back here, and QualCoder, if the researcher uses "
                   "it, shows them highlighted in the text.**")
-    unlabelled = sum(1 for s in to_write if s.reading is None)
+    # Every suggestion written has its reading and its reason (v0.15.5:
+    # the checks refuse one without either)
     output.append(f"All codings are attributed to '{owner}'. Each memo "
                   f"gives the reading first (explicit or interpretive), "
-                  f"then the reason"
-                  + (f"; {unlabelled} had no reading (recorded before "
-                     f"v0.14, or cleared by a change of code), so their "
-                     f"memo is the reason only." if unlabelled else "."))
+                  f"then the reason.")
     if not_saved is None:
         output.append(f"If one of these turns out to be wrong, "
                       f"`delete_coding(ctid)` removes it and marks its "

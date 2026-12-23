@@ -693,10 +693,16 @@ class TestTheWayOnAfterTheRefusal:
         assert edited["changes"]["code"] == {"from": "Doubt",
                                              "to": "Uncertainty"}
         # The reading was given for the code under its old name: cleared,
-        # as when a suggestion moves to another code
+        # as when a suggestion moves to another code; the apply refuses a
+        # suggestion without one (v0.15.5), with the same way on
         assert edited["changes"]["reading"] == {"from": "explicit",
                                                 "to": None}
         assert "reading_cleared" in edited
+        body = answer(server.apply_codings(coding_session_id=sid))
+        assert [f["reason"] for f in body["failures"]] == [
+            server.READING_MISSING]
+        relabelled = the_refusals_route(sid, guid, reading="explicit")
+        assert relabelled["reading"] == "explicit"
         body = server.apply_codings(coding_session_id=sid)
         assert '"error"' not in body, body
         assert len(coded_under(project, cid)) == 1

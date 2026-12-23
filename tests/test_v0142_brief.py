@@ -12,7 +12,9 @@ assistant four ways (the brief study's decision 1):
   description asks to be called at the start of every conversation
   about a project; it returns the full version, or in the small set for
   local models the short version without the sentence about itself,
-  followed since v0.15.5 by the short form of the whole brief's rule;
+  followed since v0.15.5 by the short form, one paragraph that sums up
+  who the assistant is to be, its principles and what holds whatever is
+  decided;
 - the full version as the help topic explain_ai_coding_tools('brief')
   and as the resource exegete://guidance/brief, the same text;
 - a one-line reminder, under the key `brief`, in the answers of the
@@ -262,8 +264,8 @@ class TestTheStartTool:
     def test_in_the_small_set_it_returns_the_short_version(self):
         """In the small set read_brief answers with the short version,
         less its sentence about read_brief, then, after one line break,
-        the short form of the whole brief's rule (v0.15.5, the new
-        brief), which the opening text has no room for."""
+        the short form (v0.15.5, the new brief): one paragraph that the
+        opening text has no room for."""
         server._apply_toolset("core")
         answer = _call("read_brief")
         assert answer == server.BRIEF_SHORT_SMALL_SET
@@ -558,14 +560,18 @@ class TestProvisionalAndHeldBack:
             assert "restates the rules the tools already give" not in text
             assert "takes no new position on method" not in text, where
             # (v0.15.2, TOOLS.md: "a later release may change it", as
-            # the brief says of itself, in place of a plan with no date)
-            assert ("carries the tools' own rules, adds how to work with "
-                    "the researcher where no single tool says") in text, where
+            # the brief says of itself, in place of a plan with no date;
+            # v0.15.5: TOOLS.md now says "with you", so the two facts
+            # are checked apart)
+            assert "carries the tools' own rules" in text, where
+            assert "where no single tool says" in text, where
+        assert ("carries the tools' own rules, adds how to work with "
+                "the researcher where no single tool says") in entry_0142
         assert "the lines that would take a position on method" \
             in entry_0142
         assert "the lines that would take a position on method" \
             not in tools
-        assert "take positions on method" in tools
+        assert "positions on method" in tools
         assert "until this project's statement on method" not in tools
 
 

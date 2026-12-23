@@ -10,7 +10,7 @@ Python 3.13 with the libraries in `uv.lock`:
 | `full` (78 tools) | 211,792 | 214,132 |
 | `core` (26 tools) | 78,235 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,425 | 14,630 |
+| The full brief | 33,432 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -26,7 +26,7 @@ Python 3.13 with the libraries in `uv.lock`:
   examples, and shrink from 1,191 characters to 915. They still end
   within the first 2,048 characters of the description, at character
   1,618. The opening text is 3 characters shorter. The full brief, which
-  now carries the principles the assistant works by, is 18,795
+  now carries the principles the assistant works by, is 18,802
   characters longer. In `core`, `read_brief` now returns the short
   version followed by a paragraph. The paragraph sums up who the
   assistant is to be, its principles and what stays in force even when

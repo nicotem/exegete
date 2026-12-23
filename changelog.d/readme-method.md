@@ -30,8 +30,8 @@
   and the one author from the citation file. It checks that the
   instructions Exegete sends when an app starts it ask for the brief,
   and that both tool sets offer `read_brief`. It also checks that
-  Exegete refuses to start a coding session without an instruction,
-  and refuses a suggested coding whose quote is not the file's own
-  words, while it writes a memo as given. Last, it checks that the
-  sessions folder is in the project's folder, and that a backup does
-  not leave it out.
+  Exegete refuses to start a coding session without an instruction.
+  It checks that Exegete refuses a suggested coding whose quote is not
+  the file's own words, and writes a memo that quotes the same words as
+  given. Last, it checks that the sessions folder is in the project's
+  folder, and that a backup does not leave it out.

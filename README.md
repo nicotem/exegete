@@ -57,12 +57,12 @@ files by themselves. Before you use participants' data, read
 
 Exegete is free, open-source software (LGPL-3.0-or-later) and costs
 nothing, though your assistant may (see "Start here"). It is an early
-version, an alpha, tested on Windows, macOS and Linux. One researcher,
-Niccolò Tempini, designed Exegete, built it with an AI assistant and is
-answerable for it. Parts marked Experimental have had little or no use
-yet. [GitHub Issues](https://github.com/nicotem/exegete/issues), not
-email, takes questions and ideas. An issue is public, so participants'
-data put into one is published with it.
+version, an alpha, tested on Windows, macOS and Linux. Parts marked
+Experimental have had little or no use yet. One researcher, Niccolò
+Tempini, designed Exegete, built it with an AI assistant and is
+answerable for it. [GitHub Issues](https://github.com/nicotem/exegete/issues),
+not email, takes questions and ideas. An issue is public, so
+participants' data put into one is published with it.
 
 ## What you can do
 
@@ -117,12 +117,12 @@ project in Exegete, from its creation to the finished analysis.
 
 Exegete runs on your computer. It has no AI of its own. The assistant
 uses Exegete's tools to read and change your project. Exegete in turn
-guides how the assistant should do the analysis and work with you. At
-the start of every conversation about a project, the assistant is asked
-to read Exegete's brief, which sets this out. The tools' descriptions
-add more, such as what to ask you before a coding session. An assistant
-may follow this guidance imperfectly. What Exegete enforces, from the
-check of each quote to the backups, does not depend on it.
+guides how the assistant should do the analysis and work with you. It
+sets this out in its brief, a text it asks the assistant to read at the
+start of every conversation about a project. The tools' descriptions add
+more, such as what to ask you before a coding session. An assistant may
+follow this guidance imperfectly. What Exegete enforces, such as the
+check of each quote and the backups, does not depend on it.
 
 ```text
 ┌─ Your computer ──────────────────────────────────┐

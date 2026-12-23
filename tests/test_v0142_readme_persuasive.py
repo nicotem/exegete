@@ -407,7 +407,10 @@ def _tools(mode="full"):
 # "How it works" says that Exegete guides the assistant as well as
 # offering it tools, its drawing an arrow each way: 607 characters and
 # 9 lines: 42,102 in 657.
-README_LIMIT = 42_102
+# Its readability reading: who built Exegete said after the two
+# sentences on the alpha, and Exegete the one that asks the assistant
+# to read its brief, a text: 3 characters, no line: 42,105 in 657.
+README_LIMIT = 42_105
 README_LINES = 657
 
 

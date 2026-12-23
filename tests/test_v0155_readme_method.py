@@ -4,7 +4,7 @@ works, a line on how Exegete was built, and where the review list is kept
 (the owner's ruling 139 of 17 December 2026).
 
 1. "How it works" says that Exegete guides the assistant as well as
-   offering it tools. The assistant is asked to read Exegete's brief at
+   offering it tools. Exegete asks the assistant to read its brief at
    the start of every conversation about a project: the opening
    instructions ask for read_brief, which both tool sets offer, and the
    description of start_coding_session says what to ask the researcher
@@ -57,8 +57,11 @@ def test_how_it_works_says_what_guides_the_assistant():
     account = _flat(section[:section.index("```text")])
     # the brief, asked for at the start of every conversation about a
     # project by the opening instructions, and offered in both tool sets
-    assert ("At the start of every conversation about a project, the "
-            "assistant is asked to read Exegete's brief") in account
+    # (the readability reading: Exegete the one that asks, and the brief
+    # said to be a text, so that a researcher does not take the asking
+    # for a step of their own)
+    assert ("its brief, a text it asks the assistant to read at the start "
+            "of every conversation about a project") in account
     assert "read_brief" in texts.SERVER_INSTRUCTIONS
     assert "read_brief" in server.CORE_TOOLSET
     tools = _tools()

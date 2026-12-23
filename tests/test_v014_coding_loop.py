@@ -1539,21 +1539,36 @@ class TestFixRound2WhatAReadingMayRestOn:
 
     def test_the_rule_in_every_place_it_is_given(self):
         rules = " ".join(server.GROUNDING_RULES.split())
+        # v0.15.5, the new brief (the owner's statement on method): a
+        # reading may also draw on any framework the researcher brings and
+        # on what the researcher witnessed; each reason names and quotes
+        # what it draws on; and that a reading rests on the person's own
+        # words, with what is typical of a group weighed with care, is an
+        # indication, not a rule, where ruling 25's words said "never on
+        # outside facts or assumptions about the person, their group or
+        # what is typical"
         for words in ("the same speaker in a group discussion",
                       "in an interview, the question asked, always",
-                      "other files of the same case, naming the file",
-                      "quoting a few of those words in the reason",
+                      "other files of the same case",
+                      "Each reason names and quotes the passages and "
+                      "project material it draws on",
                       "the study's framework as the researcher stated it "
-                      "in the project memo, naming the concept",
-                      "never on outside facts or assumptions about the "
-                      "person, their group or what is typical",
+                      "in the project memo, or on any framework the "
+                      "researcher brings, naming the concept",
+                      "what is typical of a group is something to weigh "
+                      "with care, is an indication you weigh, not a rule",
                       "unsure or contradicts themselves, say so rather "
                       "than settle it"):
             assert words in rules, words
+        assert "never on outside facts" not in rules
         assert "from other passages" not in rules
         read = " ".join(server.GROUNDING_READ.split())
         assert "rather than on other files" not in read
-        # release preparation: one wording in every place the rule is given
+        # release preparation: one wording in every place the rule is
+        # given. (v0.15.5: the note given when a file is opened for
+        # reading, and the help's own copy, below, keep ruling 25's words
+        # until a later change in this release brings them into line with
+        # the brief)
         assert "never on outside facts or assumptions about the person" \
             in read
         assert "general knowledge" not in read

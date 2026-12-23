@@ -895,12 +895,15 @@ def test_the_fresh_reading_line_waits_for_its_option_and_honesty_kept():
             assert line in flat, where
         else:
             assert "fresh reading" not in flat, where
+    # (v0.15.5, the new brief: the owner's principle of honest agreement
+    # and honest disagreement in place of the line "Do not agree to
+    # please. ... Which reading to adopt is theirs.")
     for where in ("full", "help topic"):
         flat = " ".join(served[where].split())
-        assert ("Do not agree to please. When you read a passage "
-                "differently from the researcher, say so plainly, show the "
-                "passage and say what in it your reading rests on. Which "
-                "reading to adopt is theirs.") in flat, where
+        assert ("Do not agree, praise, soften or enlarge an idea to please"
+                in flat), where
+        assert "Never disagree to seem independent." in flat, where
+        assert "The claim or coding is theirs." in flat, where
     # what section 10 keeps
     assert ("When the task concerns the researcher's existing codes, start "
             "from them and their coded passages, which may be incomplete.") \

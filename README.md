@@ -117,21 +117,21 @@ project in Exegete, from its creation to the finished analysis.
 
 Exegete runs on your computer. It has no AI of its own. The assistant
 uses Exegete's tools to read and change your project. Exegete in turn
-guides how the assistant should do the analysis and work with you. It
-sets this out in its brief, a text it asks the assistant to read at the
-start of every conversation about a project. The tools' descriptions add
-more, such as what to ask you before a coding session. An assistant may
-follow this guidance imperfectly. What Exegete enforces, such as the
-check of each quote and the backups, does not depend on it.
+guides how the assistant should do its part in the analysis and work
+with you. It sets this out in its brief, a text it asks the assistant to
+read at the start of every conversation about a project. The tools'
+descriptions add more, such as what to ask you before a coding session.
+An assistant may follow this guidance imperfectly. What Exegete enforces
+in its tools, such as the word-for-word check of each suggested coding
+and the backups, does not depend on it.
 
 ```text
 ┌─ Your computer ──────────────────────────────────┐
 │  You ─ ask ─► Assistant app ◄────────────────────┼─┐
 │               (Claude Desktop, ChatGPT...)       │ │
 │ uses Exegete's tools │  ▲                        │ │
-│   (on this computer) │  │                        │ │
-│                      │  │ guides the assistant:  │ │
-│                      │  │ how to do the analysis │ │
+│   (on this computer) │  │ guides the assistant's │ │
+│                      │  │ part in the analysis   │ │
 │                      ▼  │ and work with you      │ │
 │               Exegete (no AI of its own)         │ │
 │                      │ reads (read-only) and     │ │
@@ -273,14 +273,14 @@ with the project's names list, or afterwards. You can fill in the list
 on your own computer, in a file Exegete prepares, so the names do not
 pass through the conversation. Replacing names helps you manage what you
 share with other people, though the project's folder still holds the
-documents' originals and any names list. Its backups, beside it, hold
-the same, with the text from before the replacement. The replacement
-alone does not keep names from the assistant. Exegete's tools return the
-pseudonyms where names were replaced (PRIVACY.md says what is not
-replaced), but an assistant that opens files by itself can reach the
-originals, and the names file, outside Exegete. To keep real names from
-the assistant altogether, a safer way is to replace them before the
-documents reach the computer where the assistant works
+documents' originals, any names list and coding sessions. Its backups,
+beside it, hold the same, with the text from before the replacement. The
+replacement alone does not keep names from the assistant. Exegete's
+tools return the pseudonyms where names were replaced (PRIVACY.md says
+what is not replaced), but an assistant that opens files by itself can
+reach the originals, and the names file, outside Exegete. To keep real
+names from the assistant altogether, a safer way is to replace them
+before the documents reach the computer where the assistant works
 ([PRIVACY.md, "What pseudonymisation is for"](https://github.com/nicotem/exegete/blob/main/PRIVACY.md#what-pseudonymisation-is-for)).
 
 **What stays on your computer**, unless a sync service such as iCloud

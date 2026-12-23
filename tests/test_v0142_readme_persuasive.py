@@ -410,7 +410,12 @@ def _tools(mode="full"):
 # Its readability reading: who built Exegete said after the two
 # sentences on the alpha, and Exegete the one that asks the assistant
 # to read its brief, a text: 3 characters, no line: 42,105 in 657.
-README_LIMIT = 42_105
+# Its fix round: the check Exegete enforces named as the check of each
+# suggested coding, in its tools; the assistant's part in the analysis;
+# the coding sessions among what the project's folder still holds after
+# names are replaced. 12 characters, and the paragraph's line more is
+# the drawing's row fewer: 42,117 in 657.
+README_LIMIT = 42_117
 README_LINES = 657
 
 
@@ -527,7 +532,9 @@ def test_the_architecture_diagram():
     for label in ("Your computer", "You ask Assistant app",
                   "uses Exegete's tools (on this computer)",
                   # v0.15.5, the method release: the second direction
-                  "guides the assistant: how to do the analysis and work "
+                  # (its fix round: the assistant's part, so that the
+                  # analysis stays the researcher's)
+                  "guides the assistant's part in the analysis and work "
                   "with you",
                   "Exegete (no AI of its own)",
                   # the two writes outside the database take no backup

@@ -295,9 +295,13 @@ README_SENTENCES = (
     # and its fix round 1: the subject named, and the names file among
     # what an assistant can reach (the readability reading: the documents'
     # originals, and the warning said as a fact before its reasons)
+    # (v0.15.5, the method release: the coding sessions too, which the
+    # project's folder keeps from 0.15.4 and a replacement never rewrites,
+    # tests/test_v0155_readme_method.py)
     "Replacing names helps you "
     "manage what you share with other people, though the project's folder "
-    "still holds the documents' originals and any names list. "
+    "still holds the documents' originals, any names list and coding "
+    "sessions. "
     # (the opening texts' fix round: the backups beside the project, which
     # copy all of it but its audio and video, the database from before the
     # replacement included)
@@ -547,8 +551,9 @@ class TestReadme:
         for phrase in (
                 "Exegete can replace them as documents come in, with the "
                 "project's names list, or afterwards.",
+                # (v0.15.5: the coding sessions too)
                 "though the project's folder still holds the documents' "
-                "originals and any names list",
+                "originals, any names list and coding sessions",
                 "The replacement alone does not keep names from the "
                 "assistant.",
                 "Exegete's tools return the pseudonyms where names were "

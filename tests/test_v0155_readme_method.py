@@ -19,19 +19,31 @@ works, a line on how Exegete was built, and where the review list is kept
 3. The review list is where the code keeps it from 0.15.4: the README
    gives the project's sessions folder by the code's own name, and no
    sentence says the list is kept outside the project.
+
+The fix round, after the readers of 23 December 2026:
+
+4. The one sentence that says what Exegete enforces, rather than asks,
+   names a check the code makes and no more: the word-for-word check of
+   each suggested coding, which refuses a quote that is not the file's
+   own words, where a quote in a memo is written as given.
+5. After names are replaced, the project's folder still holds its coding
+   sessions, as the README now says: their folder is in the project's,
+   and its backups copy it.
 """
 
 import asyncio
+import fnmatch
 import json
 import re
 import sys
+import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "src"))
 
 import exegete.server as server                   # noqa: E402
-from exegete import private_files, texts          # noqa: E402
+from exegete import database, private_files, texts  # noqa: E402
 
 
 def _read(name):
@@ -121,3 +133,59 @@ def test_the_review_list_is_kept_where_the_code_keeps_it():
         assert "outside your project" not in sentence, sentence
     drawn = section[section.index("Review list"):]
     assert "outside" not in drawn[:drawn.index("You decide")]
+
+
+def test_what_the_account_says_is_enforced_is_what_exegete_checks(
+        setup_server):
+    """Exegete checks the excerpts the assistant records: each suggested
+    coding's quote when it is recorded or edited, and a proposed code's
+    example passages (server.py, _resolve_segment_positions, called by
+    record_suggestions, edit_suggestion and _validate_proposal_evidence),
+    and the codings again before apply_codings writes them
+    (_check_approved_codings). A quote in a memo, an annotation or a
+    journal entry is written as given, and the brief tells the assistant
+    so. The account names the check of suggested codings, and does not
+    say it of every quote."""
+    section = _section("How it works", "Where your data goes")
+    account = _flat(section[:section.index("```text")])
+    enforced = re.findall(r"What Exegete enforces[^.]*\.", account)
+    assert len(enforced) == 1, enforced
+    sentence = enforced[0]
+    assert "word-for-word check of each suggested coding" in sentence
+    for overclaim in ("each quote", "every quote", "all quotes"):
+        assert overclaim not in sentence, overclaim
+    # the check it names: a suggested coding whose quote is not the
+    # file's own words is refused, and nothing is recorded
+    started = server.start_coding_session([1], instruction="test")
+    session_id = started.split("Session ID: `")[1].split("`")[0]
+    words = "Words that no file of this project holds"
+    out = json.loads(server.record_suggestions(session_id, [{
+        "reading": "explicit", "file_id": 1, "code_id": 1,
+        "segment_text": words}]))
+    assert (out["recorded_count"], out["rejected_count"]) == (0, 1)
+    # the same words quoted in a memo are written as given
+    out = json.loads(server.set_memo("project", None, f'"{words}"'))
+    assert out["success"] is True
+    assert out["memo"] == f'"{words}"'
+
+
+def test_the_project_folder_still_holds_its_coding_sessions(tmp_path):
+    """After names are replaced, the project's folder still holds its
+    coding sessions, whose passages keep the text they recorded: a
+    replacement lists them (stale_sessions) and never rewrites one
+    (server.py, _pseudonymise_notes). Their folder is in the project's,
+    and a backup copies it, leaving out only the media folders and the
+    ignore patterns."""
+    readme = _flat(_read("README.md"))
+    notes = readme[readme.index("**Private notes and names.**"):
+                   readme.index("**What stays on your computer**")]
+    assert ("still holds the documents' originals, any names list and "
+            "coding sessions.") in notes
+    project = tmp_path / "Study.qda"
+    assert private_files.sessions_folder(project).parent == project
+    assert private_files.SESSIONS_FOLDER not in database.MEDIA_FOLDERS
+    session_file = f"session_{uuid.UUID(int=1)}.json"
+    assert private_files.is_session_name(session_file)
+    for name in (private_files.SESSIONS_FOLDER, session_file):
+        for pattern in database.BACKUP_IGNORE_PATTERNS:
+            assert not fnmatch.fnmatch(name, pattern), (name, pattern)

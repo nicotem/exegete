@@ -141,11 +141,15 @@ def test_readme_names_the_backups_after_names_are_replaced():
     notes = _between(_flat(_read("README.md")),
                      "**Private notes and names.**",
                      "**What stays on your computer**")
+    # (v0.15.5, the method release: the coding sessions too, which the
+    # project's folder keeps from 0.15.4, tests/test_v0155_readme_method.py)
     assert ("though the project's folder still holds the documents' "
-            "originals and any names list. Its backups, beside it, hold "
-            "the same, with the text from before the replacement.") in notes
+            "originals, any names list and coding sessions. Its backups, "
+            "beside it, hold the same, with the text from before the "
+            "replacement.") in notes
     # A backup copies the project's folder but its audio and video
-    # folders, its names list and the database as it was included
+    # folders, its names list, its coding sessions and the database as it
+    # was included
     assert database.MEDIA_FOLDERS == ("audio", "video")
     assert "leave_out_top=MEDIA_FOLDERS" in inspect.getsource(
         database.start_backup)

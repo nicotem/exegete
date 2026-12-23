@@ -155,7 +155,8 @@ Ask "Explain the AI coding tools" at any time. The built-in help,
 
 Exegete's analysis tools tell the assistant how to treat evidence:
 
-- base every claim on text read through the tools;
+- base claims about the data, and every code, on text read through the
+  tools;
 - quote that text word for word. Exegete rejects an excerpt the
   assistant records unless it matches the file's text exactly;
 - report an empty result as a result;
@@ -764,14 +765,21 @@ Applied 12 codings (ctid 445-456)
    one, check that the code is right for the study. A passage can state
    what a code names and still not be what your study means by it
 2. **For an interpretive one, read the words its reason points to**,
-   and decide whether you share the reading. The assistant is told that
-   such a reading may draw on two things, and never on outside facts or
-   assumptions. One is what the same person or document says elsewhere:
-   in the same file, from the same speaker in a group discussion, or in
-   the question asked in an interview. It can also be in another file
-   of the same case, which the reason then gives. The other is the
-   study's framework, as the project memo states it, and the reason
-   then gives the concept.
+   and decide whether you share the reading. The assistant is told
+   that a reading normally rests on the person's own words, but that
+   this is an indication to weigh, not a rule. A reading may draw on
+   what the same person or document says elsewhere: in the same file,
+   from the same speaker in a group discussion, in the question asked
+   in an interview, or in another file of the same case. It may also
+   draw on the study's framework, as the project memo states it, or on
+   any framework you bring. It can also rest on the project's codes,
+   their memos and the passages already coded, on what you report
+   having witnessed, and on outside sources. How far it goes depends on
+   what you ask, and where that is unclear, the assistant is told to
+   ask you. In the reason, the assistant is told to identify and quote
+   the passages and project material the reading draws on. The reason
+   also gives any framework concept and outside source, and says when
+   the reading rests on your account of what you witnessed.
    The review shows the passage in its own paragraph or speaker turn,
    so to read a passage drawn on from elsewhere, open the file the
    reason gives. How many readings are interpretive depends on what you

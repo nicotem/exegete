@@ -9,13 +9,21 @@ would store from each: its text, or that it refuses the file, fails on
 it, or stores the raw file as its text, when it finds none. The tests
 compare Exegete's text with these, character for character.
 
-Nothing is retyped: each function's source is taken from QualCoder's
-file with `ast` and run in a namespace holding only the libraries it
-needs. The order of the steps around them follows `load_file_text`
-(`manage_files.py` 3213-3341 at 9bddf17, 3248-3376 in the 4.0 release)
-and, for subtitle files, `import_transcription_from_file` (2484-2505 at
-9bddf17). QualCoder itself, with its interface, is never run. The record
-in the tests is the 4.0 release's (tag 4.0, commit b95e021):
+Nothing is retyped: each function is taken from QualCoder's file with
+`ast`, with what it uses from the same file: the functions, classes and
+values the file defines at its top, and the file's imports from Python's
+standard library. They run in the file's order, at the file's own
+lines, in a namespace that otherwise holds only the libraries they need,
+given by hand (v0.15.5: QualCoder's newest code reads a text file with
+helpers beside the function). Where QualCoder's code is no longer where,
+or as, this script takes it, the run stops before any of it runs, with
+a message that names what moved and where the tree defines it now
+(`LayoutChanged`), not a NameError halfway through. The order of the
+steps around them follows `load_file_text` (`manage_files.py` 3213-3341
+at 9bddf17, 3248-3376 in the 4.0 release) and, for subtitle files,
+`import_transcription_from_file` (2484-2505 at 9bddf17). QualCoder
+itself, with its interface, is never run. The record in the tests is the
+4.0 release's (tag 4.0, commit b95e021):
 
     python scripts/qualcoder_parity.py --qualcoder <tree> --commit <sha> --out <json>
     python scripts/qualcoder_parity.py --qualcoder <tree> --check <json>
@@ -24,12 +32,16 @@ in the tests is the 4.0 release's (tag 4.0, commit b95e021):
 whose outcome changed (the weekly watch on QualCoder's newest code,
 .github/workflows/qualcoder-watch.yml). Under GitHub Actions it also
 writes the comparison to the step summary: QualCoder's commit, when
-`--commit` names it, the count and each file whose outcome changed.
+`--commit` names it, the count and each file whose outcome changed. It
+exits 1 when an outcome changed, and 2, with the reason in the step
+summary, when it could not compare: QualCoder's code moved, or failed.
 """
 
+import __future__
 import argparse
 import ast
 import builtins
+import copy
 import gc
 import json
 import logging
@@ -38,9 +50,10 @@ import platform
 import re
 import shutil
 import sqlite3
+import symtable
 import sys
 import tempfile
-import textwrap
+import traceback
 import types
 import zipfile
 from importlib import metadata
@@ -61,39 +74,242 @@ import import_fixtures  # noqa: E402
 builtins._ = getattr(builtins, "_", lambda s: s)   # QualCoder's gettext
 
 
+class LayoutChanged(Exception):
+    """QualCoder's code is no longer where, or as, this script takes it
+    (v0.15.5). The message names what changed and, where it can, where
+    QualCoder's tree defines the missing part now, so that the lists in
+    `QualCoder.__init__` can be brought up to date. Before, the run
+    stopped halfway with a NameError that named none of it."""
+
+
 def _source_dir(tree: Path) -> Path:
+    """QualCoder's package folder: `src/qualcoder` in a checkout, or the
+    tree itself when it is that folder."""
     for candidate in (tree / "src" / "qualcoder", tree):
-        if (candidate / "manage_files.py").is_file():
+        if any((candidate / marker).is_file()
+               for marker in ("__init__.py", "manage_files.py")):
             return candidate
-    raise SystemExit(f"no QualCoder source under {tree}")
+    raise LayoutChanged(f"There is no QualCoder source under {tree}: "
+                        f"neither src/qualcoder nor the folder itself holds "
+                        f"QualCoder's package.")
 
 
-def _segments(path: Path, names, cls=None):
-    src = path.read_text(encoding="utf-8")
-    tree = ast.parse(src)
-    nodes = tree.body
-    if cls is not None:
-        nodes = next(n for n in tree.body
-                     if isinstance(n, ast.ClassDef) and n.name == cls).body
-    found = {}
-    for node in nodes:
-        name = None
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
-            name = node.name
-        elif isinstance(node, ast.Assign) and isinstance(
-                node.targets[0], ast.Name):
-            name = node.targets[0].id
-        if name in names:
-            found[name] = textwrap.dedent(ast.get_source_segment(src, node))
-    missing = set(names) - set(found)
-    if missing:
-        raise SystemExit(f"{path.name}: not found: {sorted(missing)}")
-    return [found[n] for n in names]
+def _names(target) -> list:
+    """The names an assignment to `target` binds."""
+    if isinstance(target, ast.Name):
+        return [target.id]
+    if isinstance(target, ast.Starred):
+        return _names(target.value)
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return [name for item in target.elts for name in _names(item)]
+    return []
+
+
+def _bound(node) -> list:
+    """The names a statement at the top of a module or a class binds
+    there: a function, a class, a value or an import."""
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
+                         ast.ClassDef)):
+        return [node.name]
+    if isinstance(node, ast.Assign):
+        return [name for target in node.targets for name in _names(target)]
+    if isinstance(node, ast.AnnAssign) and node.value is not None:
+        return _names(node.target)
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return [alias.asname or alias.name.split(".")[0]
+                for alias in node.names if alias.name != "*"]
+    return []
+
+
+def _top_level(body) -> dict:
+    """Each name the statements of `body` bind, with those statements."""
+    bound = {}
+    for node in body:
+        for name in _bound(node):
+            bound.setdefault(name, []).append(node)
+    return bound
+
+
+def _defines(statements) -> bool:
+    """Whether any of `statements` defines its name rather than imports it."""
+    return any(not isinstance(node, (ast.Import, ast.ImportFrom))
+               for node in statements)
+
+
+class _Unannotated(ast.NodeTransformer):
+    """A statement less its annotations, which Python does not evaluate
+    under `from __future__ import annotations` (as in QualCoder's
+    text_decoding.py) nor, from 3.14 on, at all as the code runs."""
+
+    def visit_arg(self, node):
+        node.annotation = None
+        return node
+
+    def visit_FunctionDef(self, node):
+        node.returns = None
+        return self.generic_visit(node)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+
+    def visit_AnnAssign(self, node):
+        node.annotation = ast.Constant(None)
+        return self.generic_visit(node)
+
+
+def _needs(node, lazy: bool) -> set:
+    """The names a statement of QualCoder's looks up in its module as it
+    runs: those its top reads and does not bind (a decorator, a default
+    value, a base class, the parts of a value), and those its functions
+    and classes read as globals, which `symtable` tells from locals,
+    parameters and an enclosing function's names. Annotations count only
+    where Python evaluates them (`lazy` is False). Names with two
+    underscores each side are the module's own, set by Python."""
+    if lazy:
+        node = _Unannotated().visit(copy.deepcopy(node))
+    table = symtable.symtable(ast.unparse(node), "<qualcoder>", "exec")
+    needs = {symbol.get_name() for symbol in table.get_symbols()
+             if symbol.is_referenced()
+             and not (symbol.is_assigned() or symbol.is_imported())}
+    scopes = list(table.get_children())
+    while scopes:
+        scope = scopes.pop()
+        needs |= {symbol.get_name() for symbol in scope.get_symbols()
+                  if symbol.is_referenced() and symbol.is_global()}
+        scopes += scope.get_children()
+    return {name for name in needs
+            if not (name.startswith("__") and name.endswith("__"))}
+
+
+def _outside(node, name: str) -> bool:
+    """Whether the import statement `node` takes `name` from outside
+    Python's standard library: from QualCoder's own modules or from
+    another library."""
+    if isinstance(node, ast.ImportFrom):
+        if node.level:
+            return True
+        module = node.module
+    else:
+        module = next(alias.name for alias in node.names
+                      if (alias.asname or alias.name.split(".")[0]) == name)
+    return module.split(".")[0] not in sys.stdlib_module_names
+
+
+def _now_in(source: Path, name: str) -> str:
+    """Where QualCoder's tree defines `name` now, at the top of a module
+    or of a class: the second sentence of LayoutChanged's message."""
+    places = []
+    for path in sorted(source.rglob("*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+            continue
+        where = path.relative_to(source).as_posix()
+        if _defines(_top_level(tree.body).get(name, [])):
+            places.append(where)
+        places += [f"{where}, class {node.name}" for node in tree.body
+                   if isinstance(node, ast.ClassDef)
+                   and _defines(_top_level(node.body).get(name, []))]
+    if not places:
+        return f"No file in QualCoder's tree defines {name}."
+    return f"QualCoder's tree defines {name} in {'; '.join(places)}."
 
 
 def _load(path: Path, names, ns, cls=None):
-    for segment in _segments(path, names, cls):
-        exec(compile(segment, str(path), "exec"), ns)
+    """Run QualCoder's `names` from `path` (methods of its class `cls`,
+    when it is given) in `ns`, with all they use from the same file: the
+    functions, classes and values it defines at its top, and its imports
+    from Python's standard library. What `ns` holds, given by hand, is
+    not taken again, nor Python's builtins unless the file defines them
+    anew. Each statement runs once, in the file's order, compiled at its
+    place in the file with the file's `__future__` imports, so that a
+    traceback names the file's own line. Anything else they use stops
+    the run before any of it runs, with a message that names it
+    (LayoutChanged)."""
+    def changed(what, name=None):
+        return LayoutChanged(
+            f"{what}." + (f" {_now_in(path.parent, name)}" if name else ""))
+
+    if not path.is_file():
+        raise changed(f"QualCoder's tree has no {path.name}, from which "
+                      f"this script takes {', '.join(names)}", names[0])
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    flags = 0
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom) and node.module == "__future__":
+            for alias in node.names:
+                flags |= getattr(__future__, alias.name).compiler_flag
+    lazy = (bool(flags & __future__.annotations.compiler_flag)
+            or sys.version_info >= (3, 14))
+    module = asked = _top_level(tree.body)
+    where = path.name
+    if cls is not None:
+        body = next((node.body for node in tree.body
+                     if isinstance(node, ast.ClassDef) and node.name == cls),
+                    None)
+        if body is None:
+            raise changed(f"{path.name} no longer defines the class {cls}, "
+                          f"from which this script takes {', '.join(names)}",
+                          names[0])
+        asked, where = _top_level(body), f"{path.name}, class {cls},"
+    for name in names:
+        if not _defines(asked.get(name, [])):
+            raise changed(f"{where} no longer defines {name}", name)
+        for node in asked[name]:
+            params = (node.args.posonlyargs + node.args.args
+                      if cls is not None and isinstance(
+                          node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                      else [])
+            if params and any(isinstance(use, ast.Name)
+                              and use.id == params[0].arg
+                              for use in ast.walk(node)):
+                raise changed(f"{name} in {where} now uses "
+                              f"{params[0].arg}, which this script cannot "
+                              f"give it: it runs the method without its "
+                              f"class")
+    taken = {}
+    seen = set(names)
+    queue = [(node, name, name) for name in names for node in asked[name]]
+    while queue:
+        node, user, wanted = queue.pop()
+        taken[id(node)] = node
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        if user != wanted:
+            user = f"{user} (taken for {wanted})"
+        for needed in sorted(_needs(node, lazy) - seen - set(ns)):
+            seen.add(needed)
+            if needed not in module and hasattr(builtins, needed):
+                continue
+            if needed not in module:
+                raise changed(f"{user} in {path.name} uses {needed}, which "
+                              f"{path.name} does not define", needed)
+            for statement in module[needed]:
+                if isinstance(statement, (ast.Import, ast.ImportFrom)) \
+                        and _outside(statement, needed):
+                    raise changed(
+                        f"{user} in {path.name} uses {needed}, which "
+                        f"{path.name} imports at line {statement.lineno} "
+                        f"({ast.unparse(statement)}); this script takes "
+                        f"code only from the files it names, and gives "
+                        f"QualCoder's functions other libraries by hand",
+                        needed)
+                queue.append((statement, needed, wanted))
+    kept = {name for node in taken.values() for name in _bound(node)}
+    for node in tree.body:
+        if id(node) in taken or _bound(node) or (
+                isinstance(node, ast.Expr)
+                and isinstance(node.value, ast.Constant)):
+            continue
+        touched = sorted({use.id for use in ast.walk(node)
+                          if isinstance(use, ast.Name)} & kept)
+        if touched:
+            raise changed(f"{path.name} changes {', '.join(touched)} at "
+                          f"line {node.lineno}, in a statement this script "
+                          f"does not run")
+    for node in sorted(taken.values(),
+                       key=lambda node: (node.lineno, node.col_offset)):
+        exec(compile(ast.Module(body=[node], type_ignores=[]), str(path),
+                     "exec", flags=flags, dont_inherit=True), ns)
     return ns
 
 
@@ -108,10 +324,8 @@ class QualCoder:
 
     def __init__(self, tree: Path, optional: bool):
         src = _source_dir(tree)
-        html_src = (src / "html_parser.py").read_text(encoding="utf-8")
-        html_ns = _ns()
-        exec(compile(html_src, "html_parser.py", "exec"), html_ns)
-        self.html_to_text = html_ns["html_to_text"]
+        self.html_to_text = _load(src / "html_parser.py", ["html_to_text"],
+                                  _ns())["html_to_text"]
         import xml.etree.ElementTree as etree
         ns = _ns()
         ns["etree"] = etree
@@ -291,7 +505,22 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path)
     parser.add_argument("--check", type=Path)
     args = parser.parse_args(argv)
-    result = run(args.qualcoder)
+    try:
+        result = run(args.qualcoder)
+    except Exception as error:
+        # Exit 2, not the 1 of an uncaught error, which a caller would
+        # take for outcomes that changed (v0.15.5).
+        if isinstance(error, LayoutChanged):
+            reason = str(error)
+        else:
+            traceback.print_exc()
+            reason = "".join(traceback.format_exception_only(error)).strip()
+        line = f"The comparison could not run. {reason}"
+        print(line, file=sys.stderr)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            write_check_summary(os.environ["GITHUB_STEP_SUMMARY"], line, [],
+                                args.commit)
+        return 2
     result["qualcoder_commit"] = args.commit
     if args.out:
         result.pop("qualcoder_source")

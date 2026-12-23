@@ -9,8 +9,10 @@ with a NameError: the script took the function alone. It now takes,
 from the same file, every function, class and value the function uses,
 and the file's imports from Python's standard library, and runs them in
 the file's order at the file's own lines. Where QualCoder's code has
-moved, the run stops before any of it runs, with a message that names
-what moved and where QualCoder's tree defines it now (LayoutChanged).
+moved, or a statement the script leaves out could change what the
+function uses, the run stops before any of it runs, with a message that
+names what changed and, where it can, where QualCoder's package defines
+it now (LayoutChanged).
 `--check` exits 2 when it cannot compare, which the watch tells from the
 1 of an outcome that changed.
 
@@ -24,10 +26,12 @@ and in the watch at QualCoder's newest code.
 import json
 import os
 import shutil
+import string
 import subprocess
 import sys
 import textwrap
 import traceback
+import types
 from pathlib import Path
 
 import pytest
@@ -152,7 +156,7 @@ MOVED = [
      "which text_decoding.py imports at line 1 (from .code_pages import "
      "best_page); this script takes code only from the files it names, "
      "and gives QualCoder's functions other libraries by hand. "
-     "QualCoder's tree defines best_page in code_pages.py."),
+     "QualCoder's package defines best_page in code_pages.py."),
     # A helper's own helper, gone to another file
     ({DECODING: '''\
          def _page(raw):
@@ -165,7 +169,7 @@ MOVED = [
      DECODING, None,
      "_page (taken for decode_text_with_best_encoding) in text_decoding.py "
      "uses LATIN_PAGES, which text_decoding.py does not define. "
-     "QualCoder's tree defines LATIN_PAGES in pages/latin.py."),
+     "QualCoder's package defines LATIN_PAGES in pages/latin.py."),
     # A library this script does not give by hand
     ({DECODING: '''\
          import chardet
@@ -181,13 +185,14 @@ MOVED = [
                         "    return ''\n"},
      DECODING, None,
      "QualCoder's tree has no text_decoding.py, from which this script "
-     "takes decode_text_with_best_encoding. QualCoder's tree defines "
+     "takes decode_text_with_best_encoding. QualCoder's package defines "
      "decode_text_with_best_encoding in io/decoding.py."),
     # The function gone from its file
     ({DECODING: "def decode_bytes(raw):\n    return ''\n"},
      DECODING, None,
      "text_decoding.py no longer defines decode_text_with_best_encoding. "
-     "No file in QualCoder's tree defines decode_text_with_best_encoding."),
+     "No module of QualCoder's package defines "
+     "decode_text_with_best_encoding."),
     # The class gone, its method in another
     ({"manage_files.py": '''\
          class DialogFiles:
@@ -196,7 +201,7 @@ MOVED = [
          '''},
      "manage_files.py", "DialogManageFiles",
      "manage_files.py no longer defines the class DialogManageFiles, from "
-     "which this script takes convert_odt_to_text. QualCoder's tree "
+     "which this script takes convert_odt_to_text. QualCoder's package "
      "defines convert_odt_to_text in manage_files.py, class DialogFiles."),
     # A method that now needs its instance
     ({"manage_files.py": '''\
@@ -217,14 +222,57 @@ MOVED = [
              return PAGES[-1]
          '''},
      DECODING, None,
-     "text_decoding.py changes PAGES at line 2, in a statement this script "
-     "does not run."),
+     "text_decoding.py may change PAGES at line 2, in a statement this "
+     "script does not run (PAGES.append('cp1250')), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    # Review round 1: a helper defined only inside a block at the top,
+    # which was reported as defined nowhere
+    ({DECODING: '''\
+         import locale
+
+         if hasattr(locale, "getencoding"):
+             def _system_page():
+                 return locale.getencoding()
+
+         def decode_text_with_best_encoding(import_file):
+             return _system_page()
+         '''},
+     DECODING, None,
+     "decode_text_with_best_encoding in text_decoding.py uses _system_page, "
+     "which text_decoding.py defines only inside the if block at line 3, "
+     "which this script does not run."),
+    # Review round 1: a static method, which was reported as one that uses
+    # its first parameter
+    ({"manage_files.py": '''\
+         class DialogManageFiles:
+             @staticmethod
+             def convert_odt_to_text(import_file):
+                 return import_file
+         '''},
+     "manage_files.py", "DialogManageFiles",
+     "convert_odt_to_text in manage_files.py, class DialogManageFiles, is "
+     "now a static method, which this script runs as a method without its "
+     "class, giving None for self."),
+    # Review round 1: a value moved into a block of another module, which
+    # was reported as defined nowhere
+    ({DECODING: '''\
+         def decode_text_with_best_encoding(import_file):
+             return LATIN_PAGES[0]
+         ''',
+      "pages/latin.py": "import sys\n\nif sys.platform:\n"
+                        "    LATIN_PAGES = ('cp1252',)\n"},
+     DECODING, None,
+     "decode_text_with_best_encoding in text_decoding.py uses LATIN_PAGES, "
+     "which text_decoding.py does not define. QualCoder's package defines "
+     "LATIN_PAGES in pages/latin.py."),
 ]
 
 
 @pytest.mark.parametrize("files, name, cls, message", MOVED, ids=[
     "helper-imported", "helper-of-a-helper", "library", "file-gone",
-    "function-gone", "class-gone", "method-uses-self", "value-changed"])
+    "function-gone", "class-gone", "method-uses-self", "value-changed",
+    "helper-inside-a-block", "static-method", "moved-into-a-block"])
 def test_code_that_moved_is_named(tmp_path, files, name, cls, message):
     """Where QualCoder's code is no longer where, or as, the script takes
     it: a plain message, before any of it runs."""
@@ -233,6 +281,458 @@ def test_code_that_moved_is_named(tmp_path, files, name, cls, message):
     with pytest.raises(parity.LayoutChanged) as caught:
         parity._load(src / name, [asked], {}, cls=cls)
     assert message in str(caught.value)
+
+
+def _imported(path):
+    """The names of QualCoder's file `path` as QualCoder's own import
+    gives them: the whole file run as a module of its package."""
+    names = {"__name__": f"qualcoder.{path.stem}", "__file__": str(path)}
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"),
+         names)
+    return names
+
+
+# Review round 1, the major: statements at the top of QualCoder's file
+# that the script does not run, and that change what the function uses
+# without naming it, or that bind a name. The old script let each of them
+# through: the function ran with the value as first written, and the
+# comparison read the file as QualCoder 4.0 did.
+UNRUN = [
+    # The review's measured case: a list filled by one call to a helper
+    ("list-filled-by-a-helper", DECODING, DECODE, '''\
+         DOS_PAGES = []
+
+
+         def _add_pages(*pages):
+             DOS_PAGES.extend(pages)
+
+
+         _add_pages("cp437", "cp775", "cp850", "cp852", "cp857", "cp858")
+
+
+         def decode_text_with_best_encoding(import_file):
+             return len(DOS_PAGES)
+         ''', 6,
+     "text_decoding.py calls _add_pages at line 8, in a statement this "
+     "script does not run (_add_pages('cp437', 'cp775', 'cp850', 'cp852', "
+     "'cp857', 'cp858')), so decode_text_with_best_encoding could work "
+     "differently here than in QualCoder."),
+    # The review's second case: a table of languages filled by calls
+    ("table-filled-by-calls", DECODING, DECODE, '''\
+         LANGUAGE_PAGES = {}
+
+
+         def _pages_for(page, *languages):
+             for language in languages:
+                 LANGUAGE_PAGES[language] = page
+
+
+         _pages_for("cp1252", "English", "French")
+         _pages_for("cp1250", "Polish", "Czech")
+
+
+         def decode_text_with_best_encoding(import_file):
+             return LANGUAGE_PAGES.get("Polish", "cp1252")
+         ''', "cp1250",
+     "text_decoding.py calls _pages_for at line 9, in a statement this "
+     "script does not run (_pages_for('cp1252', 'English', 'French')), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    # An assignment, which the old script let through unchecked
+    ("assignment-calls-a-helper", DECODING, DECODE, '''\
+         PAGES = ["cp1252"]
+
+
+         def _also(page):
+             PAGES.append(page)
+
+
+         _ = _also("cp1250")
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''', "cp1250",
+     "text_decoding.py calls _also at line 8, in a statement this script "
+     "does not run (_also('cp1250')), so decode_text_with_best_encoding "
+     "could work differently here than in QualCoder."),
+    ("assignment-changes-a-value", DECODING, DECODE, '''\
+         PAGES = ["cp1252"]
+         _ = PAGES.extend(["cp1250"])
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''', "cp1250",
+     "text_decoding.py may change PAGES at line 2, in a statement this "
+     "script does not run (PAGES.extend(['cp1250'])), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    ("decorator-registers", DECODING, DECODE, '''\
+         PAGES = {}
+
+
+         def _register(language):
+             def add(function):
+                 PAGES[language] = function()
+                 return function
+             return add
+
+
+         @_register("Polish")
+         def _polish():
+             return "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES.get("Polish", "cp1252")
+         ''', "cp1250",
+     "text_decoding.py calls _register at line 11, in a statement this "
+     "script does not run (_register('Polish')), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    ("class-body-calls-a-helper", DECODING, DECODE, '''\
+         PAGES = ["cp1252"]
+
+
+         def _also(page):
+             PAGES.append(page)
+
+
+         class _Setup:
+             _also("cp1250")
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''', "cp1250",
+     "text_decoding.py calls _also at line 9, in a statement this script "
+     "does not run (_also('cp1250')), so decode_text_with_best_encoding "
+     "could work differently here than in QualCoder."),
+    ("except-block-sets-a-value", DECODING, DECODE, '''\
+         SHARE = 0.9
+
+         try:
+             import exegete_absent_library
+         except ImportError:
+             SHARE = 0.5
+
+
+         def decode_text_with_best_encoding(import_file):
+             return SHARE
+         ''', 0.5,
+     "text_decoding.py may change SHARE at line 3, in a statement this "
+     "script does not run (try:), so decode_text_with_best_encoding could "
+     "work differently here than in QualCoder."),
+    ("try-imports-a-value", DECODING, DECODE, '''\
+         from json import dumps as encode
+
+         try:
+             from pickle import dumps as encode
+         except ImportError:
+             pass
+
+
+         def decode_text_with_best_encoding(import_file):
+             return encode([import_file])[:1]
+         ''', b"\x80",
+     "text_decoding.py may change encode at line 3, in a statement this "
+     "script does not run (try:), so decode_text_with_best_encoding could "
+     "work differently here than in QualCoder."),
+    # An import of every name of a module that is not QualCoder's, whose
+    # names the script cannot know without importing it
+    ("import-of-every-name", DECODING, DECODE, '''\
+         digits = "0123"
+
+         from string import *
+
+
+         def decode_text_with_best_encoding(import_file):
+             return digits
+         ''', "0123456789",
+     "text_decoding.py may change any name at line 3, in a statement this "
+     "script does not run (from string import *), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    # A class body that sets a value of a library the function uses
+    ("class-body-sets-a-library-value", DECODING, DECODE, '''\
+         import string
+
+
+         class _Setup:
+             string.digits = "01"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return string.digits
+         ''', "01",
+     "text_decoding.py may change string at line 5, in a statement this "
+     "script does not run (string.digits = '01'), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    # html_parser.py, which the old script ran whole before v0.15.5
+    ("html-parser", "html_parser.py", "html_to_text", '''\
+         ENTITIES = {}
+
+
+         def _add(name, text):
+             ENTITIES[name] = text
+
+
+         _add("nbsp", " ")
+
+
+         def html_to_text(html):
+             for name, text in ENTITIES.items():
+                 html = html.replace(f"&{name};", text)
+             return html
+         ''', "a b",
+     "html_parser.py calls _add at line 8, in a statement this script does "
+     "not run (_add('nbsp', ' ')), so html_to_text could work differently "
+     "here than in QualCoder."),
+]
+
+
+@pytest.mark.parametrize(
+    "name, function, text, imported, message",
+    [case[1:] for case in UNRUN], ids=[case[0] for case in UNRUN])
+def test_a_statement_not_run_that_could_change_a_value_stops_the_run(
+        tmp_path, monkeypatch, name, function, text, imported, message):
+    """A statement at the top of QualCoder's file that the script does
+    not run, and that changes what the function uses as QualCoder imports
+    the file: QualCoder's import (the whole file run) reads otherwise
+    than the function as the script would load it, and the run stops
+    with a message naming the line, not with a reading as QualCoder 4.0's.
+    Before review round 1 every case loaded without a stop but the
+    `except` block, which names the value it sets."""
+    # the class body's case sets string.digits: put back after the test
+    monkeypatch.setattr(string, "digits", string.digits)
+    _, src = _tree(tmp_path, {name: text})
+    argument = "a&nbsp;b" if function == "html_to_text" else "x"
+    assert _imported(src / name)[function](argument) == imported
+    with pytest.raises(parity.LayoutChanged) as caught:
+        parity._load(src / name, [function], {})
+    assert str(caught.value) == message
+
+
+# Statements of the kinds QualCoder's files hold at their top that do
+# nothing to what the function uses: a docstring, imports, a block for
+# type checkers, the optional import of vlc (manage_files.py 78-84 and
+# helpers.py 63-66 in QualCoder's newest code), a logger, a path, values
+# made from one the function uses by a builtin and by a literal's
+# method, a class and a function the script does not take, a decorator
+# from the standard library, and a block that runs only when the file is
+# run as a program.
+HARMLESS = '''\
+    """A module of QualCoder's, in the form of its files."""
+    from __future__ import annotations
+
+    from functools import lru_cache
+    from html.parser import HTMLParser
+    import logging
+    from pathlib import Path
+    import sys
+    from typing import TYPE_CHECKING
+
+    if TYPE_CHECKING:
+        from collections.abc import Sequence
+
+    vlc = None
+    try:
+        import vlc
+    except Exception as e:
+        import logging as _logging
+        _logging.getLogger(__name__).debug(f"vlc is not available: {e}")
+
+    logger = logging.getLogger(__name__)
+    path = Path(__file__).resolve().parent
+    PAGES = ("cp1252", "cp1250")
+    KNOWN = frozenset(PAGES)
+    LISTED = ", ".join(PAGES)
+
+
+    class _Tags(HTMLParser):
+        """A class this script does not take."""
+        kinds = frozenset({"p", "div"})
+
+        def handle_starttag(self, tag, attrs, seen=None):
+            pass
+
+
+    @lru_cache(maxsize=1)
+    def _first(pages: Sequence[str] = ("cp437",)) -> str:
+        return pages[0]
+
+
+    @lru_cache(maxsize=4)
+    def _page(index):
+        return PAGES[index]
+
+
+    def decode_text_with_best_encoding(import_file):
+        return _page(len(str(import_file)) % 2)
+
+
+    if __name__ == "__main__":
+        print(decode_text_with_best_encoding(sys.argv[1]))
+    '''
+
+
+def test_statements_that_change_nothing_it_uses_do_not_stop_the_run(
+        tmp_path):
+    """The other side of the major: what QualCoder's files hold at their
+    top today does not stop the run, and the function reads as
+    QualCoder's import of the whole file does. A block that runs only
+    when the file is run as a program, which calls the function, stopped
+    the run before review round 1 (row 5)."""
+    _, src = _tree(tmp_path, {DECODING: HARMLESS})
+    ns = parity._load(src / DECODING, [DECODE], parity._ns())
+    imported = _imported(src / DECODING)
+    for document in ("ab", "abc"):
+        assert ns[DECODE](document) == imported[DECODE](document)
+    assert ns[DECODE]("abc") == "cp1250"
+    assert not {"_Tags", "_first", "vlc", "path", "KNOWN",
+                "LISTED"} & set(ns)
+
+
+@pytest.mark.parametrize("pages, message", [
+    ('PAGES = ["cp1250"]\n',
+     "text_decoding.py may change PAGES at line 3, in a statement this "
+     "script does not run (from .pages import *), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    ('TAGS = ["p"]\n_PAGES = ["cp1250"]\n', None),
+], ids=["binds-a-value-it-uses", "binds-none-of-them"])
+def test_an_import_of_every_name_of_a_qualcoder_module(tmp_path, pages,
+                                                       message):
+    """`from .html_parser import *`, as QualCoder's manage_files.py has
+    it: the script reads the names the module's file binds, those that
+    do not start with an underscore, and stops only when one of them is
+    a value the function takes from its own file (review round 1)."""
+    _, src = _tree(tmp_path, {DECODING: '''\
+        PAGES = ["cp1252"]
+
+        from .pages import *
+
+
+        def decode_text_with_best_encoding(import_file):
+            return PAGES[-1]
+        ''', "pages.py": pages})
+    if message is None:
+        ns = parity._load(src / DECODING, [DECODE], {})
+        assert ns[DECODE]("x") == "cp1252"
+        return
+    with pytest.raises(parity.LayoutChanged) as caught:
+        parity._load(src / DECODING, [DECODE], {})
+    assert str(caught.value) == message
+
+
+@pytest.mark.parametrize("files, message", [
+    ({DECODING: '''\
+         def from_bytes(raw):
+             return [raw.decode("cp1250")]
+
+
+         def decode_text_with_best_encoding(import_file):
+             return from_bytes(b"\\xb3")[0]
+         '''},
+     "decode_text_with_best_encoding in text_decoding.py uses from_bytes, "
+     "which text_decoding.py defines itself at line 1, while this script "
+     "gives from_bytes by hand."),
+    ({DECODING: '''\
+         from .detection import from_bytes
+
+
+         def decode_text_with_best_encoding(import_file):
+             return from_bytes(import_file)
+         ''',
+      "detection.py": "def from_bytes(raw):\n    return []\n"},
+     "decode_text_with_best_encoding in text_decoding.py uses from_bytes, "
+     "which text_decoding.py imports from QualCoder's package at line 1, "
+     "while this script gives from_bytes by hand."),
+], ids=["defined-in-the-file", "imported-from-qualcoder"])
+def test_the_files_own_version_of_a_name_given_by_hand_stops_the_run(
+        tmp_path, files, message):
+    """Review round 1, row 4: the names the script gives by hand
+    (charset-normalizer's from_bytes here) were set aside before the file
+    was read, so the file's own version of one was never run, without a
+    stop."""
+    from charset_normalizer import from_bytes
+    _, src = _tree(tmp_path, files)
+    with pytest.raises(parity.LayoutChanged) as caught:
+        parity._load(src / DECODING, [DECODE], {"from_bytes": from_bytes})
+    assert str(caught.value) == message
+
+
+@pytest.mark.parametrize("files, name, function, package, message", [
+    # The EPUB reader's import of html_to_text (helpers.py 397 in
+    # QualCoder's newest code), from a module it has moved to
+    ({"helpers.py": '''\
+         def extract_epub_fulltext(filepath):
+             from .text_utils import html_to_text
+             return html_to_text(filepath)
+         ''',
+      "text_utils.py": "def html_to_text(html):\n    return html\n"},
+     "helpers.py", "extract_epub_fulltext", "qualcoder",
+     "extract_epub_fulltext in helpers.py imports qualcoder.text_utils at "
+     "line 2 (from .text_utils import html_to_text), for which this script "
+     "has no stand-in. QualCoder's package defines html_to_text in "
+     "text_utils.py."),
+    ({"helpers.py": '''\
+         def extract_epub_fulltext(filepath):
+             from .html_parser import html_to_text, strip_tags
+             return strip_tags(html_to_text(filepath))
+         ''',
+      "html_parser.py": "def strip_tags(html):\n    return html\n"},
+     "helpers.py", "extract_epub_fulltext", "qualcoder",
+     "extract_epub_fulltext in helpers.py imports strip_tags from "
+     "qualcoder.html_parser at line 2 (from .html_parser import "
+     "html_to_text, strip_tags), which this script's stand-in does not "
+     "give. QualCoder's package defines strip_tags in html_parser.py."),
+    ({DECODING: '''\
+         def decode_text_with_best_encoding(import_file):
+             from .code_pages import best_page
+             return best_page(import_file)
+         ''',
+      "code_pages.py": "def best_page(import_file):\n    return ''\n"},
+     DECODING, DECODE, None,
+     "decode_text_with_best_encoding in text_decoding.py imports from "
+     "QualCoder's package at line 2 (from .code_pages import best_page), "
+     "which this script cannot give it: it runs the code outside "
+     "QualCoder's package. QualCoder's package defines best_page in "
+     "code_pages.py."),
+    ({DECODING: '''\
+         def decode_text_with_best_encoding(import_file):
+             import exegete_absent_library
+             return exegete_absent_library.decode(import_file)
+         '''},
+     DECODING, DECODE, None,
+     "decode_text_with_best_encoding in text_decoding.py imports "
+     "exegete_absent_library at line 2 (import exegete_absent_library), "
+     "which is not installed here."),
+], ids=["module-moved", "name-not-in-the-stand-in",
+        "relative-outside-the-package", "library-not-installed"])
+def test_an_import_inside_a_function_that_would_fail_stops_the_run(
+        tmp_path, monkeypatch, files, name, function, package, message):
+    """Review round 1, row 6: an import inside a function the script
+    takes was not checked before the function ran. The EPUB reader's
+    import from a moved module failed as it ran, and the comparison
+    recorded ModuleNotFoundError for blocks.epub as a new difference in
+    QualCoder's code; a relative import in the decoding function failed
+    without naming the module or the line. With the stand-ins for
+    QualCoder's package that `QualCoder.__init__` sets."""
+    _, src = _tree(tmp_path, files)
+    stand_in = types.ModuleType("qualcoder")
+    stand_in.__path__ = []
+    parser = types.ModuleType("qualcoder.html_parser")
+    parser.html_to_text = str
+    monkeypatch.setitem(sys.modules, "qualcoder", stand_in)
+    monkeypatch.setitem(sys.modules, "qualcoder.html_parser", parser)
+    ns = ({"__package__": package, "__name__": f"{package}.{name[:-3]}"}
+          if package else {})
+    with pytest.raises(parity.LayoutChanged) as caught:
+        parity._load(src / name, [function], ns)
+    assert str(caught.value) == message
 
 
 def test_a_folder_without_qualcoder_is_named(tmp_path):

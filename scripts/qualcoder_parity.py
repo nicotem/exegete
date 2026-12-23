@@ -14,16 +14,32 @@ Nothing is retyped: each function is taken from QualCoder's file with
 values the file defines at its top, and the file's imports from Python's
 standard library. They run in the file's order, at the file's own
 lines, in a namespace that otherwise holds only the libraries they need,
-given by hand (v0.15.5: QualCoder's newest code reads a text file with
-helpers beside the function). Where QualCoder's code is no longer where,
-or as, this script takes it, or a statement of the file that it leaves
-out could change what the functions use, as `_load` tells, the run
-stops before any of it runs, with a message that names what changed
+given by hand, and the file's path as `__file__` (v0.15.5: QualCoder's
+newest code reads a text file with helpers beside the function). The
+run stops before any of it runs, with a message that names what changed
 and, where it can, where QualCoder's package defines it now
-(`LayoutChanged`): not a NameError halfway through, nor a reading
-QualCoder's own import would not give. The order of the
-steps around them follows `load_file_text` (`manage_files.py` 3213-3341
-at 9bddf17, 3248-3376 in the 4.0 release) and, for subtitle files,
+(`LayoutChanged`), when QualCoder's code is no longer where, or as, this
+script takes it (`_load`). It stops too on a statement at the top of the
+file that the script leaves out (`_unrun`) when that statement binds a
+name the functions use, or stores into it or into one of the file's
+values; calls the file's own code, a method of one of its values, or a
+builtin that reaches a module's names, a decorator counting as the call
+it makes; hands the file's own code to a call (its functions and
+classes, a lambda, or an attribute of one of its names, such as the
+method `PAGES.append`), or one of its values to a call other than a
+builtin or a literal's method; builds a class on a base, or with a
+metaclass, of the file's own; or is of another kind than a docstring,
+`pass`, an import, a definition, an assignment to names, a `try` block
+of imports, or a block for type checkers or for the file run as a
+program. What the script does not read may still make the functions work
+otherwise than in QualCoder: the file's own code reached in other ways,
+such as a function kept in a value and handed on under that value's
+name, or an operator, an attribute, a comprehension or a builtin such as
+`len` used on an object of one of the file's classes; what a library's
+code or QualCoder's other modules do as the file is imported; and an
+assignment in the file to a name given by hand. The order of the steps
+around them follows `load_file_text` (`manage_files.py` 3213-3341 at
+9bddf17, 3248-3376 in the 4.0 release) and, for subtitle files,
 `import_transcription_from_file` (2484-2505 at 9bddf17). QualCoder
 itself, with its interface, is never run. The record in the tests is the
 4.0 release's (tag 4.0, commit b95e021):
@@ -309,18 +325,42 @@ def _plain(target) -> bool:
     return isinstance(target, ast.Name)
 
 
-def _running(node, lazy: bool):
+def _decorators(node, named: bool) -> list:
+    """The calls a definition's decorators make: one written with
+    parentheses as it is written, and one without as the call Python
+    makes of it, handed the function or class (`@_register` above
+    `def _polish():` as `_register(_polish)`; v0.15.5, review round 2).
+    It is handed by its name only when that name is the module's
+    (`named`): a method's name, in a class body, is its class's. Such a
+    call keeps the decorator's line, and its text as written in
+    `written`."""
+    calls = []
+    for decorator in node.decorator_list:
+        if isinstance(decorator, ast.Call):
+            calls.append(decorator)
+            continue
+        call = ast.copy_location(ast.Call(
+            func=decorator, keywords=[],
+            args=[ast.Name(id=node.name, ctx=ast.Load())] if named else []),
+            decorator)
+        call.written = f"@{ast.unparse(decorator)}"
+        calls.append(call)
+    return calls
+
+
+def _running(node, lazy: bool, in_class: bool = False):
     """The parts of a statement at the top of a module that Python runs
     as it imports the module: all but the bodies of its functions and
     lambdas, and annotations where Python does not evaluate them
-    (`lazy`)."""
+    (`lazy`); a definition's decorators as the calls they make
+    (`_decorators`), in a class body (`in_class`) or not."""
     yield node
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef,
                          ast.Lambda)):
         args = node.args
         parts = args.defaults + [d for d in args.kw_defaults if d]
         if not isinstance(node, ast.Lambda):
-            parts += node.decorator_list
+            parts += _decorators(node, not in_class)
             if not lazy:
                 parts += [arg.annotation for arg in
                           args.posonlyargs + args.args + args.kwonlyargs
@@ -331,8 +371,24 @@ def _running(node, lazy: bool):
         parts = list(ast.iter_child_nodes(node))
         if isinstance(node, ast.AnnAssign) and lazy:
             parts.remove(node.annotation)
+        if isinstance(node, ast.ClassDef):
+            parts = [part for part in parts
+                     if not any(part is decorator
+                                for decorator in node.decorator_list)]
+            parts += _decorators(node, not in_class)
     for part in parts:
-        yield from _running(part, lazy)
+        yield from _running(part, lazy,
+                            in_class or isinstance(node, ast.ClassDef))
+
+
+def _written(part) -> str:
+    """A part of QualCoder's code as its file writes it, for a message:
+    its first line, a definition's own line without its decorators, and
+    a decorator written without parentheses as written (`_decorators`)."""
+    if hasattr(part, "written"):
+        return part.written
+    return ast.unparse(part).splitlines()[
+        len(getattr(part, "decorator_list", []))]
 
 
 # The builtins that reach a module's names
@@ -344,7 +400,7 @@ def _unrun(node, module, kept, own, lazy, source):
     """What a statement at the top of QualCoder's file, which this script
     does not run, does as QualCoder imports the file, when that could
     change what the functions this script takes use: the part that does
-    it and how, or None (v0.15.5, review round 1).
+    it and how, or None (v0.15.5, review rounds 1 and 2).
 
     A docstring, `pass`, an import of named names, and a block that runs
     only when the file is run as a program (`if __name__ ==
@@ -355,12 +411,21 @@ def _unrun(node, module, kept, own, lazy, source):
     imports (QualCoder's optional import of vlc) run code as the file is
     imported: their decorators, default values, class bodies, values and
     `except` blocks. That code may not bind a name the functions use
-    (`kept`), store into the file's own functions, classes and values
-    (`own`) or into what the functions use, call the file's own or the
-    builtins that reach a module's names, nor hand the file's own to a
-    call, though a builtin or a literal's method may be handed values,
-    which it does not change. Any other statement is code this script
-    would leave out."""
+    (`kept`); store into the file's own functions, classes and values
+    (`own`) or into what the functions use; call the file's own or the
+    builtins that reach a module's names, a decorator counting as the
+    call it makes (`_decorators`); hand the file's own to a call, though
+    a builtin or a literal's method may be handed values, which it does
+    not change; hand a lambda, or an attribute of the file's own
+    (`PAGES.append`), to any call; nor build a class on a base, or with
+    a metaclass or other keyword, that names the file's own. Any other
+    statement stops the run. This does not read the file's own code
+    reached in other ways, such as a function kept in a value and handed
+    on under that value's name, or an operator, an attribute, a
+    comprehension or a builtin such as `len` used on an object of one of
+    the file's classes, nor what a library's code or QualCoder's other
+    modules do as the file is imported, nor an assignment to a name
+    given by hand (`ns`)."""
     if isinstance(node, ast.ImportFrom) and any(
             alias.name == "*" for alias in node.names):
         names = _exported(node, source)
@@ -394,10 +459,12 @@ def _unrun(node, module, kept, own, lazy, source):
         if isinstance(part, ast.stmt):
             statement = part
         if isinstance(part, ast.Call):
+            arguments = [arg.value if isinstance(arg, ast.Starred) else arg
+                         for arg in part.args] + [
+                keyword.value for keyword in part.keywords]
             callee = {use.id for use in ast.walk(part.func)
                       if isinstance(use, ast.Name)}
-            handed = {use.id for arg in
-                      part.args + [keyword.value for keyword in part.keywords]
+            handed = {use.id for arg in arguments
                       for use in ast.walk(arg) if isinstance(use, ast.Name)}
             # a builtin, as frozenset(PAGES), or a literal's method, as
             # ", ".join(PAGES), changes no value handed to it, but may
@@ -416,6 +483,25 @@ def _unrun(node, module, kept, own, lazy, source):
             hit = handed & (callables if pure else own)
             if hit:
                 return part, f"passes {', '.join(sorted(hit))} to a call"
+            # the file's own code in another form, which any call may
+            # run: a lambda, or a method such as PAGES.append (v0.15.5,
+            # review round 2)
+            code = ["a lambda" if isinstance(arg, ast.Lambda)
+                    else ast.unparse(arg) for arg in arguments
+                    if isinstance(arg, ast.Lambda)
+                    or (isinstance(arg, ast.Attribute) and _root(arg) in own)]
+            if code:
+                return part, f"passes {', '.join(code)} to a call"
+        elif isinstance(part, ast.ClassDef):
+            # a base's __init_subclass__, or a metaclass, of the file's
+            # own runs its code as the class is made (review round 2)
+            for how, nodes in (("on", part.bases), ("with", [
+                    keyword.value for keyword in part.keywords])):
+                hit = {use.id for base in nodes for use in ast.walk(base)
+                       if isinstance(use, ast.Name)} & own
+                if hit:
+                    return part, (f"builds the class {part.name} {how} "
+                                  f"{', '.join(sorted(hit))}")
         elif isinstance(part, (ast.Attribute, ast.Subscript)) \
                 and not isinstance(part.ctx, ast.Load) \
                 and _root(part) in own | kept:
@@ -443,9 +529,10 @@ def _load(path: Path, names, ns, cls=None):
     functions, classes and values it defines at its top, and its imports
     from Python's standard library. What `ns` holds, given by hand, is
     not taken again, nor Python's builtins unless the file defines them
-    anew. Each statement runs once, in the file's order, compiled at its
-    place in the file with the file's `__future__` imports, so that a
-    traceback names the file's own line.
+    anew; `__file__` is the file's path, as QualCoder's import gives it
+    (v0.15.5, review round 2). Each statement runs once, in the file's
+    order, compiled at its place in the file with the file's
+    `__future__` imports, so that a traceback names the file's own line.
 
     The run stops before any of it runs, with a message that names what
     changed (LayoutChanged), when the functions use anything else: a
@@ -453,9 +540,27 @@ def _load(path: Path, names, ns, cls=None):
     QualCoder's that the file imports at its top, inside the functions
     one of QualCoder's modules this script has no stand-in for or a
     library not installed here, or the file's own version of a name
-    given by hand. It stops too when a statement at the top of the file
-    that it does not run could change what they use (`_unrun`; v0.15.5,
-    review round 1)."""
+    given by hand (a function or class it defines, or an import from
+    QualCoder's package). It stops too on a statement at the top of the
+    file that it does not run (`_unrun`; v0.15.5, review rounds 1 and 2)
+    when that statement binds a name they use, or stores into it or into
+    one of the file's values; calls the file's own code, a method of one
+    of its values, or a builtin that reaches a module's names, a
+    decorator counting as the call it makes; hands the file's own code
+    to a call (its functions and classes, a lambda, or an attribute of
+    one of its names, such as the method `PAGES.append`), or one of its
+    values to a call other than a builtin or a literal's method; builds
+    a class on a base, or with a metaclass, of the file's own; or is of
+    another kind than a docstring, `pass`, an import, a definition, an
+    assignment to names, a `try` block of imports, or a block for type
+    checkers or for the file run as a program. What it does not read may
+    still make them work otherwise than in QualCoder: the file's own
+    code reached in other ways, such as a function kept in a value and
+    handed on under that value's name, or an operator, an attribute, a
+    comprehension or a builtin such as `len` used on an object of one of
+    the file's classes; what a library's code or QualCoder's other
+    modules do as the file is imported; and an assignment in the file to
+    a name given by hand."""
     def changed(what, name=None):
         return LayoutChanged(
             f"{what}." + (f" {_now_in(path.parent, name)}" if name else ""))
@@ -583,13 +688,16 @@ def _load(path: Path, names, ns, cls=None):
                                                   lazy, path.parent)
         if effect:
             part, what = effect
-            code = ast.unparse(part).splitlines()[0]
+            code = _written(part)
             raise changed(
                 f"{path.name} {what} at line {part.lineno}, in a statement "
                 f"this script does not run "
                 f"({code if len(code) <= 70 else code[:67] + '...'}), so "
                 f"{', '.join(names)} could work differently here than in "
                 f"QualCoder")
+    # a value read from beside the file, as manage_files.py's
+    # Path(__file__), reads as in QualCoder (review round 2)
+    ns["__file__"] = str(path.absolute())
     for node in sorted(taken.values(),
                        key=lambda node: (node.lineno, node.col_offset)):
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(path),

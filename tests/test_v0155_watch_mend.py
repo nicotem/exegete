@@ -515,14 +515,218 @@ def test_a_statement_not_run_that_could_change_a_value_stops_the_run(
     assert str(caught.value) == message
 
 
+# Review round 2, the major: statements at the top of QualCoder's file
+# that the script does not run, and that run the file's own code without
+# a call written with parentheses: a decorator, a method or a lambda
+# handed to a call, a class made by a base or a metaclass of the file's.
+# Each adds the code page "cp1250" to the list the function reads; the
+# script before review round 2 loaded each without a stop, and the
+# function read "cp1252", the list as first written.
+OWN_CODE = [
+    ("decorator-calls-a-helper", '''\
+         PAGES = ["cp1252"]
+
+
+         def _also(function):
+             PAGES.append(function())
+             return function
+
+
+         @_also
+         def _polish():
+             return "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py calls _also at line 9, in a statement this script "
+     "does not run (@_also), so decode_text_with_best_encoding could work "
+     "differently here than in QualCoder."),
+    ("decorator-is-a-method-of-the-value", '''\
+         class _Pages(list):
+             def register(self, function):
+                 self.append(function())
+                 return function
+
+
+         PAGES = _Pages(["cp1252"])
+
+
+         @PAGES.register
+         def _polish():
+             return "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py may change PAGES at line 10, in a statement this "
+     "script does not run (@PAGES.register), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    ("decorator-of-a-method", '''\
+         PAGES = ["cp1252"]
+
+
+         def _also(function):
+             PAGES.append(function(None))
+             return function
+
+
+         class _Pages:
+             @_also
+             def polish(self):
+                 return "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py calls _also at line 10, in a statement this script "
+     "does not run (@_also), so decode_text_with_best_encoding could work "
+     "differently here than in QualCoder."),
+    ("decorator-of-a-class", '''\
+         PAGES = ["cp1252"]
+
+
+         def _also(cls):
+             PAGES.append(cls.page)
+             return cls
+
+
+         @_also
+         class _Polish:
+             page = "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py calls _also at line 9, in a statement this script "
+     "does not run (@_also), so decode_text_with_best_encoding could work "
+     "differently here than in QualCoder."),
+    ("builtin-handed-a-method", '''\
+         PAGES = ["cp1252"]
+         _ = list(map(PAGES.append, ["cp1250"]))
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py passes PAGES.append to a call at line 2, in a "
+     "statement this script does not run (map(PAGES.append, ['cp1250'])), "
+     "so decode_text_with_best_encoding could work differently here than "
+     "in QualCoder."),
+    ("builtin-handed-a-lambda", '''\
+         PAGES = ["cp1252"]
+         _ = list(map(lambda page: PAGES.append(page), ["cp1250"]))
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py passes a lambda to a call at line 2, in a statement "
+     "this script does not run (map(lambda page: PAGES.append(page), "
+     "['cp1250'])), so decode_text_with_best_encoding could work "
+     "differently here than in QualCoder."),
+    ("class-on-a-base-of-the-file", '''\
+         PAGES = ["cp1252"]
+
+
+         class _Pages:
+             def __init_subclass__(cls):
+                 PAGES.append(cls.page)
+
+
+         class _Polish(_Pages):
+             page = "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py builds the class _Polish on _Pages at line 9, in a "
+     "statement this script does not run (class _Polish(_Pages):), so "
+     "decode_text_with_best_encoding could work differently here than in "
+     "QualCoder."),
+    ("class-with-a-metaclass-of-the-file", '''\
+         PAGES = ["cp1252"]
+
+
+         class _Registered(type):
+             def __init__(cls, name, bases, body):
+                 super().__init__(name, bases, body)
+                 PAGES.append(body["page"])
+
+
+         class _Polish(metaclass=_Registered):
+             page = "cp1250"
+
+
+         def decode_text_with_best_encoding(import_file):
+             return PAGES[-1]
+         ''',
+     "text_decoding.py builds the class _Polish with _Registered at line "
+     "10, in a statement this script does not run (class "
+     "_Polish(metaclass=_Registered):), so decode_text_with_best_encoding "
+     "could work differently here than in QualCoder."),
+]
+
+
+@pytest.mark.parametrize("text, message", [case[1:] for case in OWN_CODE],
+                         ids=[case[0] for case in OWN_CODE])
+def test_a_statement_not_run_that_runs_the_files_own_code_stops_the_run(
+        tmp_path, text, message):
+    """A statement at the top of QualCoder's file that the script does
+    not run, and that runs the file's own code as QualCoder imports the
+    file with no call written with parentheses: QualCoder's import reads
+    "cp1250", and the run stops with a message naming the line, not with
+    the reading of the list as first written."""
+    _, src = _tree(tmp_path, {DECODING: text})
+    assert _imported(src / DECODING)[DECODE]("x") == "cp1250"
+    with pytest.raises(parity.LayoutChanged) as caught:
+        parity._load(src / DECODING, [DECODE], {})
+    assert str(caught.value) == message
+
+
+def test_a_value_read_from_beside_the_file_reads_as_in_qualcoder(
+        tmp_path, monkeypatch):
+    """QualCoder's file reads a value from a file beside it, by its own
+    path, as manage_files.py's `Path(__file__)` does: the script gives
+    the file's path as `__file__`, whole, so the function reads what
+    QualCoder's import reads, from any folder. Before review round 2 the
+    run ended with a NameError (row 11)."""
+    _, src = _tree(tmp_path, {DECODING: '''\
+        from pathlib import Path
+
+
+        def decode_text_with_best_encoding(import_file):
+            return PAGES[-1]
+
+
+        PAGES = (Path(__file__).parent / "pages.txt").read_text(
+            encoding="utf-8").split()
+        ''', "pages.txt": "cp1252 cp1250\n"})
+    assert _imported(src / DECODING)[DECODE]("x") == "cp1250"
+    monkeypatch.chdir(src.parent)
+    ns = parity._load(Path(src.name) / DECODING, [DECODE], {})
+    assert ns[DECODE]("x") == "cp1250"
+    monkeypatch.chdir(tmp_path)
+    assert Path(ns["__file__"]).is_absolute()
+    assert Path(ns["__file__"]).read_text(encoding="utf-8") == (
+        src / DECODING).read_text(encoding="utf-8")
+
+
 # Statements of the kinds QualCoder's files hold at their top that do
 # nothing to what the function uses: a docstring, imports, a block for
 # type checkers, the optional import of vlc (manage_files.py 78-84 and
 # helpers.py 63-66 in QualCoder's newest code), a logger, a path, values
 # made from one the function uses by a builtin and by a literal's
-# method, a class and a function the script does not take, a decorator
-# from the standard library, and a block that runs only when the file is
-# run as a program.
+# method, a class on a library's class with a method made static by a
+# decorator without parentheses (manage_files.py's), a function the
+# script does not take, a decorator from the standard library, and a
+# block that runs only when the file is run as a program.
 HARMLESS = '''\
     """A module of QualCoder's, in the form of its files."""
     from __future__ import annotations
@@ -557,6 +761,10 @@ HARMLESS = '''\
 
         def handle_starttag(self, tag, attrs, seen=None):
             pass
+
+        @staticmethod
+        def _page(index):
+            return index
 
 
     @lru_cache(maxsize=1)

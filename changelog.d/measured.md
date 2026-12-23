@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 211,282 | 214,132 |
-| `core` (26 tools) | 77,725 | 78,208 |
+| `full` (78 tools) | 211,792 | 214,132 |
+| `core` (26 tools) | 78,235 | 78,208 |
 | The opening text | 2,044 | 2,047 |
 | The full brief | 33,425 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
@@ -17,19 +17,21 @@ Python 3.13 with the libraries in `uv.lock`:
   start_coding_session's definition. Its description carries, word for
   word, the brief's passage on grounding, which says what a claim about
   the data may rest on, and its four answers to a request. The
-  description grows by 1,237 characters, from 6,111 to 7,348 in `full`
-  and from 6,144 to 7,381 in `core`. The other 12 are the definition's
-  escaping of the description's line breaks and quotation marks. The
-  passage on grounding grows from 1,436 characters to 2,949. The
-  four answers no longer give examples, and shrink from 1,191
-  characters to 915. They still end within the first 2,048 characters
-  of the description, at character 1,618. The opening text is 3
-  characters shorter. The full brief, which now carries the principles
-  the assistant works by, is 18,795 characters longer. In `core`,
-  `read_brief` now returns the short version followed by a paragraph.
-  The paragraph sums up who the assistant is to be, its principles and
-  what stays in force even when you insist otherwise. With it, the
-  answer is 3,020 characters longer in all.
+  description grows by 1,237 characters, and the other 12 are the
+  definition's escaping of the description's line breaks and quotation
+  marks. With the three lines on start_coding_session's new optional
+  arguments, the description goes from 6,111 characters to 7,542 in
+  `full`, and from 6,144 to 7,575 in `core`. The passage on grounding
+  grows from 1,436 characters to 2,949. The four answers no longer give
+  examples, and shrink from 1,191 characters to 915. They still end
+  within the first 2,048 characters of the description, at character
+  1,618. The opening text is 3 characters shorter. The full brief, which
+  now carries the principles the assistant works by, is 18,795
+  characters longer. In `core`, `read_brief` now returns the short
+  version followed by a paragraph. The paragraph sums up who the
+  assistant is to be, its principles and what stays in force even when
+  you insist otherwise. With it, the answer is 3,020 characters longer
+  in all.
 - The earlier names of the two renamed tools, removed, take 1,231
   characters from each set: their two definitions, of 671 and 556
   characters, and the two separators between entries.

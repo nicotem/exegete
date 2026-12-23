@@ -51,7 +51,7 @@ pass on, so the brief reaches the assistant four ways:
 
 - **The opening text**, a short version of the brief. Claude Code shows
   it (and keeps the first 4,096 characters of a server's opening text,
-  2,048 before its version 2.1.296; this one is 2,047). Claude Desktop
+  2,048 before its version 2.1.296; this one is 2,044). Claude Desktop
   does not pass it on (checked on 9 November 2026), and LM Studio does
   not support it.
 - **The tool `read_brief`**, in every tool set. Its description asks the
@@ -393,7 +393,7 @@ within each description's first 2,048 characters. The few named
 exceptions reach the model through `read_brief` or the tools' answers.
 Four of `full`'s 78 descriptions are longer than 4,096 characters
 (`pseudonymise_source`, about 19,000; `start_coding_session`, about
-6,100; `search_files`, about 4,900; `record_suggestions`, about 4,500).
+7,300; `search_files`, about 4,900; `record_suggestions`, about 4,500).
 [docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
 exact length. `pseudonymise_source` is longer than 16,384, so its last
 part, its sentence on the lock file included, is cut even through tool

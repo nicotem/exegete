@@ -167,7 +167,7 @@ def _approved_session():
     out = json.loads(server.start_coding_session([1], instruction="test"))
     sid = out["coding_session_id"]
     rec = json.loads(server.record_suggestions(sid, [{
-        "reading": "explicit", "file_id": 1, "code_name": "Stress",
+        "reading": "explicit", "reasoning": "says so", "file_id": 1, "code_name": "Stress",
         "start_pos": 24, "end_pos": 55, "segment_text": FULLTEXT[24:55]}]))
     assert rec["recorded_count"] == 1, rec
     server.update_suggestion_status(sid, approve=[rec["recorded"][0]["guid"]])
@@ -648,7 +648,7 @@ def test_a_pipe_beside_the_sessions_other_project_gives_the_session_answers(
         os.mkfifo(journal)
         for answer in (server.apply_codings(sid),
                        server.record_suggestions(sid, [{
-                           "reading": "explicit", "file_id": 1,
+                           "reading": "explicit", "reasoning": "says so", "file_id": 1,
                            "code_name": "Stress", "start_pos": 0,
                            "end_pos": 4, "segment_text": FULLTEXT[:4]}])):
             out = json.loads(answer)

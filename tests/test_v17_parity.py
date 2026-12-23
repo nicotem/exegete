@@ -60,7 +60,7 @@ class TestT13ImportNormalization:
         # the session covers the file coded (v0.14: its scope holds)
         analyze = server.start_coding_session([1, fid], instruction="test")
         sid = analyze.split("Session ID: `")[1].split("`")[0]
-        out = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        out = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": fid, "code_name": "Stress",
             "segment_text": "beta gamma",
         }]))

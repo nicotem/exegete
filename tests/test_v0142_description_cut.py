@@ -579,7 +579,7 @@ class TestTheOtherWaysInAreReal:
             suggestions=[{"reading": "explicit", "file_id": 70,
                           "code_name": "Stress",
                           "segment_text": "I feel very stressed",
-                          "reason": "The participant says so."}]))
+                          "reasoning": "The participant says so."}]))
         assert answer["recorded_count"] == 1, answer
         warning = answer["position_safety_warning"]
         assert "emoji.txt" in warning

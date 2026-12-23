@@ -417,7 +417,7 @@ class TestGuidanceEnvelope:
               (emoji,))
         _reload()
         sid = json.loads(server.start_coding_session([70], instruction="test"))["coding_session_id"]
-        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit",
+        rec = json.loads(server.record_suggestions(sid, [{"reading": "explicit", "reasoning": "says so",
             "file_id": 70, "code_name": "Stress",
             "segment_text": "I feel very stressed"}]))
         assert rec["recorded_count"] == 1

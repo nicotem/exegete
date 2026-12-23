@@ -295,7 +295,7 @@ def _session(file_id):
 
 def _record(sid, file_id):
     return json.loads(server.record_suggestions(sid, [{
-        "reading": "explicit", "file_id": file_id, "code_name": "Stress",
+        "reading": "explicit", "reasoning": "says so", "file_id": file_id, "code_name": "Stress",
         "segment_text": SEGMENT}]))
 
 

@@ -1582,6 +1582,67 @@ class TestFixRound2WhatAReadingMayRestOn:
         methods = " ".join(server.METHODS_GUIDANCE.split())
         assert "naming the concept" in methods
 
+    def test_the_guide_says_what_the_assistant_is_told(self):
+        """AI_CODING_GUIDE.md tells the researcher what an interpretive
+        reading may draw on, as the assistant is told it. Each pair is
+        one fact: the guide's words, then the served grounding block's
+        (in the brief and in start_coding_session's description). v0.15.5,
+        the new brief: the guide said a reading drew on two things and
+        "never on outside facts or assumptions", which the block no
+        longer says."""
+        guide = " ".join((Path(__file__).parent.parent / "AI_CODING_GUIDE.md")
+                         .read_text(encoding="utf-8").split())
+        step = guide[guide.index("**For an interpretive one"):]
+        step = step[:step.index("The review shows the passage")]
+        rules = " ".join(server.GROUNDING_RULES.split())
+        described = " ".join(server.mcp._tool_manager._tools[
+            "start_coding_session"].description.split())
+        assert rules in described
+        for told, served in (
+                ("normally rests on the person's own words, but that this "
+                 "is an indication to weigh, not a rule",
+                 "That a reading normally rests on the person's own words"),
+                ("is an indication to weigh, not a rule",
+                 "is an indication you weigh, not a rule"),
+                ("in the same file", "the same file;"),
+                ("from the same speaker in a group discussion",
+                 "the same speaker in a group discussion"),
+                ("in the question asked in an interview",
+                 "in an interview, the question asked"),
+                ("another file of the same case",
+                 "other files of the same case"),
+                ("the study's framework, as the project memo states it",
+                 "the study's framework as the researcher stated it in the "
+                 "project memo"),
+                ("any framework you bring",
+                 "any framework the researcher brings"),
+                ("the project's codes, their memos and the passages already "
+                 "coded", "any code memo in the codebook, the lists of "
+                 "codes, and any passages already coded"),
+                ("what you report having witnessed",
+                 "What the researcher reports having witnessed may ground a "
+                 "reading"),
+                ("on outside sources", "names any outside source"),
+                ("where that is unclear, the assistant is told to ask you",
+                 "Where what the researcher is asking is unclear, you ask"),
+                ("identify and quote the passages and project material",
+                 "names and quotes the passages and project material"),
+                ("gives any framework concept and outside source",
+                 "naming the concept"),
+                ("says when the reading rests on your account",
+                 "the reason says that it is the researcher's account")):
+            assert told in step, told
+            assert served in rules, served
+        # No limit the block does not set
+        for words in ("never on outside facts", "two things"):
+            assert words not in step, words
+            assert words not in rules, words
+        # The guide's list of what the analysis tools tell the assistant
+        assert ("base claims about the data, and every code, on text read "
+                "through the tools") in guide
+        assert ("Base claims about the data, and every code, on the text, "
+                "read through these tools") in rules
+
 
 class TestFixRound2StartingASession:
     """Owner ruling 25, question 5, with the reading's items 17 and 18: the

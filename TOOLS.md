@@ -929,11 +929,11 @@ to work with you. The brief says what no single tool says:
 - when to ask and when to act;
 - how to report to you.
 
-It also carries, in the tools' own words, two sets of rules that apply
-across the tools. The grounding rules say what a claim about the data
-may rest on. The judgement of requests asks the assistant to judge
-whether a request suits the study before acting on it. Each tool's
-description still gives that tool's own rules.
+It also carries, in the tools' own words, two passages that apply
+across the tools. The passage on grounding says what a claim about the
+data may rest on. The passage on judging requests asks the assistant
+to judge whether a request suits the study before acting on it. Each
+tool's description still gives that tool's own rules.
 
 Hosts differ in what they pass on to the assistant, so the brief
 reaches it four ways:
@@ -956,8 +956,8 @@ reaches it four ways:
 
 The brief is **provisional**: a later release may change it. It carries
 the tools' own rules and adds how to work with you where no single tool
-says. Where it says who the assistant is to be, the principles it works
-by and what stays in force, it takes positions on method.
+says. It takes positions on method, above all where it says who the
+assistant is to be, the principles it works by and what stays in force.
 
 Once the assistant has read the full brief, the brief stays in that
 conversation. The host sends it again with every later request, until
@@ -1155,7 +1155,7 @@ declares, and each tool's own description says what each one does.
 > `uv.lock` (the serialised tool definitions: name, description and
 > input schema), the definitions run to about 210,000 characters for
 > `full`, roughly 53k tokens at four characters per token, and about
-> 76,000 characters for `core`, roughly 19k tokens.
+> 78,000 characters for `core`, roughly 19k tokens.
 > [docs/snapshot/](docs/snapshot/) gives the exact figures, in
 > `sizes.json`, and what Exegete sends the assistant before a project
 > is open, with the brief, written again by `scripts/served_texts.py`

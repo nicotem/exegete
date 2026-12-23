@@ -580,7 +580,7 @@ reports place the practical minimum for work with many tools around
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 78 tools by default, and the serialised tool definitions
 alone measure about 210,000 characters, roughly 53,000 tokens, against
-about 76,000 characters, roughly 19,000 tokens, for the 26 tools of
+about 78,000 characters, roughly 19,000 tokens, for the 26 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
 figures). The full set fills LM Studio's default context of 8k several
@@ -898,8 +898,13 @@ longer answer, it leaves out the middle and puts a marker in its place
 letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
-it. So with a model Codex does not list, a part loses its middle. Asking
-for fewer results, with a smaller `limit`, shortens other long answers.
+it. So with a model Codex does not list, a part loses its middle. The
+full brief that `read_brief` returns is about 33,400 bytes, so with such
+a model it loses nearly two thirds from its middle. What is lost
+includes its section on working with the project only through
+Exegete's tools. In the small tool set, `read_brief` returns about
+4,900 bytes, which reach the model whole. Asking for fewer results,
+with a smaller `limit`, shortens other long answers.
 Two settings of Codex, untried here, change these limits:
 `tool_output_token_limit` for every tool and resource (10,000 tokens,
 pieces of words, for the models it lists), and `output_token_limit`

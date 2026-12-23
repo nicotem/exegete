@@ -93,12 +93,19 @@ jobs:
       # Once the tests have run, passed or failed: a text that changed
       # fails them first, and this names the documents. A failed install
       # skips both. A difference here is a notice: the run is red through
-      # the tests alone.
+      # the tests alone. v0.15.5: the script exits 1 for a difference
+      # and 2 when the comparison cannot run, as when QualCoder's code
+      # has moved; the step summary then says what moved, and the
+      # warning here says that no comparison was made.
       - name: What QualCoder's newest code stores differently
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         shell: bash
         run: |
           commit=$(git -C qualcoder-src rev-parse --short HEAD)
-          if ! python scripts/qualcoder_parity.py --qualcoder qualcoder-src --commit "$commit" --check tests/fixtures/import_expected.json; then
+          code=0
+          python scripts/qualcoder_parity.py --qualcoder qualcoder-src --commit "$commit" --check tests/fixtures/import_expected.json || code=$?
+          if [ "$code" = 1 ]; then
             echo "::notice title=QualCoder parity watch::QualCoder's newest code stores different text for some test documents; the step summary names them"
+          elif [ "$code" != 0 ]; then
+            echo "::warning title=QualCoder parity watch::The comparison with QualCoder's newest code could not run; the step summary says why"
           fi

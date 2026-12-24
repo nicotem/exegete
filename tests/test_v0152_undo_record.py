@@ -613,6 +613,10 @@ def planted_changes(folder):
                                    new_name=f"{PLANTED} file.txt"),
         lambda: server.link_file_to_case(file_id=2,
                                          case_name=f"{PLANTED} case"),
+        # v0.15.5: last, since the receipts are read by index below
+        lambda: server.add_to_setting_document(
+            entry=f"{PLANTED} keeps the keys to the gate.",
+            words="researcher"),
     ]
     receipts = []
     for call in calls:

@@ -40,7 +40,7 @@ from test_qc40_visibility import _apply_visibility_schema
 WRITE_METHODS = ("set_memo", "add_journal_entry", "add_annotation",
                  "update_annotation", "delete_annotation", "delete_coding",
                  "add_attribute_type", "set_attribute_value",
-                 "link_file_to_case")
+                 "link_file_to_case", "add_to_setting_document")
 CHECKS = tuple(f"check_{name}" for name in WRITE_METHODS)
 
 TOO_LONG = "x" * (database.MAX_TEXT_CONTENT_LENGTH + 1)
@@ -140,6 +140,9 @@ REFUSING = [
      dict(case_id=1, file_id=1, owner="AI")),
     ("a link to case 999", None, "link_file_to_case",
      dict(case_id=999, file_id=2, owner="AI")),
+    ("an empty entry for the document on the setting", None,
+     "add_to_setting_document", dict(entry="  ", words="researcher",
+                                     owner="AI")),
 ]
 
 # (the change made to the fixture first, the write method, arguments
@@ -164,6 +167,8 @@ PASSING = [
                                        attr_name="Age", value=" 31 ",
                                        owner="AI")),
     (None, "link_file_to_case", dict(case_id=1, file_id=2, owner="AI")),
+    (None, "add_to_setting_document", dict(entry="Words.", words="summary",
+                                           owner="AI")),
 ]
 
 

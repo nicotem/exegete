@@ -1125,6 +1125,15 @@ def _add_journal_entry(folder):
                                             entry="First reading done.")
 
 
+@case("add_to_setting_document")
+def _add_to_setting_document(folder):
+    # v0.15.5: the first entry, which creates the document and a
+    # placeholder for the file attribute
+    answer(server.create_attribute_type(name="Site", applies_to="file"))
+    return lambda: server.add_to_setting_document(
+        entry="The allotments open at seven.", words="researcher")
+
+
 @case("import_text_file")
 def _import_text_file(folder):
     a_case("P1")

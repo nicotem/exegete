@@ -83,9 +83,9 @@ can ask you before each tool call. For the tools that record your
 decisions and write to the project, choose "allow once". You can also
 check the counts that the approval step reports against what you said.
 Exegete writes each suggestion as it stands when the approval is
-recorded: one changed after you saw it, before your approval was
-recorded, is approved as changed. You can ask to see the approved
-suggestions again before they are applied.
+recorded. A suggestion changed after you saw it, but before your
+approval was recorded, is approved as changed. You can ask to see the
+approved suggestions again before they are applied.
 
 What the assistant reads through Exegete, such as the text of a file,
 passes through the conversation. The app you use with the assistant
@@ -161,10 +161,11 @@ Exegete's analysis tools tell the assistant how to treat evidence:
 
 - base claims about the data, and every code, on text read through the
   tools;
-- weigh two indications, which are not rules: a reading normally rests
-  on the person's own words, and what is typical of a group is weighed
-  with care; in interviews, the respondent's words are normally what is
-  coded, unless the study treats the exchange as data;
+- weigh two indications, neither of them a rule. First, a reading
+  normally rests on the person's own words, and what is typical of a
+  group is weighed with care. Second, in interviews the respondent's
+  words are normally what is coded, unless the study treats the
+  exchange as data;
 - quote that text word for word. Exegete rejects an excerpt the
   assistant records unless it matches the file's text exactly;
 - report an empty result as a result;
@@ -251,14 +252,16 @@ Only suggest a code where the participant states it outright
 Before it starts, Exegete tells the assistant to ask you three things:
 
 - what to look for: your own codes, topics, people's own words,
-  actions, feelings or values, or something else. Every session also
-  reports passages that fit no code, or stretch one;
+  actions, feelings or values, or something else;
 - how long a coded passage should be: a phrase, whole sentences (the
   default), or a whole paragraph or answer. A phrase is exact but loses
   its context. A paragraph or an answer keeps the context, but codes
   more than the point;
 - whether a passage may carry more than one code. If it may, the
   reason for a second code says why both apply.
+
+In every session, the assistant also reports the passages that fit no
+code, or stretch one.
 
 Your answers become the session's instruction. There is no default
 instruction: Exegete refuses to start a session without one. It cannot
@@ -476,9 +479,9 @@ again to see the new codings. Under **Coding > Code text**, select the
 files you analysed. Each of the assistant's codings has the project's
 AI coder name as its owner, such as `AI Coding Assistant` if you chose
 that name. A coding's memo begins "Reading: explicit" or
-"Reading: interpretive", then gives the reasoning. A coding applied by
-an earlier version of Exegete may have the reasoning alone, the reading
-alone, or an empty memo.
+"Reading: interpretive", then gives the reasoning. The memo of a coding
+applied by an earlier version of Exegete may give the reasoning alone
+or the reading alone, or be empty.
 
 ## Example conversations
 
@@ -702,7 +705,7 @@ Applied 12 codings (ctid 445-456)
 
 | Tool | Purpose |
 |---|---|
-| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three are optional: the model, where it runs and how the files will be read, kept as the assistant reports them, which Exegete cannot check |
+| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them |
 | `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason |
 | `review_suggestions(coding_session_id, suggestion_guids, show_context)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
@@ -886,32 +889,32 @@ session records. If the project has moved since,
 [INSTALL.md, "Coding sessions, from 0.15.4"](INSTALL.md#coding-sessions-from-0154)
 gives the way back.
 
-**A session that came with the project.** Each session Exegete starts
-and keeps in a project carries a seal, and each approval you give in it
-on this computer a mark, made with a key Exegete keeps on this computer
-and tied to the project by a random id beside the sessions
-(`Project id.txt`). A session kept on this computer, in
-`~/.exegete/sessions/`, carries neither, and every approval recorded in
-it counts. A session without
-this computer's seal for this project is read as having come with the
+**A session that came with the project.** Each session that Exegete
+starts and keeps in a project carries a seal. Each approval you give in
+it on this computer carries a mark. Exegete makes both with a key it
+keeps on this computer, and ties both to the project by a random id
+kept beside the sessions (`Project id.txt`). A session kept on this
+computer, in `~/.exegete/sessions/`, carries neither, and every approval
+recorded in it counts. Among the sessions kept in a project, one without
+this computer's seal for that project is read as having come with the
 project: saved by Exegete on another computer, changed outside Exegete,
 part of a project someone else gave you, copied in from another of your
 projects, carried by a copy made with `copy_project_to_workspace`, or
 saved before that key was replaced or the project's id was lost. Its texts
 reach the assistant marked as data, never as instructions, with a note
 asking it to read you the session's instruction before going on, so
-that you can check it is yours. An approval in it counts only once you give
-it here: until then it shows as pending, with its recorded status
-beside it, and `apply_codings` writes only the approvals that count on
-this computer. An approval counts only while Exegete's own folder on this
+that you can check it is yours. An approval in it counts only once you
+give it here. Until then it shows as pending, with its recorded status
+beside it. `apply_codings` writes only the approvals that count on this
+computer. An approval counts only while Exegete's own folder on this
 computer records it, so an older copy of the session's file, put back
 from a backup or by a sync service, cannot bring back an approval you
 have withdrawn since on this computer. One withdrawn on another
 computer, in a session deleted outside Exegete, or by a save cut short
 before the record was updated stays in that record until Exegete here
-saves or deletes the session, and an older copy put back before then
-still counts it. The same holds if Exegete's own folder is put back
-from an older backup. If you work on a project from two computers,
+saves or deletes the session. Until then, an older copy put back still
+counts it. The same holds if Exegete's own folder is put back from an
+older backup. If you work on a project from two computers,
 approve on the one where you apply.
 
 ### Backups

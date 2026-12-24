@@ -4328,18 +4328,17 @@ def _compute_span_alternatives(fulltext: str, start: int, end: int):
         # ± one sentence, from the passage's own paragraph or turn alone
         # (v0.15.5: the whole file's sentences ran across a paragraph
         # break, so applying the offer could code a neighbour's words),
-        # each within the scan window, never crossing into another
-        # speaker's turn
+        # whole sentences within the scan window, never crossing into
+        # another speaker's turn
         prev_start, next_end = _sentences_around(
-            fulltext, para_start, para_end, t_start, t_end, 1)
+            fulltext, para_start, para_end, t_start, t_end, 1,
+            cap=_ALTERNATIVE_SCAN_WINDOW, cut=False)
         cand_start, cand_end = t_start, t_end
         if (prev_start < t_start
-                and t_start - prev_start <= _ALTERNATIVE_SCAN_WINDOW
                 and not _crosses_speaker_turn(fulltext, prev_start - 1,
                                               t_start)):
             cand_start = prev_start
         if (next_end > t_end
-                and next_end - t_end <= _ALTERNATIVE_SCAN_WINDOW
                 and not _crosses_speaker_turn(fulltext, t_end, next_end)):
             cand_end = next_end
         cand_start, cand_end = _trim_span(fulltext, cand_start, cand_end)
@@ -8953,24 +8952,28 @@ def _skip_blanks(fulltext: str, i: int, limit: int) -> int:
 
 
 def _sentences_around(fulltext: str, unit_start: int, unit_end: int,
-                      t_start: int, t_end: int, n: int) -> Tuple[int, int]:
+                      t_start: int, t_end: int, n: int,
+                      cap: Optional[int] = None,
+                      cut: bool = True) -> Tuple[int, int]:
     """Where the text around the passage [t_start, t_end) starts and
     ends when it is cut to `n` sentences either side (v0.15.5).
 
     Sentence ends are _SENTENCE_END_RE's, read inside the passage's own
     paragraph or speaker turn [unit_start, unit_end) alone, so the text
     never reaches a paragraph before or after it (a heading, another
-    speaker's turn), and within _CONTEXT_SIDE_CAP characters of the
-    passage, so no file is split into sentences whole. The side before
-    starts at the n-th sentence that ends at or before the passage's
-    start, and the side after ends with the n-th that starts at or after
-    its end, so a passage that starts or ends inside a sentence brings
-    the rest of that sentence too; a side reaches the paragraph's or
-    turn's edge when it holds fewer. A side longer than the cap is cut
-    to the characters nearest the passage: at a sentence's edge, else at
-    a space, else at the cap itself (a script written without spaces,
-    whose sentence end _SENTENCE_END_RE does not read, as "。")."""
-    cap = _CONTEXT_SIDE_CAP
+    speaker's turn), and within `cap` characters of the passage
+    (_CONTEXT_SIDE_CAP unless given), so no file is split into sentences
+    whole. The side before starts at the n-th sentence that ends at or
+    before the passage's start, and the side after ends with the n-th
+    that starts at or after its end, so a passage that starts or ends
+    inside a sentence brings the rest of that sentence too; a side
+    reaches the paragraph's or turn's edge when it holds fewer. A side
+    longer than the cap is cut to the characters nearest the passage: at
+    a sentence's edge, else at a space, else at the cap itself (a script
+    written without spaces, whose sentence end _SENTENCE_END_RE does not
+    read, as "。"). With `cut` false it is left out instead: the "longer"
+    span offer takes whole sentences within its window, or none."""
+    cap = _CONTEXT_SIDE_CAP if cap is None else cap
     unit_start, unit_end = min(unit_start, t_start), max(unit_end, t_end)
     # The side before: the sentence ends between the window's start and
     # the passage, a match ending right at the window's start included
@@ -8982,6 +8985,8 @@ def _sentences_around(fulltext: str, unit_start: int, unit_end: int,
         start = _skip_blanks(fulltext, ends[-n - 1], t_start)
     elif low == unit_start:
         start = unit_start
+    elif not cut:
+        start = t_start
     else:
         edges = [s for s in (_skip_blanks(fulltext, e, t_start)
                              for e in ends) if s < t_start]
@@ -9002,6 +9007,8 @@ def _sentences_around(fulltext: str, unit_start: int, unit_end: int,
         end = found[n]
     elif high == unit_end:
         end = unit_end
+    elif not cut:
+        end = t_end
     else:
         edges = [e for e in found if e > t_end]
         end = edges[-1] if edges else next(

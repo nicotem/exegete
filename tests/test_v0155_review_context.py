@@ -217,6 +217,22 @@ class TestTheLongerOffer:
         assert out.get("success") is True, out
         assert out["segment_text"] == f"{PASSAGE} {others[0]}"
 
+    def test_it_takes_whole_sentences_within_its_window(self):
+        # one whole sentence either side within 2,000 characters, as
+        # before: never the rest of the passage's own sentence alone
+        far = "A sentence that goes on " + "and on " * 500 + "and stops."
+        near, after = "A short one before it.", "A short one after it."
+        own = "Then she said that the deadlines were hard to meet every week."
+        for text, longer in ((f"{far} {own} {far}", None),
+                             (f"{far} {near} {own} {after} {far}",
+                              f"{near} {own} {after}")):
+            start = text.index("the deadlines")
+            end = text.index(" every week.")
+            offers = {a["label"]: text[a["start_pos"]:a["end_pos"]]
+                      for a in server._compute_span_alternatives(
+                          text, start, end)}
+            assert offers.get("longer") == longer
+
 
 def test_the_description_gives_the_codes_figures():
     # the rule and the cap the review's description states are the code's

@@ -229,8 +229,12 @@ def test_a_session_that_came_with_the_project():
     mark = inspect.getsource(sessions.suggestion_mark)
     for field in ("segment_text", "code_id", "start_pos", "reasoning"):
         assert field in mark, field
-    assert ("The mark holds while the suggestion or proposed code is as it "
-            "was when you approved it here.") in part
+    # (v0.15.5, the session's words: the mark is made over the item as it
+    # stands when the approval is recorded, which the approval verification
+    # of 24 December measured)
+    assert ("The mark is made over the suggestion or proposed code as it "
+            "stands when your approval is recorded here, and holds while it "
+            "stays so.") in part
     # an undo's set-back counts as given here only where the session is
     # this computer's own
     undo = inspect.getsource(server._undo_session_marks)

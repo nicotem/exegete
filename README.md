@@ -192,11 +192,9 @@ decisions and write them
 ([INSTALL.md lists them](https://github.com/nicotem/exegete/blob/main/INSTALL.md#approving-the-ais-suggestions)).
 In Claude, choose "Allow once" each time it asks. In Codex, answer each
 prompt. Before any coding is applied, check that the counts (approved,
-rejected, pending) match what you said, and say so if they do not.
-Exegete writes each suggestion as it stands when the approval is
-recorded: one changed after you saw it, before your approval was
-recorded, is approved as changed. You can ask to see the approved
-suggestions again before they are applied.
+rejected, pending) match what you said, and say so if they do not. A
+suggestion changed after you saw it, before your approval is recorded,
+is approved as changed: you can ask to see the approved ones again.
 
 ## Where your data goes
 

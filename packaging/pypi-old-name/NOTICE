@@ -149,9 +149,9 @@ Routines in the package
     Why: a memo merged here reads exactly as one merged in QualCoder:
     the same labels, field order and joining of the two memos.
 
-11. QualCoder 4.0's methodology vocabulary (closely ported), and the
-    order and ideas of four sections of the assistant's brief (followed
-    in this project's own words)
+11. QualCoder 4.0's methodology vocabulary (closely ported), the order
+    and ideas of three sections of the assistant's brief, and the ideas
+    of a fourth (followed in this project's own words)
     Here: src/exegete/texts.py, METHODOLOGY_VOCABULARY and BRIEF_FULL.
     Here: src/exegete/server.py, explain_ai_coding_tools.
     From: ai_prompts/_agent.md, lines 81-88; for the brief, the same
@@ -164,14 +164,22 @@ Routines in the package
     Why: to offer the assistant QualCoder 4.0's four-way methodological
     gate (allow, allow_with_caveat, reframe_and_ask, refuse) in
     QualCoder's terms. The four labels are QualCoder's, and their
-    definitions closely paraphrase its prompt. The brief's sections 2
-    (principles), 12 (when to ask and when to act), 10 (finding your way
-    in the data) and 13 (reporting to the researcher) follow those four
-    sections of QualCoder's brief for its own assistant, in order and in
-    idea. They are in this project's own words: no run of more than four
-    words is shared with QualCoder's file. Where Exegete differs by
-    design (the approval of each item, working only through the tools),
-    the brief says so.
+    definitions closely paraphrase its prompt. Where that prompt gives
+    examples of broad or premature requests (line 84), the four answers
+    in the brief, in the methods notes and in start_coding_session's
+    description give none: an example risks becoming the rule, and
+    Exegete is meant for every kind of qualitative research. The help's
+    topic on the four answers (explain_ai_coding_tools) gives worked
+    examples. The brief's sections 12 (when to ask and when to act), 10
+    (finding your way in the data) and 13 (reporting to the researcher)
+    follow three sections of QualCoder's brief for its own assistant, in
+    order and in idea. Section 2 (principles) shares ideas with
+    QualCoder's principles (staying true to the data, readings that go
+    deeper, disagreeing rather than pleasing, the study's framework,
+    uncertainty), not their order. They are in this project's own words:
+    no run of more than four words is shared with QualCoder's file.
+    Where Exegete differs by design (the approval of each item, working
+    only through the tools), the brief says so.
 
 12. QualCoder's journal-name loop (closely ported)
     Here: src/exegete/server.py, _pseudonymise_journal_attempt.

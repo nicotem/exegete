@@ -522,8 +522,14 @@ class TestTheDocumentsOtherPoints:
                 "and the README's [\"What comes next\"]"
                 "(https://github.com/nicotem/exegete#what-comes-next) does "
                 "not list it. QualCoder, if you use it, can.") in tools
-        assert ("Exegete does not yet change an existing entry: QualCoder, "
-                "if you use it, can") in tools
+        # (v0.15.5: an undo, a restore and a pseudonymisation run with
+        # rewrite_memos across the whole project can change an entry, so
+        # the line names them; tests/test_v0155_session_record.py)
+        assert ("Exegete cannot change or delete an existing entry, except "
+                "by an undo, by restoring a backup, or in a pseudonymisation "
+                "run with `rewrite_memos` across the whole project, which "
+                "rewrites the names in it and gives it the run's date: "
+                "QualCoder, if you use it, can") in tools
 
     def test_quickstart_shows_the_coder_name_line(self):
         quick = _read("QUICKSTART.md")

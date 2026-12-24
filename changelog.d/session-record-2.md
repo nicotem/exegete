@@ -12,17 +12,19 @@
   Exegete cannot check; the batch's counts (codings, files and codes,
   those already in the project, and the session's suggestions rejected
   and still to decide); and, last, the session's instruction as the
-  assistant passed it, which can name codes, files and people. It holds
-  no passage from the files, and Exegete adds no file name, code name
-  or reason of its own. For a session that came with the project, a
-  line says so, and that its start, the values reported and its
-  instruction are as the session's file holds them. The answer to
-  `apply_codings` gives the entry's name, never its body.
+  assistant passed it, which can name codes, files and people or quote
+  a passage. Exegete adds no passage, file name, code name or reason of
+  its own. For a session that came with the project, a line says so,
+  and that its start, the values reported and its instruction are as
+  the session's file holds them. The answer to `apply_codings` gives
+  the entry's name, never its body.
 - **The entry is undone with its batch.** `undo_changes` takes it back
   with the codings. An entry that cannot be written leaves the batch
   written, and the answer says so. The journal is in the project's
   backups, copies and REFI-QDA exports, and Exegete cannot change or
-  delete an entry, except by undoing its batch or restoring a backup.
+  delete an entry, except by an undo, by restoring a backup, or in a
+  pseudonymisation run with `rewrite_memos` across the whole project,
+  which rewrites the names in it and gives it the run's date.
 
 ### Changed
 

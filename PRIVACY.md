@@ -170,11 +170,14 @@ officer will ask, and the summary above depends on them:
     (`~/.exegete/pseudonymisation/`);
   - the project's journal, which from 0.15.5 holds an entry for each
     batch `apply_codings` writes: the session's instruction as the
-    assistant passed it, which can name codes, files and people, the
-    model as the assistant reported it, and the batch's counts, but no
-    passage from the files. The journal is in the project's backups,
-    copies and REFI-QDA exports, and Exegete cannot change or delete an
-    entry, except by undoing its batch or restoring a backup;
+    assistant passed it, which can name codes, files and people or
+    quote a passage, the model as the assistant reported it, and the
+    batch's counts. Exegete itself adds no passage from the files. The
+    journal is in the project's backups, copies and REFI-QDA exports,
+    and Exegete cannot change or delete an entry, except by an undo, by
+    restoring a backup, or in a pseudonymisation run with
+    `rewrite_memos` across the whole project, which rewrites the names
+    in it and gives it the run's date;
   - the reading folder's pages and copies: pages with a file's whole
     text and its codings, read-only copies of originals, and the pages
     for checking an import's letters and for choosing occurrences

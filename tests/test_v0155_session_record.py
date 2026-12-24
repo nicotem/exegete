@@ -54,6 +54,14 @@ batch back. undo_changes takes the entry back with the codings. After a
 pseudonymisation run that rewrote the notes across the whole project,
 the run's note leaves out its sentence on entries already written.
 
+What the documents say of the entry is held to what Exegete does. An
+instruction that quotes a passage puts it in the entry, so they say only
+that Exegete itself adds no passage. A pseudonymisation run with
+rewrite_memos across the whole project rewrites the names in an entry
+and gives it the run's date, so every sentence saying that Exegete
+cannot change or delete an entry names that run, and the date, beside
+an undo and a restore.
+
 The tests pin facts and refusals; the start line's words, the run's note
 and the entry's lines are read from texts.py, not repeated here.
 """
@@ -981,3 +989,108 @@ class TestTheRunsNoteOnEntriesAlreadyWritten:
                 where=server._sessions_where(listed, places),
                 entries=(texts.PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES
                          if said else ""))
+
+
+# ---------------------------------------------------------------------------
+# Part 2, after the review: what the documents say of the entry, held to
+# what Exegete does
+# ---------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+# The documents that say what a batch's entry holds and what can change
+# it, each of which must still say it; the changelog's fragments are read
+# besides, while there are any, and must not say otherwise
+ENTRY_DOCUMENTS = ("PRIVACY.md", "AI_CODING_GUIDE.md", "TOOLS.md")
+# An instruction that quotes a passage of file 1, not the one coded
+QUOTING = f"where Trust is spoken of, as in '{LATER}'; one code"
+# A sentence that says a passage is not there (a passage not coded is
+# another matter), and one that says Exegete itself adds none
+NO_PASSAGE = re.compile(r"\bno passages?\b(?! (?:is )?coded)")
+ADDS_NO_PASSAGE = re.compile(r"\bExegete(?: itself)? adds no passage")
+# A sentence that says Exegete cannot change or delete an entry, and what
+# each such sentence must name: an undo, a restore, the run, and the date
+# the run gives the entry
+UNCHANGED = re.compile(r"\b(?:cannot|does not(?: yet)?|never) "
+                       r"(?:change|edit|delete)\b[^.;:]*\bentr(?:y|ies)\b")
+WHAT_CHANGES_AN_ENTRY = (r"\bundo", r"\brestor", r"\brewrite_memos\b",
+                         r"\bdate\b")
+
+
+def on_the_journal(path):
+    """The sentences of a document's paragraphs that name the journal:
+    each paragraph's lines joined and its list marks taken off, then split
+    after a full stop, a semicolon or a colon."""
+    found = []
+    for paragraph in re.split(r"\n\s*\n", path.read_text(encoding="utf-8")):
+        if "journal" in paragraph:
+            joined = re.sub(r"\s*\n\s*(?:[-*] )?", " ", paragraph.strip())
+            found += re.split(r"(?<=[.;:])\s+", joined)
+    return found
+
+
+def entry_documents():
+    """Each document's name and its sentences on the journal:
+    ENTRY_DOCUMENTS, then the changelog's fragments."""
+    paths = ([REPO / name for name in ENTRY_DOCUMENTS]
+             + sorted((REPO / "changelog.d").glob("*.md")))
+    return {path.name: on_the_journal(path) for path in paths}
+
+
+class TestWhatTheDocumentsSayOfTheEntry:
+
+    def test_an_instruction_can_quote_a_passage_and_exegete_adds_none(
+            self, project):
+        """An instruction that quotes a passage puts it in the entry,
+        while the passage coded is not there; so where the documents speak
+        of the journal, a passage is said not to be there only in that
+        Exegete itself adds none, as PRIVACY.md and the guide say."""
+        sid = start(instruction=QUOTING)["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+        assert "Successfully Applied: 1" in server.apply_codings(
+            coding_session_id=sid)
+        [entry] = journal()
+        assert LATER in entry["content"]
+        assert QUOTE not in entry["content"]
+        said = entry_documents()
+        for name in ("PRIVACY.md", "AI_CODING_GUIDE.md"):
+            assert any(ADDS_NO_PASSAGE.search(sentence)
+                       for sentence in said[name]), name
+        for name, sentences in said.items():
+            for sentence in sentences:
+                if NO_PASSAGE.search(sentence):
+                    assert ADDS_NO_PASSAGE.search(sentence), (name, sentence)
+
+    def test_a_run_across_the_whole_project_rewrites_the_entry(
+            self, project, monkeypatch):
+        """A pseudonymisation run with rewrite_memos across the whole
+        project rewrites the names in a batch's entry and gives it the
+        run's date; so every sentence of the documents saying that
+        Exegete cannot change or delete an entry names that run, and the
+        date, beside an undo and a restore, and PRIVACY.md, the guide and
+        TOOLS.md each say it."""
+        sid = start(instruction=WHOLE_WORD)["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+        assert "Successfully Applied: 1" in server.apply_codings(
+            coding_session_id=sid)
+        [entry] = journal()
+        assert "Thomas" in entry["content"]
+        # An earlier date, set by hand, so that the run's own shows
+        with closing(sqlite3.connect(str(project / "data.qda"))) as conn:
+            conn.execute("UPDATE journal SET date = ? WHERE jid = ?",
+                         ("2000-01-01 00:00:00", entry["id"]))
+            conn.commit()
+        done, _text, _ids = the_run(project, monkeypatch,
+                                    extra={"rewrite_memos": True})
+        assert done.get("success") is True, done
+        [after] = [found for found in journal() if found["id"] == entry["id"]]
+        assert after["content"] == entry["content"].replace("Thomas", "Ruben")
+        assert after["date"] > "2000-01-01 00:00:00"
+        said = {name: [sentence for sentence in sentences
+                       if UNCHANGED.search(sentence)]
+                for name, sentences in entry_documents().items()}
+        for name in ENTRY_DOCUMENTS:
+            assert said[name], f"{name} no longer says what changes an entry"
+        for name, sentences in said.items():
+            for sentence in sentences:
+                for way in WHAT_CHANGES_AN_ENTRY:
+                    assert re.search(way, sentence), (name, way, sentence)

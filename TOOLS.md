@@ -945,7 +945,7 @@ reaches it four ways:
 - Through `read_brief()`, a tool in every tool set. Its description
   asks the assistant to call it once at the start of every
   conversation about a project. It returns the full brief, about
-  33,500 characters. In the `core` set, it returns the short version
+  33,800 characters. In the `core` set, it returns the short version
   instead. A paragraph follows it that sums up who the assistant is to
   be, the principles it works by and what stays in force even when you
   insist otherwise.

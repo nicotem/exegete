@@ -18,13 +18,19 @@ text alone, as before. The "longer" span offered for a passage in a long
 paragraph keeps to that paragraph too, in the review's preview and when
 applied.
 
-The heading says when a side was cut where no sentence end was read,
-and a passage across a paragraph break is shown in its paragraphs.
+The researcher can ask for 1 to 10 sentences either side of every
+passage (context_sentences); the heading says when a side was cut where
+no sentence end was read, and a passage across a paragraph break is
+shown in its paragraphs.
 
 Calls go through FastMCP's own call path, on the conftest's fixture
-project, with files of each test's own added to it.
+project, with files of each test's own added to it; the refusals are
+called directly, as tests/test_v012_novelty_cursors.py calls
+search_files, since FastMCP turns True and "3" into numbers first.
 """
 
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -277,11 +283,137 @@ class TestTheLongerOffer:
 
 
 def test_the_description_gives_the_codes_figures():
-    # the rule and the cap the review's description states are the code's
+    # the rule, the cap and the ranges the review's description and its
+    # refusals state are the code's
     tools = server.mcp._tool_manager._tools
     review = " ".join(tools["review_suggestions"].description.split())
     assert f"longer than both {server._PARAGRAPH_CAP:,} characters" in review
-    assert f"{server._CONTEXT_SIDE_CAP:,} characters a side" in review
+    assert f"at most {server._CONTEXT_SIDE_CAP:,} characters" in review
+    assert f"from 1 to {server.CONTEXT_SENTENCES_MOST} " in review
+    assert (f"from 1 to {server.CONTEXT_SENTENCES_MOST}, "
+            in server.CONTEXT_SENTENCES_REFUSAL)
+    assert set(tools["review_suggestions"].parameters["properties"]) == {
+        "coding_session_id", "suggestion_guids", "show_context",
+        "context_sentences"}
+
+def test_the_brief_gives_the_reviews_range():
+    # the brief asks the researcher for a number the review takes, and
+    # says how to pass it or ask for the passages alone
+    brief = " ".join(server.BRIEF_FULL.split())
+    bullet = brief[brief.index("- Present each item as the review shows"):]
+    bullet = bullet[:bullet.index(" - ")]
+    assert "more or less of the text around a passage" in bullet
+    assert f"from 1 to {server.CONTEXT_SENTENCES_MOST}, " in bullet
+    assert "context_sentences" in bullet and "show_context false" in bullet
+
+
+# Part 2: as many sentences as the researcher asks for
+
+def numbered(count, words="of the long paragraph goes here"):
+    """`count` sentences of the same length, each named by its number."""
+    return [f"Sentence {i:02d} {words}." for i in range(1, count + 1)]
+
+
+def places(page):
+    """The places of the suggestions a page of the review shows."""
+    return [int(n) for n in re.findall(r"^\*\*Suggestion (\d+)\*\* \(GUID",
+                                       page, re.M)]
+
+
+class TestAsManySentencesAsAsked:
+
+    def test_h_three_sentences_either_side_in_a_long_paragraph(
+            self, setup_server, qualcoder_db_path):
+        # (h) three sentences either side, from the passage's paragraph,
+        # with what is left out of it counted
+        said = numbered(40)
+        para = " ".join(said[:20] + [PASSAGE] + said[20:])
+        assert len(para) > server._PARAGRAPH_CAP
+        text = f"A heading\n\n{para}"
+        sid, _, review, [entry] = reviewed(qualcoder_db_path, text)
+        assert f"{said[19]} ⟦{PASSAGE}⟧ {said[20]} " in review
+        assert said[18] not in review and said[21] not in review
+        three = call("review_suggestions", coding_session_id=sid,
+                     context_sentences=3)
+        before = " ".join(said[:17]) + " "
+        after = " " + " ".join(said[23:])
+        assert (f"```\n{mark(len(before), 'paragraph')} "
+                f"{' '.join(said[17:20])} ⟦{PASSAGE}⟧ "
+                f"{' '.join(said[20:23])} {mark(len(after), 'paragraph')}"
+                f"\n```") in three
+        (heading,) = [line for line in three.splitlines()
+                      if line.startswith("**Passage")]
+        assert "in part of its paragraph" in heading
+        assert "3 sentences either side" in heading
+        assert "A heading" not in three
+
+    def test_i_a_short_paragraph_cut_or_whole(self, setup_server,
+                                              qualcoder_db_path):
+        # (i) seven sentences, the passage the fourth, well within the
+        # rule: 2 either side cuts it, 3 or 10 reach its edges
+        seven = ["One is first.", "Two comes next.", "Three is here.",
+                 PASSAGE, "Five follows.", "Six is near the end.",
+                 "Seven closes it."]
+        text = (f"Before it, a heading\n\n{' '.join(seven)}\n\n"
+                f"After it, another paragraph.")
+        sid, _, review, _ = reviewed(qualcoder_db_path, text)
+        assert f"⟦{PASSAGE}⟧" in review and "[…" not in review
+        two = call("review_suggestions", coding_session_id=sid,
+                   context_sentences=2)
+        assert (f"{mark(len('One is first. '), 'paragraph')} Two comes "
+                f"next. Three is here. ⟦{PASSAGE}⟧ Five follows. Six is "
+                f"near the end. {mark(len(' Seven closes it.'), 'paragraph')}"
+                ) in two
+        assert "2 sentences either side" in two
+        for count in (3, 10):
+            whole = call("review_suggestions", coding_session_id=sid,
+                         context_sentences=count)
+            assert f"```\n{' '.join(seven[:3])} ⟦{PASSAGE}⟧ " \
+                f"{' '.join(seven[4:])}\n```" in whole
+            assert "**Passage, in its paragraph**" in whole
+            assert "[…" not in whole and "heading" not in whole
+            assert "another paragraph" not in whole
+
+    @pytest.mark.parametrize("args, refusal", [
+        ({"context_sentences": 0}, "CONTEXT_SENTENCES_REFUSAL"),
+        ({"context_sentences": 11}, "CONTEXT_SENTENCES_REFUSAL"),
+        ({"context_sentences": True}, "CONTEXT_SENTENCES_REFUSAL"),
+        ({"context_sentences": 2.5}, "CONTEXT_SENTENCES_REFUSAL"),
+        ({"context_sentences": "3"}, "CONTEXT_SENTENCES_REFUSAL"),
+        ({"context_sentences": 3, "show_context": False},
+         "CONTEXT_SENTENCES_WITHOUT_CONTEXT"),
+    ])
+    def test_j_refused_before_the_session_is_read(self, setup_server,
+                                                  args, refusal):
+        # (j) called directly, as FastMCP turns True and "3" into numbers;
+        # a session that does not exist is never reached
+        out = json.loads(server.review_suggestions("no-such-session", **args))
+        assert out == {"error": getattr(server, refusal)}
+
+    def test_j_the_ends_of_each_range_are_taken(self, setup_server,
+                                                qualcoder_db_path):
+        sid, _, _, _ = reviewed(qualcoder_db_path, f"{PASSAGE} {LONG}")
+        for args in ({"context_sentences": 1}, {"context_sentences": 10}):
+            assert places(server.review_suggestions(sid, **args)) == [1]
+
+    def test_o_the_sessions_information_takes_no_number(
+            self, setup_server, qualcoder_db_path):
+        # (o) get_coding_session_info gives the review's text with
+        # context_sentences left out, after a review that gave it too
+        tools = server.mcp._tool_manager._tools
+        assert set(tools["get_coding_session_info"].parameters[
+            "properties"]) == {"coding_session_id"}
+        said = numbered(40)
+        text = " ".join(said[:20] + [PASSAGE] + said[20:])
+        sid, _, _, [entry] = reviewed(qualcoder_db_path, text)
+        call("review_suggestions", coding_session_id=sid,
+             context_sentences=5)
+        (after,) = jcall("get_coding_session_info",
+                         coding_session_id=sid)["suggestions"]
+        for info in (entry, after):
+            assert info["context_before"] == f"{said[19]} "
+            assert info["context_after"] == f" {said[20]}"
+            assert info["context_unit"] == "one sentence either side"
 
 
 class TestWhatTheHeadingSays:
@@ -289,7 +421,7 @@ class TestWhatTheHeadingSays:
     def test_characters_where_no_sentence_end_is_read(self, setup_server,
                                                       qualcoder_db_path):
         # (Part 1's review, point 5) a side cut where no sentence end was
-        # read is not counted in sentences
+        # read is not counted in sentences, whatever was asked
         half = "我们每天都在工作" * 1250
         unpunctuated = "and then we carried on with the work " * 200
         for file_id, text, passage in (
@@ -298,12 +430,15 @@ class TestWhatTheHeadingSays:
                  PASSAGE[:-1])):
             sid, _, review, _ = reviewed(qualcoder_db_path, text, passage,
                                          file_id=file_id)
-            (heading,) = [line for line in review.splitlines()
-                          if line.startswith("**Passage")]
-            assert "in part of its paragraph" in heading
-            assert (f"{server._CONTEXT_SIDE_CAP:,} characters either "
-                    f"side") in heading
-            assert "sentence" not in heading
+            for page in (review, call("review_suggestions",
+                                      coding_session_id=sid,
+                                      context_sentences=4)):
+                (heading,) = [line for line in page.splitlines()
+                              if line.startswith("**Passage")]
+                assert "in part of its paragraph" in heading
+                assert (f"{server._CONTEXT_SIDE_CAP:,} characters either "
+                        f"side") in heading
+                assert "sentence" not in heading
 
     def test_a_passage_across_a_paragraph_break(self, setup_server,
                                                 qualcoder_db_path):

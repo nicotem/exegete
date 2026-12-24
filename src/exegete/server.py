@@ -404,6 +404,8 @@ from .texts import (
     COMPARISON_VISIBILITY_UNREADABLE,
     CONTEXT_STALE_NOTE,
     CONTEXT_NOT_SHOWN_NOTE,
+    CONTEXT_SENTENCES_REFUSAL,
+    CONTEXT_SENTENCES_WITHOUT_CONTEXT,
     APPROVAL_WITHDRAWN,
     REASONING_NOT_TEXT,
     REASON_MISSING,
@@ -8957,6 +8959,10 @@ _TURN_SHOWN_END = 500
 # (v0.15.5): a side longer than this is cut to the characters nearest
 # the passage
 _CONTEXT_SIDE_CAP = 3000
+# The most sentences either side a review may be asked for
+# (context_sentences, v0.15.5); the least is 1, as the passage alone is
+# show_context=False
+CONTEXT_SENTENCES_MOST = 10
 
 
 def _skip_blanks(fulltext: str, i: int, limit: int) -> int:
@@ -9086,7 +9092,8 @@ def _not_shown_line(own: int, unlabelled: int) -> Optional[str]:
 
 
 def _passage_context(fulltext: str, start: int, end: int,
-                     transcript=None) -> Dict[str, Any]:
+                     transcript=None,
+                     sentences: Optional[int] = None) -> Dict[str, Any]:
     """The file's own text around a passage, as the review shows it (owner
     ruling 25, question 9, with the reading's item 20): the paragraph or
     speaker turn that holds it, and, in a transcript, the nearest earlier
@@ -9094,8 +9101,8 @@ def _passage_context(fulltext: str, start: int, end: int,
     is stored.
 
     Returns {"unit", "before", "after", "of", "left_before",
-    "left_after"}, "turn_label" when given, "by_characters" when part of
-    the unit is left out, and "turn_before"
+    "left_after"}, "turn_label" when given, "sentences" and
+    "by_characters" when part of the unit is left out, and "turn_before"
     and "turn_before_count" when there is an earlier turn: before and
     after are the unit's text either side of the passage (the speaker
     label kept, so it says who speaks). The unit is the paragraph (blank
@@ -9103,12 +9110,14 @@ def _passage_context(fulltext: str, start: int, end: int,
     label (a name that recurs); "of" names it, "paragraphs" for a passage
     that crosses a paragraph break, whose unit is the paragraphs it
     spans. One longer than max(1500, 4x the passage) gives way to one
-    sentence either side, from that paragraph or turn alone, each side
-    at most _CONTEXT_SIDE_CAP
+    sentence either side, and with `sentences` (the review's
+    context_sentences, v0.15.5) every unit gives way to that many, from
+    that paragraph or turn alone, each side at most _CONTEXT_SIDE_CAP
     characters (_sentences_around, v0.15.5): left_before and left_after
     count the characters of it not shown, a cut turn's label, given as
     turn_label when the side before does not reach it, not counted, and
-    "unit" is "one sentence either side" when either count is not 0, with
+    "unit" is "one sentence either side" ("3 sentences either side" for
+    3, which only the review asks for) when either count is not 0, with
     "by_characters" true when a side was cut where no sentence end was
     read. Only the review reads these keys: before and after stay the
     file's own text, without a mark or the label. The earlier turn is
@@ -9140,12 +9149,14 @@ def _passage_context(fulltext: str, start: int, end: int,
         "of": ("paragraphs" if sep_re.search(fulltext, t_start, t_end)
                else unit),
         "left_before": 0, "left_after": 0}
-    if (para_end - para_start) > max(_PARAGRAPH_CAP, 4 * (t_end - t_start)):
-        # One sentence either side, from this paragraph or turn alone;
-        # what is left out of it is counted, and a cut turn's label is
-        # given apart, so that the review shows who speaks
+    if sentences is not None or (para_end - para_start) > max(
+            _PARAGRAPH_CAP, 4 * (t_end - t_start)):
+        # Sentences either side, from this paragraph or turn alone; what
+        # is left out of it is counted, and a cut turn's label is given
+        # apart, so that the review shows who speaks
+        count = sentences or 1
         side_start, side_end, by_characters = _sentences_around(
-            fulltext, para_start, para_end, t_start, t_end, 1)
+            fulltext, para_start, para_end, t_start, t_end, count)
         shown_from = para_start
         if speaker is not None and side_start > para_start:
             label = _TURN_LABEL_RE.match(fulltext, para_start, para_end)
@@ -9159,8 +9170,10 @@ def _passage_context(fulltext: str, start: int, end: int,
         context["left_after"] = para_end - side_end
         para_start, para_end = side_start, side_end
         if context["left_before"] or context["left_after"]:
-            unit = "one sentence either side"
-            context["by_characters"] = by_characters
+            unit = ("one sentence either side" if count == 1
+                    else f"{count} sentences either side")
+            context.update({"sentences": count,
+                            "by_characters": by_characters})
     context.update({
         "unit": unit,
         "before": fulltext[min(para_start, t_start):t_start],
@@ -9216,8 +9229,8 @@ def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str, str]:
     passage (v0.15.5): the file's own text, with a mark where part of the
     paragraph or turn is not shown, in the form of the earlier turn's
     cut, and a cut turn's speaker label first; the heading says when part
-    of it is not shown, and how much either side is shown: one
-    sentence, or the characters of the cap where a side was cut with no
+    of it is not shown, and how much either side is shown: the sentences
+    asked for, or the characters of the cap where a side was cut with no
     sentence end read (Chinese, Japanese, a transcript without full
     stops), whose sentences the rule does not count. A passage across a
     paragraph break is "in its paragraphs". get_coding_session_info
@@ -9226,8 +9239,10 @@ def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str, str]:
     heading = (f"\n**Passage, in its {of}** (the coded words "
                f"between ⟦ and ⟧):")
     if context.get("left_before") or context.get("left_after"):
+        count = context.get("sentences", 1)
         reach = (f"{_CONTEXT_SIDE_CAP:,} characters"
-                 if context.get("by_characters") else "one sentence")
+                 if context.get("by_characters") else
+                 "one sentence" if count == 1 else f"{count} sentences")
         heading = (f"\n**Passage, in part of its {of}** (the coded words "
                    f"between ⟦ and ⟧, with up to {reach} either side):")
     this = "these" if of == "paragraphs" else "this"
@@ -9244,7 +9259,8 @@ def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str, str]:
 
 def _contexts_for_display(session: AICodingSession,
                           suggestions: List[CodingSuggestion],
-                          with_alternatives: bool = False
+                          with_alternatives: bool = False,
+                          sentences: Optional[int] = None
                           ) -> Dict[str, Tuple[Optional[Dict[str, Any]],
                                                Optional[str]]]:
     """The text each suggestion is shown with, read from the file now, or
@@ -9254,7 +9270,9 @@ def _contexts_for_display(session: AICodingSession,
     Used by review_suggestions and get_coding_session_info alike. With
     `with_alternatives`, the context also carries the shorter and longer
     spans computed from the same text, with their previews ("alternatives"),
-    which is the only place a span's text is shown."""
+    which is the only place a span's text is shown; `sentences` is the
+    review's context_sentences, which get_coding_session_info never
+    gives."""
     try:
         open_here = _check_session_project(session) is None
     except ProjectFileKindError:
@@ -9284,7 +9302,7 @@ def _contexts_for_display(session: AICodingSession,
             if sugg.file_id not in units:
                 units[sugg.file_id] = _transcript_units(text)
             context = _passage_context(text, sugg.start_pos, sugg.end_pos,
-                                       units[sugg.file_id])
+                                       units[sugg.file_id], sentences)
             if with_alternatives:
                 context["alternatives"] = [
                     {**alt, "preview": _span_preview(
@@ -9656,18 +9674,34 @@ def record_suggestions(
     return json.dumps(result, indent=2)
 
 
+def _is_count(value: Any, most: int) -> bool:
+    """Whether `value` is a whole number from 1 to `most` (a boolean,
+    which Python counts as a number, is not)."""
+    return (isinstance(value, int) and not isinstance(value, bool)
+            and 1 <= value <= most)
+
+
 @mcp.tool(annotations=TOOL_READS)
 @_tool_guard
 @_with_description(texts.REVIEW_SUGGESTIONS_DESCRIPTION)
 def review_suggestions(
     coding_session_id: str,
     suggestion_guids: Optional[List[str]] = None,
-    show_context: bool = True
+    show_context: bool = True,
+    context_sentences: Optional[int] = None
 ) -> str:
     # Bridge fix: some MCP middleware strips arguments named
     # 'session_id' (reserved for its own routing); the tool
     # argument is coding_session_id, aliased for the body.
     session_id = coding_session_id
+    # The number of sentences is refused before the session is read, as
+    # search_files refuses max_matches_per_file, never held to a bound
+    # (v0.15.5)
+    if context_sentences is not None and not _is_count(
+            context_sentences, CONTEXT_SENTENCES_MOST):
+        return json.dumps({"error": CONTEXT_SENTENCES_REFUSAL})
+    if context_sentences is not None and not show_context:
+        return json.dumps({"error": CONTEXT_SENTENCES_WITHOUT_CONTEXT})
     if not session_manager.session_exists(session_id):
         return json.dumps({"error": f"Session {session_id} not found"})
 
@@ -9712,7 +9746,8 @@ def review_suggestions(
     contexts: Dict[str, Tuple[Optional[Dict[str, Any]], Optional[str]]] = {}
     if show_context:
         contexts = _contexts_for_display(session, suggestions,
-                                         with_alternatives=small_subset)
+                                         with_alternatives=small_subset,
+                                         sentences=context_sentences)
 
     for i, sugg in enumerate(suggestions, 1):
         output.append(f"\n{'='*70}")

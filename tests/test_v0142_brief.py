@@ -490,17 +490,17 @@ HELD_BACK = (
 OWNER_MARKS = ("Owner's note", "Note for the owner", "[Provisional",
                "held back", "open to your statement")
 # v0.15.5, the new brief: sentences of the brief he decided that wait for
-# the builds they describe, turning the reading labels off for a project
-# and asking to see more or less of the text around a passage. Until then
-# every suggestion carries its label (record_suggestions refuses one
-# without: tests/test_v014_coding_loop.py), so no served text says
-# either; each build serves its sentences with its change.
+# the build they describe, turning the reading labels off for a project.
+# Until then every suggestion carries its label (record_suggestions
+# refuses one without: tests/test_v014_coding_loop.py), so no served text
+# says it; the build serves its sentences with its change, as the review's
+# context_sentences serves section 6's on asking to see more or less of
+# the text around a passage (tests/test_v0155_review_context.py)
 HELD_FOR_THEIR_BUILDS = (
     "labels off",       # principle 5, sections 6, 7 and 9, what holds,
                         # the short form
     "labels are on",    # rule 6's later form
     "With labels on",   # section 6 and the short form
-    "more or less of the text around a passage",    # section 6
 )
 
 

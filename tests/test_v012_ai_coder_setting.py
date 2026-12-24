@@ -83,6 +83,10 @@ ASK_WRITES = {
         lambda s: s.link_file_to_case(1, case_id=1),
     "add_journal_entry":
         lambda s: s.add_journal_entry("J", "text"),
+    # v0.15.5: the document on the setting is created under the AI coder
+    # name, which is asked for first
+    "add_to_setting_document":
+        lambda s: s.add_to_setting_document("Told in passing.", "researcher"),
     "create_code": lambda s: s.create_code("AskedCode"),
     "create_category":
         lambda s: s.create_category("AskedCat"),
@@ -442,7 +446,7 @@ class TestTheAsk:
                     break
         assert resolving == set(OWNER_RESOLVING_TOOLS), (
             resolving ^ set(OWNER_RESOLVING_TOOLS))
-        assert len(OWNER_RESOLVING_TOOLS) == 13
+        assert len(OWNER_RESOLVING_TOOLS) == 14
 
     def test_the_ask_repeats_byte_identically(self, setup_server_unset,
                                               qualcoder_db_path):

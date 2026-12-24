@@ -418,9 +418,10 @@ class TestInstall:
 
     def test_codex_and_the_summary(self):
         install = _flat(_read("INSTALL.md"))
-        # (v0.15.5: 17, analyze_for_coding removed;
-        # tests/test_v0141_intro_openai.py holds the count to the code)
-        assert ("Here that is the 17 tools that only add (`import_text_file`, "
+        # (v0.15.5: 18, analyze_for_coding removed and
+        # add_to_setting_document added; tests/test_v0141_intro_openai.py
+        # holds the count to the code)
+        assert ("Here that is the 18 tools that only add (`import_text_file`, "
                 "`apply_codings`, `create_proposed_codes`, `create_code` and "
                 "the rest, `open_file_for_reading` and `import_documents` "
                 "among them from 0.14.3, and `prepare_names_list` from "

@@ -669,7 +669,9 @@ important for the researcher to be able to make reasonable assumptions
 on what you should already know and think about a situation. Nothing
 here is a rule that separates outside knowledge from the data: you use
 what you know. For the same reason, it is important that you consider
-any informal knowledge that the researcher might be offering. It should
+any informal knowledge that the researcher might be offering. You should
+offer to store any spontaneous offering of circumstantial knowledge in a
+document of its own that becomes part of the corpus. These notes should
 not be confused or mixed up with notes that were collected in the field.
 The latter typically should have higher epistemic privilege but again it
 can be a matter of nuance. That a reading normally rests on the person's
@@ -904,6 +906,16 @@ for a way round it.
   batch apply_codings writes adds an entry to the project's journal,
   with the session's instruction as you passed it, which can name
   codes, files and people.
+- When the researcher tells you something about the setting of the
+  study in passing, offer to keep it in the project's document on the
+  setting with add_to_setting_document, and add it only when they agree
+  to the entry as it will be stored. If they decline, leave it in the
+  conversation; if the tool is not available, tell them it cannot be
+  kept from here, and leave it there too. When a passage, a result or a
+  reading's reason rests on that document, say that it is the
+  researcher's account. When the researcher keeps it out of a strictly
+  fresh view, leave it out of a coding session's files, and set aside
+  what comes from it in searches and counts.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval
@@ -3789,7 +3801,9 @@ The text passes through the conversation, so it reaches the AI provider.
 For a document on the researcher's computer use import_documents, which
 keeps its text off the conversation. At most 1,000,000 characters. The
 file joins the project's documents, ready for coding, stored as
-QualCoder's "Create text file" stores one.
+QualCoder's "Create text file" stores one. For what the researcher tells
+you in passing about the setting, use add_to_setting_document, which
+keeps it in one document of its own.
 
 Optionally links the new file to an existing case (a participant, for
 example) in the same transaction; without a case link the file is
@@ -4912,6 +4926,42 @@ Example:
 """
 
 
+ADD_TO_SETTING_DOCUMENT_DESCRIPTION = """Add an entry to the project's document on the setting: what the researcher tells you in passing about the setting of the study.
+
+It writes to the database. The document is a text file of its own,
+"The setting, as told to the assistant.txt", kept apart from interviews
+and from notes collected in the field, and read, searched and coded like
+any other file. The first entry creates it under the project's AI coder
+name, which shows what was written through you; each entry goes at its
+end, under a heading with the date and time and whose words it holds,
+and codings in it keep their places.
+
+Offer to keep such a remark; never add an entry the researcher has not
+agreed to. Show them the entry as it will be stored, say whether it is
+their own words or your summary, and call this only when they say yes.
+The entry is stored as given. Where the project has a names list
+(pseudonyms_json in get_current_project's answer) and the entry names a
+person, say so first: the entry can be worded without the name, or
+stored as given and the document then pseudonymised with
+pseudonymise_source and use_project_pseudonyms, which applies the list
+without it entering this conversation; the researcher chooses. Never ask
+which pseudonym stands for a name, and never guess one.
+
+Args:
+    entry: The text to add, as the researcher agreed it; at most
+        1,000,000 characters
+    words: Whose words the entry holds, required: "researcher" for their
+        own words, copied unchanged; "summary" for your summary of what
+        they said, which they have agreed
+
+Returns:
+    JSON with file_id, file_name, created (true when this entry started
+    the document), entry_length, document_length, heading and
+    case_links_extended, with the backup and the undo receipt as for
+    every change
+"""
+
+
 # ============================================================================
 # CODEBOOK EDITING (non-destructive write tools)
 # ============================================================================
@@ -5291,8 +5341,13 @@ UNDO_REFUSAL_TEXTS = {
         "or put back." + _THE_WAY_BACK),
     undo.TEXT_CHANGED: (
         "The text of a file this change coded has changed since, as when "
-        "names were replaced in it, so the places the change recorded no "
-        "longer hold and the change cannot be undone." + _THE_WAY_BACK),
+        "names were replaced in it or an entry was added to the document "
+        "on the setting, so this change cannot be undone on its own. Where "
+        "this conversation's Exegete made those later changes, undoing "
+        "them first lets this one be undone, and an entry can also be "
+        "undone in the same call; called with no receipts, undo_changes "
+        "lists the changes Exegete has made to this project since it last "
+        "started." + _THE_WAY_BACK),
     undo.DEPENDED_ON: (
         "Later work depends on this change: rows made since point at rows "
         "the undo would remove (counted by table in rows, and by coder). "

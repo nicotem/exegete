@@ -628,8 +628,10 @@ class TestCodexAsksBeforeEveryChange:
         # says (allow the import once elsewhere); 0.15.0: and
         # prepare_names_list, which makes the names file once (the files
         # design, piece 3); 0.15.5: no longer analyze_for_coding, the
-        # earlier name of start_coding_session, removed
-        assert len(adding) == 17
+        # earlier name of start_coding_session, removed, and
+        # add_to_setting_document added
+        assert len(adding) == 18
+        assert "add_to_setting_document" in adding
         assert "prepare_names_list" in adding
         assert "start_coding_session" in adding
         assert "analyze_for_coding" not in tools

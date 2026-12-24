@@ -106,7 +106,7 @@ EXPECTED_HINTS = {
     "apply_codings": A, "create_proposed_codes": A,
     "add_journal_entry": A, "import_text_file": A,
     "link_file_to_case": A, "create_attribute_type": A,
-    "add_annotation": A,
+    "add_annotation": A, "add_to_setting_document": A,
     # writes a page or a copy outside the project and opens it on the
     # researcher's screen; a repeat opens it again (v0.14.3)
     "open_file_for_reading": A,
@@ -1036,6 +1036,9 @@ async def call_every_tool(client, root, lock_check=False):
     await run("delete_annotation", {"annotation_id": annotation_id})
     await run("add_journal_entry", {"name": "Week one",
                                     "entry": "First reading done."})
+    await run("add_to_setting_document",
+              {"entry": "The allotments open at seven.",
+               "words": "researcher"})
     await run("set_memo", {"target_type": "code", "target_id": 1,
                            "memo": "Reliance on others, stated"})
     # the codebook, cases and files

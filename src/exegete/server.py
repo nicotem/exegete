@@ -69,6 +69,9 @@ from .database import (
     file_ending_problem,
     documents_clash_message,
     documents_name_key,
+    setting_words,
+    setting_entry_as_stored,
+    SETTING_WORDS_REFUSAL,
     _detect_file_type as detect_file_type,
     unusable_pdf_block,
     unusable_pdf_link_refusal,
@@ -16312,6 +16315,58 @@ def add_journal_entry(name: str, entry: str) -> str:
         check=_write_methods_checks(
             lambda wdb: wdb.check_add_journal_entry(name, entry, owner)),
         backup_fail_detail="the journal entry was not added",
+    )
+    return json.dumps(result, indent=2)
+
+
+@mcp.tool(annotations=TOOL_ADDS)
+@_tool_guard
+@_with_paragraphs(LOCK_REFUSED_PARAGRAPH, before="Args:")
+@_with_description(texts.ADD_TO_SETTING_DOCUMENT_DESCRIPTION)
+def add_to_setting_document(entry: str, words: str) -> str:
+    # v0.15.5. No private-marker check: the entry is a file's text, as
+    # import_text_file's content is. The arguments are refused before
+    # anything is read; the owner follows, then the checks on the
+    # read-only connection, so that a refusal copies nothing for a backup
+    if setting_words(words) is None:
+        return json.dumps({"error": SETTING_WORDS_REFUSAL}, indent=2)
+    try:
+        setting_entry_as_stored(entry)
+    except (ValueError, TypeError) as e:
+        return json.dumps({"error": str(e)}, indent=2)
+    owner, owner_error = _resolve_write_owner()
+    if owner_error is not None:
+        return json.dumps(owner_error, indent=2)
+    try:
+        get_db().check_add_to_setting_document(entry, words, owner)
+    except (ValueError, TypeError) as e:
+        return json.dumps({"error": str(e)}, indent=2)
+
+    def _add(wdb):
+        # The text the entry goes after is read again here, under
+        # SQLite's write lock, so a change made to it meanwhile is kept
+        added = wdb.add_to_setting_document(entry, words, owner,
+                                            auto_commit=False)
+        return {"success": True,
+                "message": (f"Started '{added['name']}' with this entry."
+                            if added["created"] else
+                            f"Added an entry to '{added['name']}'."),
+                "file_id": added["id"], "file_name": added["name"],
+                "created": added["created"],
+                "entry_length": added["entry_length"],
+                "document_length": added["document_length"],
+                "heading": added["heading"],
+                "case_links_extended": added["case_links_extended"]}
+
+    result = _perform_write(
+        _add,
+        check=_write_methods_checks(
+            lambda wdb: wdb.check_add_to_setting_document(entry, words,
+                                                          owner)),
+        backup_fail_detail="nothing was added",
+        # A reading copy written before the entry holds the earlier text
+        after_commit=lambda added: _forget_reading_copies(
+            [added["file_id"]]),
     )
     return json.dumps(result, indent=2)
 

@@ -2890,6 +2890,99 @@ def documents_clash_message(name: str, entry: Optional[str] = None) -> str:
             f"would treat that file as this entry's. Choose another name.")
 
 
+# The document on the setting (v0.15.5): a text file of its own for what
+# the researcher tells the assistant in passing about the setting of the
+# study, kept apart from interviews and from notes collected in the
+# field. add_to_setting_document finds it by this exact name and creates
+# it at the first entry with this memo; each entry goes at its end under
+# a heading, its date and time as QualCoder writes a date, then whose
+# words it holds.
+SETTING_DOCUMENT_NAME = "The setting, as told to the assistant.txt"
+SETTING_DOCUMENT_MEMO = (
+    "What the researcher has told the assistant about the setting of the "
+    "study, kept here with their agreement; not notes collected in the "
+    "field. Each entry gives its date and time, and whether it holds the "
+    "researcher's own words or the assistant's summary that they agreed.")
+SETTING_HEADINGS = {
+    "researcher": "in the researcher's own words:",
+    "summary": "the assistant's summary, agreed by the researcher:",
+}
+_SETTING_HEADING_DATE_RE = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
+_SETTING_LONE_SURROGATE_RE = re.compile("[\ud800-\udfff]")
+_NOTHING_ADDED = " Nothing was added."
+SETTING_WORDS_REFUSAL = (
+    'words must be "researcher" (the researcher\'s own words, copied '
+    'unchanged) or "summary" (your summary of what they said, which they '
+    'have agreed).' + _NOTHING_ADDED)
+SETTING_EMPTY_REFUSAL = "entry must not be empty." + _NOTHING_ADDED
+SETTING_ENTRY_TOO_LONG_REFUSAL = (
+    "entry is longer than 1,000,000 characters." + _NOTHING_ADDED)
+SETTING_SURROGATE_REFUSAL = (
+    "entry must not contain an unpaired surrogate character, which a "
+    "project cannot store as text." + _NOTHING_ADDED)
+# A character past U+FFFF, as most emoji are, counts as two in
+# QualCoder's window and as one in Exegete (position_safe): stored, it
+# would set the places of codings apart in this document for good, since
+# the document only grows.
+SETTING_WIDE_CHARACTER_REFUSAL = (
+    "entry holds a character past U+FFFF, as most emoji are, which "
+    "QualCoder's window counts as two characters: from there on, codings "
+    "in the document would have different places in QualCoder and in "
+    "Exegete. Offer the researcher the entry without it." + _NOTHING_ADDED)
+SETTING_DOCUMENT_FULL_REFUSAL = (
+    "The document on the setting would pass 1,000,000 characters with "
+    "this entry. Ask the researcher whether to rename it (rename_file): "
+    "the next entry then starts a new one." + _NOTHING_ADDED)
+SETTING_NOT_ADDED_TO_REFUSAL = (
+    f"A file named '{SETTING_DOCUMENT_NAME}' is in the project but is not "
+    f"a file Exegete adds to (an imported document whose original is kept "
+    f"in the project, a PDF, a picture, a recording, or a document kept "
+    f"outside the project). Ask the researcher whether to rename it "
+    f"(rename_file): the next entry then starts a new document."
+    + _NOTHING_ADDED)
+# A call whose answer never came back may be made again: the same entry
+# under the same kind of heading at the document's end is refused, so
+# that it is not stored twice
+SETTING_REPEATED_REFUSAL = (
+    "The document on the setting already ends with this entry, under the "
+    "same kind of heading, which a call whose answer did not come back "
+    "may have added: read the end of the document "
+    "(read_file_with_codings) to see it." + _NOTHING_ADDED)
+
+
+def setting_words(words: Any) -> Optional[str]:
+    """`words` as add_to_setting_document reads it, "researcher" or
+    "summary" (spaces and letter case aside), or None for anything
+    else."""
+    if isinstance(words, str) and words.strip().lower() in SETTING_HEADINGS:
+        return words.strip().lower()
+    return None
+
+
+def setting_entry_as_stored(entry: Any) -> str:
+    """An entry for the document on the setting as it is stored: a
+    byte-order mark at its start removed and its line ends made "\\n", as
+    import_text_file does, then its outer blank space removed.
+
+    Raises:
+        ValueError: the refusal, ending "Nothing was added."
+        TypeError: an entry that is not text
+    """
+    if not isinstance(entry, str):
+        raise TypeError("entry must be a string")
+    text = entry[1:] if entry.startswith("\ufeff") else entry
+    text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        raise ValueError(SETTING_EMPTY_REFUSAL)
+    if len(text) > MAX_TEXT_CONTENT_LENGTH:
+        raise ValueError(SETTING_ENTRY_TOO_LONG_REFUSAL)
+    if _SETTING_LONE_SURROGATE_RE.search(text):
+        raise ValueError(SETTING_SURROGATE_REFUSAL)
+    if not position_safe(text):
+        raise ValueError(SETTING_WIDE_CHARACTER_REFUSAL)
+    return text
+
+
 # The closing clause of every ending refusal (owner ruling of 2026-09-23,
 # dossier question 1, option b): QualCoder's own Rename can still do it.
 # v0.15.0 (not presuming QualCoder, piece 7): it says first that Exegete
@@ -10770,6 +10863,149 @@ class QualcoderDatabase:
             raise RuntimeError(
                 f"Failed to import text file: "
                 f"{sqlite_error_label(e)}") from None
+
+    def check_add_to_setting_document(self, entry: str, words: str,
+                                      owner: str) -> Dict[str, Any]:
+        """`add_to_setting_document`'s checks, which only read (v0.15.5):
+        `words`, the entry as stored, the owner, and the document on the
+        setting, found by its exact name. `add_to_setting_document` calls
+        it first, inside the write; the tool calls it on the read-only
+        connection, then again on the write connection under SQLite's
+        write lock, before the backup's database is copied, so that a
+        refusal leaves no backup.
+
+        With no document, the entry will create one, unless the
+        project's documents folder holds a file QualCoder would take for
+        its stored copy. A document with a stored path (an imported
+        original, a PDF, a picture, a recording, a linked file) is
+        refused; one with neither text nor a stored path is taken as
+        empty. The text the entry goes after is read here, so the write's
+        own call reads it under SQLite's write lock.
+
+        Returns:
+            What the write uses: the document's id (None for a new one),
+            the entry as stored, the heading, the date, the earlier text's
+            length and the text the document will hold
+
+        Raises:
+            ValueError: the refusal, ending "Nothing was added."
+            TypeError: an entry that is not text
+            RuntimeError: a read that failed
+        """
+        kind = setting_words(words)
+        if kind is None:
+            raise ValueError(SETTING_WORDS_REFUSAL)
+        text = setting_entry_as_stored(entry)
+        validate_coder_name(owner, "owner")
+        try:
+            row = self.conn.execute(
+                "SELECT id, fulltext, mediapath FROM source WHERE name = ?",
+                (SETTING_DOCUMENT_NAME,)).fetchone()
+        except sqlite3.Error as e:
+            _raise_query_error(e, "add_to_setting_document",
+                               "Failed to read the document on the setting")
+        if row is None:
+            clash = self.documents_name_taken(SETTING_DOCUMENT_NAME)
+            if clash is not None:
+                raise ValueError(documents_clash_message(
+                    SETTING_DOCUMENT_NAME, clash) + _NOTHING_ADDED)
+            earlier = ""
+        else:
+            earlier = row["fulltext"]
+            if earlier is None:
+                earlier = ""
+            if row["mediapath"] or not isinstance(earlier, str):
+                raise ValueError(SETTING_NOT_ADDED_TO_REFUSAL)
+        date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        heading = f"{date_str}, {SETTING_HEADINGS[kind]}"
+        # The same entry under the same kind of heading at the end: the
+        # heading's own line, then the entry, then the end of the text
+        tail = f", {SETTING_HEADINGS[kind]}\n{text}\n"
+        if earlier.endswith(tail):
+            before = earlier[:len(earlier) - len(tail)]
+            if _SETTING_HEADING_DATE_RE.fullmatch(
+                    before[before.rfind("\n") + 1:]):
+                raise ValueError(SETTING_REPEATED_REFUSAL)
+        if not earlier:
+            separator = ""
+        elif earlier.endswith("\n"):
+            separator = "\n"
+        else:
+            separator = "\n\n"
+        document = f"{earlier}{separator}{heading}\n{text}\n"
+        if len(document) > MAX_TEXT_CONTENT_LENGTH:
+            raise ValueError(SETTING_DOCUMENT_FULL_REFUSAL)
+        return {"file_id": None if row is None else row["id"],
+                "entry": text, "heading": heading, "date": date_str,
+                "earlier_length": len(earlier), "text": document}
+
+    def add_to_setting_document(self, entry: str, words: str, owner: str,
+                                auto_commit: bool = True) -> Dict[str, Any]:
+        """Add an entry at the end of the document on the setting
+        (v0.15.5), creating the document at the first entry as
+        import_text_file creates a file (a source row with no stored path,
+        the memo, the owner and the date, and a placeholder for each file
+        attribute).
+
+        A case's link to the whole document grows with it: every link
+        that link_file_to_case reads as whole (`pos0` at most 0 and `pos1`
+        at least the earlier length less one, a span past the end
+        included) ends at the new length less one where it ended at the
+        earlier length less one, and at the new length otherwise.
+        Codings and notes are not touched, nor the name, memo, owner and
+        date of a document that exists. The log line gives ids and
+        lengths only.
+
+        Returns:
+            Dict with the document's id and name, created, the entry's and
+            the document's lengths in characters, the heading, and the
+            number of case links extended
+
+        Raises:
+            ValueError: the refusal, ending "Nothing was added."
+            RuntimeError: If the database is read-only or the write fails
+        """
+        self._require_write_access()
+        checked = self.check_add_to_setting_document(entry, words, owner)
+        file_id, document = checked["file_id"], checked["text"]
+        extended = 0
+        try:
+            if file_id is None:
+                file_id, _ = self._insert_source_row(
+                    SETTING_DOCUMENT_NAME, document, None,
+                    SETTING_DOCUMENT_MEMO, owner, checked["date"])
+            else:
+                self.conn.execute(
+                    "UPDATE source SET fulltext = ? WHERE id = ?",
+                    (document, file_id))
+                earlier = checked["earlier_length"]
+                links = self.conn.execute(
+                    "SELECT id, pos1 FROM case_text WHERE fid = ? "
+                    "AND pos0 <= 0 AND pos1 >= ?",
+                    (file_id, max(0, earlier - 1))).fetchall()
+                for link in links:
+                    end = (len(document) - 1 if link["pos1"] == earlier - 1
+                           else len(document))
+                    self.conn.execute(
+                        "UPDATE case_text SET pos1 = ? WHERE id = ?",
+                        (end, link["id"]))
+                extended = len(links)
+            if auto_commit:
+                self.conn.commit()
+        except sqlite3.Error as e:
+            self._rollback_own_transaction(auto_commit)
+            _raise_query_error(e, "add_to_setting_document",
+                               "Failed to add the entry to the document on "
+                               "the setting")
+        logger.info("Added to the document on the setting: id=%s, "
+                    "entry length=%s, length=%s, case links extended=%s",
+                    file_id, len(checked["entry"]), len(document), extended)
+        return {"id": file_id, "name": SETTING_DOCUMENT_NAME,
+                "created": checked["file_id"] is None,
+                "entry_length": len(checked["entry"]),
+                "document_length": len(document),
+                "heading": checked["heading"],
+                "case_links_extended": extended}
 
     def check_link_file_to_case(self, case_id: int, file_id: int,
                                 owner: str) -> Dict[str, Any]:

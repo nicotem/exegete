@@ -2838,15 +2838,26 @@ improve our models".
     before a run keeps the earlier text on disk, real names included.
     The run lists every session of the project whose file holds an
     excerpt of the rewritten file (`stale_sessions`), and marks those
-    with work still to apply (`stale_sessions_with_work_to_apply`). Its
-    notes say how many there are and where they are kept. It never
-    deletes one: `delete_coding_session` is yours to call. Until a
-    session is deleted, `review_suggestions`, `review_proposals` and
-    `get_coding_session_info` return its passages as they were recorded,
-    real names included, while its project is selected. They are marked
-    read-only, so a host in an auto mode runs them without asking. Those
-    kept in the project are also in its backups and copies. These files
-    are part of what stays on the computer ("How your data flows").
+    with work still to apply (`stale_sessions_with_work_to_apply`). A
+    session's file also keeps the instruction it was started with, as
+    it was given, which can hold a name. So the run also lists every
+    session of the project whose instruction holds a name from the
+    run's mapping, whatever files the session covers
+    (`stale_sessions_with_names_in_instruction`). It reads the
+    instruction as the preview's `residue` block reads a note: a name
+    inside a longer word and in any letter case counts, so a short name
+    can list a session whose instruction mentions no one. Its notes say
+    how many sessions each list holds and where they are kept, and how
+    many of the instructions hold a name as a whole word. They give
+    counts and places only, never a name or any part of an instruction.
+    The run never deletes a session: `delete_coding_session` is yours to
+    call. Until a session is deleted, `review_suggestions`,
+    `review_proposals` and `get_coding_session_info` return its passages
+    as they were recorded, real names included, while its project is
+    selected. They are marked read-only, so a host in an auto mode runs
+    them without asking. Those kept in the project are also in its
+    backups and copies. These files are part of what stays on the
+    computer ("How your data flows").
   - **The run record and the journal entry.** The run record in
     `~/.exegete/pseudonymisation/` ("Files Exegete keeps on your
     computer") and the journal entry inside the project (the pseudonyms

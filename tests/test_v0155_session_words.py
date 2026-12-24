@@ -272,8 +272,8 @@ class TestTheDocuments:
                 "mark" not in _doc(name), name
 
     def test_the_approval_answer_opens_with_the_note(self):
-        assert ("after a note that says so when the session came with the "
-                "project") in _doc("TOOLS.md")
+        assert ("For a session that came with the project, the answer opens "
+                "with a note that says so.") in _doc("TOOLS.md")
         assert ("For a session that came with the project, it opens with a "
                 "note that says so") in _doc("AI_CODING_GUIDE.md")
 

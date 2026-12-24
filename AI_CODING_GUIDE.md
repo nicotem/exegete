@@ -480,8 +480,9 @@ a new session. `undo_changes` takes the entry back with the batch. Once
 the entry has been changed, or, if you use QualCoder, once its journal
 window has given the entry empty values for the journal's attributes
 (in a project whose journal has attributes), the undo is refused, and
-`restore_backup` takes the batch back instead. Exegete cannot change or
-delete an entry; QualCoder, if you use it, can.
+`restore_backup` takes the batch back instead. Apart from undoing the
+batch or restoring a backup, Exegete cannot change or delete an entry;
+QualCoder, if you use it, can.
 
 ### Step 6: Read the codings back
 

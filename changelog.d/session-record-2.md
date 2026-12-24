@@ -18,11 +18,12 @@
   line says so, and that its start, the values reported and its
   instruction are as the session's file holds them. The answer to
   `apply_codings` gives the entry's name, never its body.
-- **The entry goes and comes back with the batch.** `undo_changes`
-  takes the entry back with the codings. An entry that cannot be
-  written leaves the batch written, and the answer says so. The journal
+- **The entry is undone with its batch.** `undo_changes` takes it back
+  with the codings. An entry that cannot be written leaves the batch
+  written, and the answer says so. The journal
   is in the project's backups, copies and REFI-QDA exports, and Exegete
-  cannot change or delete an entry.
+  cannot change or delete an entry, except by undoing its batch or
+  restoring a backup.
 
 ### Changed
 

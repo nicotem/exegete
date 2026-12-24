@@ -28,7 +28,10 @@ a paragraph break is shown in its paragraphs.
 Calls go through FastMCP's own call path, on the conftest's fixture
 project, with files of each test's own added to it; the refusals are
 called directly, as tests/test_v012_novelty_cursors.py calls
-search_files, since FastMCP turns True and "3" into numbers first.
+search_files, so that the values reach the tool as given. On the call
+path, Exegete refuses True before FastMCP reads it
+(true_or_false_refusal), FastMCP takes "3" and 3.0 as 3, and its own
+validation refuses 2.5 and "abc", as for every whole-number argument.
 """
 
 import base64
@@ -438,8 +441,9 @@ class TestAsManySentencesAsAsked:
     ])
     def test_j_refused_before_the_session_is_read(self, setup_server,
                                                   args, refusal):
-        # (j) called directly, as FastMCP turns True and "3" into numbers;
-        # a session that does not exist is never reached
+        # (j) called directly, the values as given (the module's docstring
+        # says what the call path does with them first); a session that
+        # does not exist is never reached
         out = json.loads(server.review_suggestions("no-such-session", **args))
         assert out == {"error": getattr(server, refusal)}
 
@@ -682,7 +686,22 @@ class TestPages:
         assert all(parts.host_bytes(page) <= parts.BOUND for page in pages)
         assert pages[-1].count("↔ Span alternatives:") == 5
         assert "↔ longer" not in pages[-1]
-        assert "suggestion_guids" in pages[0].splitlines()[-1]
+        assert "the same arguments" in pages[0].splitlines()[-1]
+
+    def test_a_page_asks_for_the_next_with_the_same_arguments(
+            self, setup_server, qualcoder_db_path):
+        # (the review's minor 4, fix round 1) a page's last line asks for
+        # the next with every argument of its own call, as the JSON tools'
+        # next_request gives them, so that an assistant that follows it
+        # keeps the passages alone, or the number asked for
+        sid, guids = many(qualcoder_db_path, count=30)
+        shown = server.REVIEW_PAGE_SHOWN.format(first=1, last=10, total=30)
+        for args in ({"show_context": False}, {"context_sentences": 2},
+                     {"suggestion_guids": guids}):
+            line = call("review_suggestions", coding_session_id=sid,
+                        limit=10, **args).splitlines()[-1]
+            assert line.startswith(f"{shown}. "), line
+            assert "with the same arguments and with cursor set to" in line
 
     def test_the_bound_holds_where_no_sentence_end_is_read(
             self, setup_server, qualcoder_db_path):

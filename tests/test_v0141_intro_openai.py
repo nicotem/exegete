@@ -257,8 +257,7 @@ class TestTheIntroduction:
                 "read_file_with_codings"],
             "keeping its text out of it, in your browser.": [
                 "open_file_for_reading"],
-            "**Write** memos, annotations and dated entries in the "
-            "project's journal": [
+            "**Write** memos, annotations and journal entries": [
                 "set_memo", "add_annotation", "add_journal_entry"],
             "**Compare two coders**": ["compare_coders"],
             "**Replace participants' names**, even in coded text": [

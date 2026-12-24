@@ -3,11 +3,11 @@
     "brief_characters": 4948,
     "opening_text_characters": 2044,
     "tool_count": 26,
-    "tool_definitions_characters": 79475,
+    "tool_definitions_characters": 78507,
     "tools": {
       "apply_codings": {
-        "definition_characters": 2587,
-        "description_characters": 2269
+        "definition_characters": 2650,
+        "description_characters": 2331
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,
@@ -58,20 +58,20 @@
         "description_characters": 294
       },
       "read_file_with_codings": {
-        "definition_characters": 3182,
-        "description_characters": 2726
+        "definition_characters": 2778,
+        "description_characters": 2328
       },
       "record_suggestions": {
-        "definition_characters": 5263,
-        "description_characters": 4661
+        "definition_characters": 5180,
+        "description_characters": 4579
       },
       "restore_backup": {
         "definition_characters": 4119,
         "description_characters": 3685
       },
       "review_suggestions": {
-        "definition_characters": 2118,
-        "description_characters": 1575
+        "definition_characters": 1876,
+        "description_characters": 1337
       },
       "search_coded_text": {
         "definition_characters": 3871,
@@ -82,24 +82,24 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2499,
-        "description_characters": 2142
+        "definition_characters": 2513,
+        "description_characters": 2156
       },
       "select_project": {
         "definition_characters": 2730,
         "description_characters": 2422
       },
       "set_memo": {
-        "definition_characters": 3273,
-        "description_characters": 2723
+        "definition_characters": 3007,
+        "description_characters": 2462
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
         "description_characters": 2199
       },
       "start_coding_session": {
-        "definition_characters": 8601,
-        "description_characters": 7626
+        "definition_characters": 8551,
+        "description_characters": 7575
       },
       "undo_changes": {
         "definition_characters": 1990,
@@ -113,30 +113,30 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 35221,
+    "brief_characters": 33804,
     "opening_text_characters": 2044,
     "tool_count": 78,
-    "tool_definitions_characters": 213408,
+    "tool_definitions_characters": 212707,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
         "description_characters": 1717
       },
       "add_journal_entry": {
-        "definition_characters": 1343,
-        "description_characters": 1025
+        "definition_characters": 1678,
+        "description_characters": 1356
       },
       "apply_codings": {
-        "definition_characters": 2587,
-        "description_characters": 2269
+        "definition_characters": 2650,
+        "description_characters": 2331
       },
       "check_for_updates": {
         "definition_characters": 921,
         "description_characters": 750
       },
       "compare_coders": {
-        "definition_characters": 4105,
-        "description_characters": 3036
+        "definition_characters": 4108,
+        "description_characters": 3039
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,
@@ -243,8 +243,8 @@
         "description_characters": 978
       },
       "get_coding_session_info": {
-        "definition_characters": 882,
-        "description_characters": 574
+        "definition_characters": 811,
+        "description_characters": 504
       },
       "get_current_project": {
         "definition_characters": 2271,
@@ -331,16 +331,16 @@
         "description_characters": 294
       },
       "read_file_with_codings": {
-        "definition_characters": 3182,
-        "description_characters": 2726
+        "definition_characters": 2778,
+        "description_characters": 2328
       },
       "recolor_code": {
         "definition_characters": 1524,
         "description_characters": 1209
       },
       "record_suggestions": {
-        "definition_characters": 5263,
-        "description_characters": 4661
+        "definition_characters": 5180,
+        "description_characters": 4579
       },
       "rename_case": {
         "definition_characters": 2474,
@@ -367,8 +367,8 @@
         "description_characters": 521
       },
       "review_suggestions": {
-        "definition_characters": 2118,
-        "description_characters": 1575
+        "definition_characters": 1876,
+        "description_characters": 1337
       },
       "save_names_list": {
         "definition_characters": 1292,
@@ -383,8 +383,8 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2466,
-        "description_characters": 2109
+        "definition_characters": 2480,
+        "description_characters": 2123
       },
       "select_project": {
         "definition_characters": 2730,
@@ -395,8 +395,8 @@
         "description_characters": 1389
       },
       "set_memo": {
-        "definition_characters": 3273,
-        "description_characters": 2723
+        "definition_characters": 3007,
+        "description_characters": 2462
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
@@ -407,8 +407,8 @@
         "description_characters": 1104
       },
       "start_coding_session": {
-        "definition_characters": 8568,
-        "description_characters": 7593
+        "definition_characters": 8518,
+        "description_characters": 7542
       },
       "undo_changes": {
         "definition_characters": 1990,

@@ -18,7 +18,8 @@ ends an interrupt with one line, `Stopped by Ctrl+C`, and status 130
 - v0.15.5: an interrupt during the start ends Exegete in the same way,
   wherever it lands from the first step after `--check-transition` to
   the call that starts the run, in a process of its own and in this
-  one; `--version`, a usage error and `--check-transition` end one as
+  one, and so from the first line a start prints, as the changelog
+  says; `--version`, a usage error and `--check-transition` end one as
   they always have, with no line;
 - an app's own stops are unchanged: input closed, status 0; SIGTERM,
   its default action;
@@ -37,6 +38,7 @@ import json
 import logging
 import os
 import queue
+import re
 import signal
 import sqlite3
 import subprocess
@@ -245,10 +247,12 @@ class _Started:
 
 def _settled(log: Path, proc) -> int:
     """The log's length once the start is over: the note for a terminal
-    printed and no line for QUIET seconds. (Since 0.15.5 an interrupt
-    during the start ends in the same way, so the wait no longer decides
-    the outcome: it lets the interrupt reach the run, which this test is
-    about.)"""
+    printed and no line for QUIET seconds. Since 0.15.5 an interrupt
+    during the start also ends with the line and 130, but the wait still
+    matters: started with `python -m`, as here, an interrupt that lands
+    as the run begins, in the classes anyio defines from a string, has
+    Python end the process by the signal after the line
+    (`_stop_after_interrupt`), so this test would see -2, not 130."""
     from exegete.server import TTY_NOTICE
     note = TTY_NOTICE.encode("utf-8")
     limit = time.monotonic() + START_LIMIT
@@ -458,6 +462,83 @@ def test_started_by_the_old_name_an_interrupt_ends_it_alike(
     assert ending.code == STOPPED
     assert _count(caplog, STOP_LINE) == 1
     assert _count(caplog, server.OLD_NAME_NOTE) == 1
+
+
+class _Printed(logging.Handler):
+    """What a start prints, each log line and the note for a terminal,
+    with a Ctrl+C that lands as line `cut` is printed (none for 0)."""
+
+    def __init__(self, cut: int = 0):
+        super().__init__(logging.INFO)
+        self.cut, self.lines = cut, []
+
+    def _print(self, line: str) -> None:
+        self.lines.append(line)
+        if len(self.lines) == self.cut:
+            raise KeyboardInterrupt
+
+    def emit(self, record):
+        self._print(record.getMessage())
+
+    def write(self, text):
+        # The note, printed to standard error rather than logged
+        if text.strip():
+            self._print(text)
+
+    def flush(self):
+        pass
+
+
+def _a_start_in_a_terminal(started_as, cut: int, monkeypatch):
+    """How main ends and the lines it printed, with a Ctrl+C at line
+    `cut`."""
+    printed = _Printed(cut)
+    monkeypatch.setattr(sys, "stderr", printed)
+    logging.getLogger().addHandler(printed)
+    try:
+        return _how_main_ends([], started_as=started_as), printed.lines
+    finally:
+        logging.getLogger().removeHandler(printed)
+
+
+def _the_changelogs_promises() -> list:
+    """The bold sentences on Ctrl+C in this repair's changelog fragment,
+    or in the CHANGELOG once a release has gathered the fragment."""
+    fragment = REPO / "changelog.d" / "ctrl-c-startup.md"
+    text = (fragment if fragment.exists() else REPO / "CHANGELOG.md"
+            ).read_text(encoding="utf-8")
+    return [sentence for sentence in
+            re.findall(r"\*\*(.+?)\*\*", " ".join(text.split()))
+            if "Ctrl+C" in sentence]
+
+
+def test_from_the_first_line_a_start_prints_an_interrupt_gives_the_line(
+        monkeypatch, caplog):
+    """The changelog promises the line from the first line Exegete
+    prints, a moment a researcher can see. Before it, while Python is
+    still loading Exegete, nothing is printed (test_v012_cli.py, the
+    test of the import) and an interrupt ends with Python's own report.
+    Every line of a start in a terminal, under both names, the first and
+    the note included, is cut in turn: the lines before the cut, then
+    the line, and status 130."""
+    from exegete import server
+    promises = _the_changelogs_promises()
+    assert any("first line" in promise for promise in promises), promises
+    caplog.set_level(logging.INFO)
+    monkeypatch.setenv("EXEGETE_UPDATE_CHECK", "off")
+    monkeypatch.setattr(server, "_stdin_is_tty", lambda stream=None: True)
+    monkeypatch.setattr(server.FastMCP, "run", lambda *args, **kwargs: None)
+    for started_as in (None, "qualcoder-mcp"):
+        ending, lines = _a_start_in_a_terminal(started_as, 0, monkeypatch)
+        assert ending is None, repr(ending)
+        assert server.TTY_NOTICE in lines, lines
+        for cut in range(1, len(lines) + 1):
+            ending, printed = _a_start_in_a_terminal(started_as, cut,
+                                                     monkeypatch)
+            assert isinstance(ending, SystemExit), (
+                started_as, lines[cut - 1], repr(ending))
+            assert ending.code == STOPPED
+            assert printed == lines[:cut] + [STOP_LINE], (started_as, printed)
 
 
 class _Interrupted:

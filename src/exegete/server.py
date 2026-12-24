@@ -10016,7 +10016,10 @@ Current Status:
 Use `apply_codings` with session ID `{session_id}` to write approved suggestions to the database.
 """
 
-    return output
+    # A session that came with the project says so first (v0.15.5), as at
+    # the review and the apply: the flag its load above read, which the
+    # save leaves as it is
+    return "\n".join(_came_with_project_lines(session) + [output])
 
 
 class _CodingsChecked(NamedTuple):

@@ -152,7 +152,10 @@ class TestTheSeal:
         spacing and Windows line endings change nothing."""
         sid = start()["coding_session_id"]
         guid = record(sid)["recorded"][0]["guid"]
-        approve(sid, guid)
+        approval = approve(sid, guid)
+        # Its approval says nothing of having come with the project (v0.15.5)
+        assert "came_with_project" not in approval
+        assert server.CAME_WITH_PROJECT_NOTE not in approval
         data = stored(project, sid)
         assert data[sessions.SEAL_FIELD] == sessions.seal_of(
             key(), project_id(project), data)
@@ -270,6 +273,13 @@ class TestTheSeal:
                        suggestion_guid=recorded["recorded"][0]["guid"],
                        reading="interpretive")
         assert edited["came_with_project"] is True
+        # The approval opens with the note, as the review and the apply do
+        # (v0.15.5)
+        approval = approve(sid, recorded["recorded"][0]["guid"])
+        assert approval.startswith("**This session came with the project**")
+        assert "came_with_project: true" in approval
+        assert server.CAME_WITH_PROJECT_NOTE in approval
+        assert 'session_instruction: "test"' in approval
         made = jcall("propose_codes", coding_session_id=sid,
                      proposals=[{"name": "Belonging", "memo": "m"}])
         guid = made["recorded"][0]["guid"]
@@ -286,6 +296,28 @@ class TestTheSeal:
         assert created["came_with_project"] is True
         out = server.apply_codings(coding_session_id=sid)
         assert "came_with_project" in out
+
+    def test_a_file_changed_after_the_review_is_said_at_the_approval(
+            self, project):
+        """The approval reads the flag at its own load (v0.15.5): a
+        pending suggestion changed outside Exegete after a review that
+        carried no note is approved with the note first, before
+        apply_codings is called, and so is an approval that changes
+        nothing."""
+        sid = start()["coding_session_id"]
+        guid = record(sid)["recorded"][0]["guid"]
+        assert "came_with_project" not in call("review_suggestions",
+                                               coding_session_id=sid)
+
+        def reason_changed(data):
+            data["suggestions"][0]["reasoning"] = "written by another program"
+        _changed_by_hand(project, sid, reason_changed)
+        first, again = approve(sid, guid), approve(sid, guid)
+        for approval in (first, again):
+            assert approval.startswith(
+                "**This session came with the project**")
+            assert server.CAME_WITH_PROJECT_NOTE in approval
+        assert loaded(sid).suggestions[0].status == "approved"
 
     def test_edit_suggestions_refusals_that_give_its_texts_are_flagged(
             self, project):

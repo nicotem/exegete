@@ -191,3 +191,29 @@ class TestEachSideAtMost3000Characters:
         assert "**Passage, in part of its paragraph**" in review
         assert info["suggestions"][0]["context_before"] == "They pile up. "
 
+
+class TestTheLongerOffer:
+
+    def test_it_stays_inside_a_long_paragraph(self, setup_server,
+                                              qualcoder_db_path):
+        # (g) a file with no speaker labels; five GUIDs named, so the
+        # review shows each offer's text
+        others = [f"Sentence number {i} goes on about the week."
+                  for i in range(1, 5)]
+        text = (f"We met at the office. They said so.\n\n{PASSAGE} "
+                f"{' '.join(others)} {LONG}")
+        sid, guids, review, _ = reviewed(qualcoder_db_path, text, PASSAGE,
+                                         *others, guids=True)
+        offer = [line for line in passage_block(review, guids[0]).splitlines()
+                 if line.startswith("↔ longer")]
+        assert offer and "They said so" not in offer[0], review
+        assert f"“{PASSAGE} {others[0]}”" in offer[0]
+        stored = server.session_manager.load_session(sid) \
+            .get_suggestion_by_guid(guids[0]).span_alternatives
+        longer = next(a for a in stored if a["label"] == "longer")
+        assert longer["start_pos"] == text.index(PASSAGE)
+        out = jcall("edit_suggestion", coding_session_id=sid,
+                    suggestion_guid=guids[0], use_alternative="longer")
+        assert out.get("success") is True, out
+        assert out["segment_text"] == f"{PASSAGE} {others[0]}"
+

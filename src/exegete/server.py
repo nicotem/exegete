@@ -4170,11 +4170,13 @@ def _resolve_segment_positions(
 # the text of a span is read from the file when it is shown (v0.14, owner
 # ruling 25, question 9). Deterministic, code-point-safe, no new
 # dependencies. Heuristics (documented):
-# - Sentences: ONE global segmentation of the fulltext; sentence ends are
-#   [.!?]+ runs, optionally followed by closing quotes/brackets, before
-#   whitespace or end-of-text. Abbreviation over-splitting ("Dr.") is
-#   tolerated because "shorter" picks the LONGEST wholly-contained sentence
-#   (fragments lose).
+# - Sentences: ONE global segmentation of the fulltext for "shorter";
+#   sentence ends are [.!?]+ runs, optionally followed by closing
+#   quotes/brackets, before whitespace or end-of-text. Abbreviation
+#   over-splitting ("Dr.") is tolerated because "shorter" picks the
+#   LONGEST wholly-contained sentence (fragments lose). The ±1-sentence
+#   fallback of "longer" reads the same sentence ends inside the span's
+#   own paragraph alone (_sentences_around, v0.15.5).
 # - Paragraphs: blank lines in any newline convention (\r\n\r\n, \n\n) or
 #   U+2029. If the file has NO blank-line boundary at all (single-newline
 #   speaker-turn transcripts), a single newline IS the boundary — the
@@ -4275,9 +4277,10 @@ def _compute_span_alternatives(fulltext: str, start: int, end: int):
       earliest), from the global segmentation; omitted when no complete
       sentence fits, when it equals the trimmed span, or when degenerate.
     - "longer": the enclosing paragraph (capped; speaker label stripped so
-      the quote starts with speech), else ± one sentence without crossing
-      into another speaker's turn; omitted at document boundaries or when
-      it would add only a label. All slices verbatim fulltext.
+      the quote starts with speech), else ± one sentence from that
+      paragraph alone, without crossing into another speaker's turn;
+      omitted at the paragraph's or document's boundaries or when it
+      would add only a label. All slices verbatim fulltext.
     """
     alternatives = []
     n = len(fulltext)
@@ -4337,22 +4340,23 @@ def _compute_span_alternatives(fulltext: str, start: int, end: int):
             longer_unit = ("full speaker turn"
                            if (turn_mode or label_stripped) else "paragraph")
     if longer_span is None:
-        # ± one sentence, never crossing into another speaker's turn
-        prev_candidates = [sp for sp in sentences
-                           if sp[1] <= t_start
-                           and t_start - sp[0] <= _ALTERNATIVE_SCAN_WINDOW]
-        next_candidates = [sp for sp in sentences
-                           if sp[0] >= t_end
-                           and sp[1] - t_end <= _ALTERNATIVE_SCAN_WINDOW]
+        # ± one sentence, from the passage's own paragraph or turn alone
+        # (v0.15.5: the whole file's sentences ran across a paragraph
+        # break, so applying the offer could code a neighbour's words),
+        # each within the scan window, never crossing into another
+        # speaker's turn
+        prev_start, next_end = _sentences_around(
+            fulltext, para_start, para_end, t_start, t_end, 1)
         cand_start, cand_end = t_start, t_end
-        if prev_candidates:
-            prev = prev_candidates[-1]
-            if not _crosses_speaker_turn(fulltext, prev[0] - 1, t_start):
-                cand_start = prev[0]
-        if next_candidates:
-            nxt = next_candidates[0]
-            if not _crosses_speaker_turn(fulltext, t_end, nxt[1]):
-                cand_end = nxt[1]
+        if (prev_start < t_start
+                and t_start - prev_start <= _ALTERNATIVE_SCAN_WINDOW
+                and not _crosses_speaker_turn(fulltext, prev_start - 1,
+                                              t_start)):
+            cand_start = prev_start
+        if (next_end > t_end
+                and next_end - t_end <= _ALTERNATIVE_SCAN_WINDOW
+                and not _crosses_speaker_turn(fulltext, t_end, next_end)):
+            cand_end = next_end
         cand_start, cand_end = _trim_span(fulltext, cand_start, cand_end)
         if ((cand_start, cand_end) != (t_start, t_end)
                 and _material(cand_start, cand_end, start, end)):

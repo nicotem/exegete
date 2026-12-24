@@ -771,7 +771,8 @@ class TestTheOrderAtStart:
 
     def test_main_tidies_after_the_move_and_before_it_runs(self):
         import inspect
-        source = inspect.getsource(server.main)
+        # main's start, in a function of its own since v0.15.5
+        source = inspect.getsource(server._start_and_run)
         sweep = source.index("kept_texts.sweep()")
         assert sweep > source.index("_settle_state_folder()")
         assert sweep > source.index("reading_folder.sweep()")

@@ -22958,6 +22958,21 @@ def main(argv: Optional[List[str]] = None, *,
         from . import transition
         sys.exit(transition.run(tidy=args.tidy,
                                 tidy_old_logs=args.tidy_old_logs))
+    # v0.15.5: from here, an interrupt, such as one Ctrl+C in the
+    # terminal Exegete was started in, ends Exegete as one in the run
+    # does: one line and status 130, written once, since the run catches
+    # its own first. An interrupt in --version, a usage error or
+    # --check-transition, above, ends as it always has.
+    try:
+        _start_and_run(started_as)
+    except KeyboardInterrupt:
+        _stop_after_interrupt()
+
+
+def _start_and_run(started_as: Optional[str]) -> None:
+    """Exegete's start, then its run: all that `main` does once the
+    arguments are read, unless they ask for --check-transition. `main`
+    calls it inside its catch of an interrupt."""
     if started_as:
         logger.warning(OLD_NAME_NOTE)
 

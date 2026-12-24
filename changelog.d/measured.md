@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 212,707 | 214,132 |
-| `core` (26 tools) | 78,507 | 78,208 |
+| `full` (78 tools) | 213,820 | 214,132 |
+| `core` (26 tools) | 79,552 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,804 | 14,630 |
+| The full brief | 35,593 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in

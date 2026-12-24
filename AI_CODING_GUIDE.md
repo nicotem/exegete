@@ -458,8 +458,10 @@ time; the session and when it started; the model, where it runs and how
 the assistant said it would read the files, each as the assistant
 reported it at the session's start, which Exegete cannot check; the
 batch's counts; and, last, the session's instruction as the assistant
-passed it, which can name codes, files and people. It holds no passage
-from the files. For a session that came with the project ("Sessions",
+passed it, which can name codes, files and people or quote a passage.
+Exegete itself adds no passage from the files. In the instruction, a
+run of five `#` or more, which would start a private part, is shortened
+to four. For a session that came with the project ("Sessions",
 below), the entry says so, and that its start, the values reported and
 its instruction are as the session's file holds them. A session records
 one model and one way of reading the files: if either changes, ask for
@@ -467,9 +469,12 @@ a new session. `undo_changes` takes the entry back with the batch. Once
 the entry has been changed, or, if you use QualCoder, once its journal
 window has given the entry empty values for the journal's attributes
 (in a project whose journal has attributes), the undo is refused, and
-`restore_backup` takes the batch back instead. Apart from undoing the
-batch or restoring a backup, Exegete cannot change or delete an entry;
-QualCoder, if you use it, can.
+`restore_backup` takes the batch back instead. Exegete cannot change or
+delete an entry, except by an undo, by restoring a backup, or in a
+pseudonymisation run with `rewrite_memos` across the whole project,
+which rewrites the names in it and gives it the run's date ("Can I
+pseudonymise transcripts that are already coded?", below); QualCoder,
+if you use it, can.
 
 ### Step 6: Read the codings back
 

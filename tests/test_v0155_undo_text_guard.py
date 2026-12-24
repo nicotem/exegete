@@ -8,13 +8,18 @@ moved since reach beyond the end of the text it would leave
 file. A row that the change's backup holds at the same place goes back
 as it was. On a text whose places in QualCoder's window differ from
 Exegete's ("\\r\\n", which the window counts as one character), the
-smaller of the two counts is the end.
+smaller of the two counts is the end, so a text as long in characters
+is checked too. Texts are counted as the project's encoding decodes
+them.
 
 No tool writes a file's text today but a pseudonymisation run, so these
 tests set a text through `_perform_write` with an operation of their
 own, as a tool that adds to a file would. They follow the design's "How
 it is checked" (DESIGN_0155_setting-document.md, Part 1), each named
-after what it pins.
+after what it pins. The last two pin what a researcher meets today:
+this reason given beside "changed since" when another program has made
+a file's text longer and coded it, and a run's own check refusing
+first.
 """
 
 import sqlite3
@@ -30,9 +35,9 @@ from exegete import undo
 from test_v014_server_wide import QUOTE, TEXT_1
 from test_v0152_undo_record import (answer, make_project, receipt_of,
                                     server_state)  # noqa: F401
-from test_v0152_undo_tool import (backup_of, code_id, database, execute,
-                                  ids, reasons, refusal, rows, undo_preview,
-                                  undo_run, unchanged_by)
+from test_v0152_undo_tool import (backup_of, backups, code_id, database,
+                                  execute, ids, reasons, refusal, rows,
+                                  undo_preview, undo_run, unchanged_by)
 from test_v0152_undo_other_writes import a_run
 
 
@@ -137,6 +142,23 @@ def coding_rows():
         return set(conn.execute("select * from code_text"))
 
 
+def in_utf16(project_folder):
+    """The project's database written again with its text kept in
+    UTF-16le, every table, index and row as it was, as another tool can
+    write one."""
+    data = Path(project_folder) / "data.qda"
+    copy = Path(project_folder) / "data_utf16.qda"
+    with closing(sqlite3.connect(str(data))) as old, \
+            closing(sqlite3.connect(str(copy))) as new:
+        new.execute("pragma encoding = 'UTF-16le'")
+        new.executescript("\n".join(old.iterdump()))
+        version = old.execute("pragma user_version").fetchone()[0]
+        new.execute(f"pragma user_version = {int(version)}")
+        new.commit()
+    data.unlink()
+    copy.rename(data)
+
+
 # ---------------------------------------------------------------------------
 # Later work in the text the undo would take away
 # ---------------------------------------------------------------------------
@@ -205,6 +227,42 @@ class TestLaterWorkInTheEndOfTheText:
         assert reasons(refused) == {undo.TEXT_DEPENDED_ON}
         assert refusal(refused, undo.TEXT_DEPENDED_ON)["rows"] == {
             "code_text": 1}
+
+    def test_a_text_as_long_with_a_line_end_more_is_checked_too(
+            self, project):
+        """A change that kept the text's length in characters, its earlier
+        text holding one "\\r\\n" more, so one place fewer in QualCoder's
+        window: a coding made since that ends at the last character
+        reaches past the end of the kept text in the window's count, and
+        refuses the undo."""
+        start = file_text()
+        set_text(start + " ab\r\ncd")
+        changed = set_text(start + " abcdef")
+        assert len(start + " ab\r\ncd") == len(file_text())
+        coded("def")
+        refused = unchanged_by(project, lambda: undo_preview(changed))
+        assert reasons(refused) == {undo.TEXT_DEPENDED_ON}
+        assert refusal(refused, undo.TEXT_DEPENDED_ON)["rows"] == {
+            "code_text": 1}
+
+    def test_a_project_kept_in_utf16_counts_its_text_in_characters(
+            self, project):
+        """A project whose database keeps its text in UTF-16, as another
+        tool can write one: the texts are counted as the project's
+        encoding decodes them, so a coding made since in the added text
+        refuses the undo."""
+        server.db.close()
+        server.db = None
+        in_utf16(project)
+        assert "error" not in answer(server.select_project(
+            project_path=str(project)))
+        with database(project) as conn:
+            assert conn.execute("pragma encoding").fetchone()[0] == \
+                "UTF-16le"
+        added = set_text(file_text() + ADDED)
+        coded(CODED)
+        refused = unchanged_by(project, lambda: undo_preview(added))
+        assert reasons(refused) == {undo.TEXT_DEPENDED_ON}
 
     def test_a_coding_deleted_since_and_put_back_in_the_same_call_refuses(
             self, project):
@@ -306,3 +364,64 @@ class TestWorkTheUndoLeavesInPlace:
         assert done["success"] is True, done
         assert file_text() == start
         assert place("case_text", "id", link) == (1, 0, len(start))
+
+
+# ---------------------------------------------------------------------------
+# What a researcher meets today, with no tool that adds to a file's text
+# ---------------------------------------------------------------------------
+
+class TestWhatAResearcherMeetsToday:
+
+    def test_a_longer_text_coded_in_another_program_adds_this_reason(
+            self, project):
+        """An Exegete change to a file's row (a rename), then the file's
+        text made longer and its added text coded in another program,
+        written here as such a program writes them: the rename's undo,
+        refused already as its row has changed since, now gives this
+        reason too, in the preview and in the list, and nothing
+        changes."""
+        start = file_text()
+        text = server.rename_file(file_id=1, new_name="int1-renamed.txt")
+        renamed = receipt_of(text)
+        assert renamed, text
+        execute(project, "update source set fulltext = ? where id = 1",
+                (start + ADDED,))
+        at = len(start) + ADDED.index(CODED)
+        planted(at, at + len(CODED), CODED)
+        refused = unchanged_by(project, lambda: undo_preview(renamed))
+        assert reasons(refused) == {undo.CHANGED_SINCE,
+                                    undo.TEXT_DEPENDED_ON}
+        assert refusal(refused, undo.TEXT_DEPENDED_ON)["rows"] == {
+            "code_text": 1}
+        listed = answer(server.undo_changes())
+        entry = next(c for c in listed["changes"]
+                     if c["undo_receipt"] == renamed)
+        assert entry["can_be_undone"] is False
+        assert {w["reason"] for w in entry["why_not"]} == {
+            undo.CHANGED_SINCE, undo.TEXT_DEPENDED_ON}
+
+    def test_a_run_coded_elsewhere_while_its_undo_waits_is_refused_first(
+            self, project):
+        """A pseudonymisation run that made a text longer, its undo
+        previewed; another program then codes the text's last word, past
+        the end of the text before the run, and the undo runs on the
+        preview's token. The run's own check, which compares the
+        whole project on every plan, refuses it as written since before
+        this check is reached, nothing changed and no backup made. So
+        this check meets a run's undo only when nothing has been written
+        since, and then counts nothing. It passes with this check removed
+        too: it pins a fact the changelog fragment states."""
+        _, receipt = a_run(mapping=[{"original": "Maria",
+                                     "pseudonym": "Mariangela"}])
+        longer = file_text()
+        preview = undo_preview(receipt)
+        assert "preview_token" in preview, preview
+        made = backups(project)
+        planted(len(longer) - 6, len(longer), longer[-6:])
+        before = rows(project)
+        done = answer(server.undo_changes(
+            receipts=[receipt], preview_token=preview["preview_token"]))
+        assert done.get("nothing_changed"), done
+        assert reasons(done) == {undo.WRITTEN_SINCE}
+        assert rows(project) == before
+        assert backups(project) == made

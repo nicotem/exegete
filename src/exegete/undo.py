@@ -1542,55 +1542,72 @@ class _Planner:
             return ""
         return value.raw.decode(self.text_codec(), "replace")
 
-    def check_text_shortened(self, change: ChangePlan,
-                             backup: Optional[Source]) -> None:
-        """Later work in the end of a file's text that the undo would take
-        away (v0.15.5). For each file the undo sets back to a text shorter
-        than the one it replaces, a coding, a note or a case link of that
-        file, as the undo so far leaves the project, whose pos1 (a whole
-        number) reaches beyond the kept text (`kept_length`) is counted
-        unless the change's backup holds it, by its key, at the same
-        place (fid, pos0 and pos1): one it does not hold there was made
-        or moved since. A row the backup holds there reached beyond that
-        end before the change as well, and goes back as it was. A backup
-        that cannot be read raises BackupUnreadable."""
-        if backup is None:
-            return
-        shortened: List[Tuple[Row, int]] = []
+    def _texts_set_back(self, change: ChangePlan) -> List[Tuple[Row, int]]:
+        """Each file whose text the undo sets back to another one: its row
+        as the undo so far leaves it, and how far a row may reach in the
+        text kept (`kept_length`). A text that differs in any way counts,
+        not only one shorter in characters, since that reach can be the
+        window's count: a text as long in characters that holds more
+        "\\r\\n" ends sooner there."""
+        texts: List[Tuple[Row, int]] = []
         for step in change.set_back:
             if step.table.lower() != "source" or step.now is None or \
                     step.values is None or "fulltext" not in step.values:
                 continue
             kept = self.file_text(step.values["fulltext"])
-            if len(kept) < len(self.file_text(step.now.get("fulltext"))):
-                shortened.append((step.now, kept_length(kept)))
-        if not shortened:
+            if kept != self.file_text(step.now.get("fulltext")):
+                texts.append((step.now, kept_length(kept)))
+        return texts
+
+    def _reaching(self, ref: Reference, info: Tuple[str, Optional[str], str],
+                  texts: List[Tuple[Row, int]]) -> Dict[Any, Row]:
+        """The rows that, with the undo so far, `ref` places in one of these
+        files with a pos1 (a whole number) beyond the reach of its text."""
+        reaching: Dict[Any, Row] = {}
+        for now, kept in texts:
+            target = tuple(now.get(c, NULL) for c in ref.target_columns)
+            if any(v.kind == "null" for v in target):
+                continue
+            for key, row in self._pointing(ref, info, [target]).items():
+                end = integer_of(row.get("pos1"))
+                if end is not None and end > kept:
+                    reaching[key] = row
+        return reaching
+
+    def check_text_shortened(self, change: ChangePlan,
+                             backup: Optional[Source]) -> None:
+        """Later work in the end of a file's text that the undo would take
+        away (v0.15.5). For each file the undo sets back to another text
+        (`_texts_set_back`), a coding, a note or a case link of that file,
+        as the undo so far leaves the project, whose pos1 (a whole number)
+        reaches beyond the kept text (`kept_length`) is counted unless the
+        change's backup holds it, by its key, at the same place (fid, pos0
+        and pos1): one it does not hold there was made or moved since. A
+        row the backup holds there reached beyond that end before the
+        change as well, and goes back as it was. A backup that cannot be
+        read raises BackupUnreadable."""
+        if backup is None:
             return
+        texts = self._texts_set_back(change)
+        if not texts:
+            return
+        place = ("fid", "pos0", "pos1")
         found: Dict[Tuple[str, Any], Tuple[str, Row]] = {}
         for ref in PLACED_IN_TEXT:
             info = self.table_info(ref.table)
             if info is None:
                 continue
-            reaching: Dict[Any, Row] = {}
-            for now, kept in shortened:
-                target = tuple(now.get(c, NULL) for c in ref.target_columns)
-                if any(v.kind == "null" for v in target):
-                    continue
-                for key, row in self._pointing(ref, info, [target]).items():
-                    end = integer_of(row.get("pos1"))
-                    if end is not None and end > kept:
-                        reaching[key] = row
+            reaching = self._reaching(ref, info, texts)
             if not reaching:
                 continue
             before = backup.rows(info[0], info[1], info[2], list(reaching),
-                                 only=("fid", "pos0", "pos1"))
+                                 only=place)
             for key, row in reaching.items():
                 then = before.get(key)
-                if then is not None and all(
-                        _norm(then.get(c, NULL)) == _norm(row.get(c, NULL))
-                        for c in ("fid", "pos0", "pos1")):
-                    continue
-                found[(info[0].lower(), key)] = (info[0], row)
+                if then is None or any(
+                        _norm(then.get(c, NULL)) != _norm(row.get(c, NULL))
+                        for c in place):
+                    found[(info[0].lower(), key)] = (info[0], row)
         if found:
             counts: Dict[str, int] = {}
             for actual, _ in found.values():

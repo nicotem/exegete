@@ -1862,7 +1862,9 @@ READING_LABELS_NEXT = {
            "recorded while the labels were off has none, and one approved "
            "while they were off was decided without its label: each is "
            "refused when applied until it is reopened, given a reading if "
-           "it has none, and decided again."),
+           "it has none, and decided again. Show pending suggestions again "
+           "before the researcher decides on them: a review while the "
+           "labels were off showed no label."),
     "unchanged": "Nothing was written: the labels were already {state}.",
 }
 

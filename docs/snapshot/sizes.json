@@ -3,7 +3,7 @@
     "brief_characters": 4948,
     "opening_text_characters": 2044,
     "tool_count": 26,
-    "tool_definitions_characters": 79684,
+    "tool_definitions_characters": 79682,
     "tools": {
       "apply_codings": {
         "definition_characters": 2587,
@@ -70,8 +70,8 @@
         "description_characters": 3685
       },
       "review_suggestions": {
-        "definition_characters": 3130,
-        "description_characters": 2263
+        "definition_characters": 3128,
+        "description_characters": 2261
       },
       "search_coded_text": {
         "definition_characters": 3871,
@@ -116,7 +116,7 @@
     "brief_characters": 33791,
     "opening_text_characters": 2044,
     "tool_count": 78,
-    "tool_definitions_characters": 213653,
+    "tool_definitions_characters": 213651,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -367,8 +367,8 @@
         "description_characters": 521
       },
       "review_suggestions": {
-        "definition_characters": 3130,
-        "description_characters": 2263
+        "definition_characters": 3128,
+        "description_characters": 2261
       },
       "save_names_list": {
         "definition_characters": 1292,

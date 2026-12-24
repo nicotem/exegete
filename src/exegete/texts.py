@@ -3450,8 +3450,8 @@ or turn holding the passage, with the passage marked, and the code,
 reading and reason. That text is read from the file now, never
 stored. A paragraph or turn longer than both 1,500 characters and
 four times the passage is cut to one sentence either side of the
-passage; context_sentences, when given, sets how many sentences
-either side every passage gets. The sentences come from the
+passage; context_sentences, when given, sets the most sentences
+either side of every passage. The sentences come from the
 passage's own paragraph or turn, a side cut to sentences is at most
 3,000 characters, and the review says how much is not shown. A long
 review comes in pages: each says which suggestions it shows of how

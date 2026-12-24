@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 213,653 | 214,132 |
-| `core` (26 tools) | 79,684 | 78,208 |
+| `full` (78 tools) | 213,651 | 214,132 |
+| `core` (26 tools) | 79,682 | 78,208 |
 | The opening text | 2,044 | 2,047 |
 | The full brief | 33,791 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
@@ -91,11 +91,11 @@ Python 3.13 with the libraries in `uv.lock`:
   review, which now names the part of a paragraph or turn that the
   review shows. The brief in `core` and the opening text do not change.
 - The number of sentences shown around a passage, which the researcher
-  can now choose, and the review in pages add 1,012 characters to each
+  can now choose, and the review in pages add 1,010 characters to each
   set, all in review_suggestions. Its description grows from 1,575
-  characters to 2,263. Its sentence on the text around a passage now
-  says that `context_sentences`, when given, sets how many sentences
-  either side every passage gets, a sentence says that a long review
+  characters to 2,261. Its sentence on the text around a passage now
+  says that `context_sentences`, when given, sets the most sentences
+  either side of every passage, a sentence says that a long review
   comes in pages, and three lines give the new optional arguments,
   `context_sentences`, `limit` and `cursor`. Their entries in the input
   schema take 313 characters, and the other 11 are the definition's

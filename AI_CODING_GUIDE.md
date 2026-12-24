@@ -345,12 +345,13 @@ workplace stress.
 
 The review shows each passage in its paragraph, or in its speaker turn
 in a transcript, read from the file. When that paragraph or turn is
-long, the review shows a sentence either side of the passage, or as many
-as you ask for, taken from it alone, and says how much it leaves out.
-You can ask the assistant for more or fewer sentences either side, from
-1 to 10. A long review comes in several answers, one after another. For
-a compact listing without that text, the assistant can pass
-`show_context=false`. In a transcript, the nearest earlier turn by
+long, the review shows a sentence either side of the passage, taken from
+it alone, and says how much it leaves out. You can ask the assistant for
+another number of sentences either side, from 1 to 10: the review then
+shows up to that many around every passage, whatever the length of its
+paragraph or turn. A long review comes in several answers, one after
+another. For a compact listing without that text, the assistant can
+pass `show_context=false`. In a transcript, the nearest earlier turn by
 another speaker comes first.
 
 Exegete finds speakers by their labels: a name of a few words and a

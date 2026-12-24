@@ -15,6 +15,11 @@ ends an interrupt with one line, `Stopped by Ctrl+C`, and status 130
   system, and a change running at that moment is finished first: the
   change committed, one backup named, no lock file and no hidden
   partial backup left;
+- v0.15.5: an interrupt during the start ends Exegete in the same way,
+  wherever it lands from the first step after `--check-transition` to
+  the call that starts the run, in a process of its own and in this
+  one; `--version`, a usage error and `--check-transition` end one as
+  they always have, with no line;
 - an app's own stops are unchanged: input closed, status 0; SIGTERM,
   its default action;
 - the reader, in this process: lines cut at "\\n" alone and decoded
@@ -29,6 +34,7 @@ new versions off.
 import asyncio
 import errno
 import json
+import logging
 import os
 import queue
 import signal
@@ -108,6 +114,22 @@ def slow_add_code(self, *args, **kwargs):
 
 
 database.QualcoderDatabase.add_code = slow_add_code
+'''
+# The start held at the check for new versions, which makes the file the
+# interrupt waits for: the interrupt lands in the start, before the run,
+# as one Ctrl+C just after the note for a terminal can
+STALLED_START = r'''
+import exegete.updates as updates
+
+
+def held_start(*args, **kwargs):
+    trigger.write_text("now", encoding="utf-8")
+    end = time.monotonic() + 30.0
+    while time.monotonic() < end:
+        time.sleep(0.02)
+
+
+updates.start = held_start
 '''
 RUN = r'''
 import exegete.server as server
@@ -223,8 +245,10 @@ class _Started:
 
 def _settled(log: Path, proc) -> int:
     """The log's length once the start is over: the note for a terminal
-    printed and no line for QUIET seconds. (A Ctrl+C during the start-up
-    lines ends with Python's traceback, as before.)"""
+    printed and no line for QUIET seconds. (Since 0.15.5 an interrupt
+    during the start ends in the same way, so the wait no longer decides
+    the outcome: it lets the interrupt reach the run, which this test is
+    about.)"""
     from exegete.server import TTY_NOTICE
     note = TTY_NOTICE.encode("utf-8")
     limit = time.monotonic() + START_LIMIT
@@ -348,6 +372,121 @@ def test_a_change_running_at_the_interrupt_is_finished_first(tmp_path):
     hidden = sorted(p.name for p in projects.iterdir()
                     if p.name.startswith("."))
     assert hidden == [], hidden
+
+
+# ---------------------------------------------------------------------------
+# An interrupt during the start (v0.15.5)
+# ---------------------------------------------------------------------------
+
+def test_an_interrupt_during_the_start_stops_exegete_with_the_line(tmp_path):
+    """Before 0.15.5 this ended with Python's traceback, the process
+    killed by the signal (status -2 here, not 130)."""
+    trigger = tmp_path / "interrupt-now"
+    started = _Started(tmp_path, INTERRUPTED_START + STALLED_START + RUN,
+                       CTRL_C_TEST_TRIGGER=str(trigger))
+    try:
+        started.wait_for(trigger)
+        status = _ended(started.proc, STOP_LIMIT)
+    finally:
+        started.stop()
+    _stopped_by_the_interrupt(status, started.tail())
+
+
+def _interrupt(*args, **kwargs):
+    """A step cut by Ctrl+C: the KeyboardInterrupt Python raises in it."""
+    raise KeyboardInterrupt
+
+
+def _the_run_started(*args, **kwargs):
+    raise AssertionError("the start went on to the run")
+
+
+def _how_main_ends(argv, **kwargs):
+    """The exception that ends main, or None. Every kind is caught here:
+    a KeyboardInterrupt that reached pytest would stop the whole run
+    rather than fail the test."""
+    from exegete import server
+    try:
+        server.main(argv, **kwargs)
+    except BaseException as ending:
+        return ending
+    return None
+
+
+def _count(caplog, line: str) -> int:
+    return [record.getMessage() for record in caplog.records].count(line)
+
+
+# Where an interrupt can land after the arguments are read, each by the
+# name main reaches it by: the first step after --check-transition, the
+# state folder's move, the first of the three tidying sweeps, the check
+# for new versions, the time for an import call, the call that starts
+# the run (before the run's own catch), and the library's run, inside
+# that catch
+AFTER_THE_ARGUMENTS = ["env_settings.conflicts", "_settle_state_folder",
+                       "reading_folder.sweep", "updates.start",
+                       "doc_import.call_seconds", "mcp.run", "FastMCP.run"]
+
+
+@pytest.mark.parametrize("step", AFTER_THE_ARGUMENTS)
+def test_an_interrupt_in_the_start_ends_exegete_as_one_in_the_run(
+        step, monkeypatch, caplog):
+    """SystemExit 130 and the line once, wherever the interrupt lands;
+    the last case, the run's own, never gives the line twice."""
+    from exegete import server
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(server.FastMCP, "run", _the_run_started)
+    owner, _, name = step.rpartition(".")
+    monkeypatch.setattr(getattr(server, owner) if owner else server, name,
+                        _interrupt)
+    ending = _how_main_ends([])
+    assert isinstance(ending, SystemExit), repr(ending)
+    assert ending.code == STOPPED
+    assert _count(caplog, STOP_LINE) == 1
+
+
+def test_started_by_the_old_name_an_interrupt_ends_it_alike(
+        monkeypatch, caplog):
+    """The old name's stand-in returns what main gives it, so the status
+    passes through it as the run's does."""
+    from exegete import server
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(server.FastMCP, "run", _the_run_started)
+    monkeypatch.setattr(server.updates, "start", _interrupt)
+    ending = _how_main_ends([], started_as="qualcoder-mcp")
+    assert isinstance(ending, SystemExit), repr(ending)
+    assert ending.code == STOPPED
+    assert _count(caplog, STOP_LINE) == 1
+    assert _count(caplog, server.OLD_NAME_NOTE) == 1
+
+
+class _Interrupted:
+    """A stream cut by Ctrl+C as it is written to."""
+
+    def write(self, text):
+        raise KeyboardInterrupt
+
+    def flush(self):
+        pass
+
+
+@pytest.mark.parametrize("argv", [["--version"], ["--no-such-argument"],
+                                  ["--check-transition"]],
+                         ids=["version", "usage-error", "check-transition"])
+def test_an_interrupt_before_the_start_ends_as_it_always_has(
+        argv, monkeypatch, caplog):
+    """--version, a usage error and --check-transition start nothing: an
+    interrupt as they answer ends Exegete with Python's own ending, and
+    no line."""
+    from exegete import server, transition
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(server.FastMCP, "run", _the_run_started)
+    monkeypatch.setattr(transition, "run", _interrupt)
+    monkeypatch.setattr(sys, "stdout", _Interrupted())
+    monkeypatch.setattr(sys, "stderr", _Interrupted())
+    ending = _how_main_ends(argv)
+    assert isinstance(ending, KeyboardInterrupt), repr(ending)
+    assert _count(caplog, STOP_LINE) == 0
 
 
 # ---------------------------------------------------------------------------

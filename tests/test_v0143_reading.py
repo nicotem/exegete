@@ -587,7 +587,8 @@ class TestOverlapsAndTheStart:
 
     def test_the_server_sweeps_the_reading_folder_at_start(self):
         import inspect
-        source = inspect.getsource(server.main)
+        # main's start, in a function of its own since v0.15.5
+        source = inspect.getsource(server._start_and_run)
         assert source.index("reading_folder.sweep()") > source.index(
             "_settle_state_folder()")
         assert source.index("reading_folder.sweep()") < source.index(

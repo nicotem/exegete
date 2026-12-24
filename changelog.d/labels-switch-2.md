@@ -21,16 +21,20 @@
   marked as moved, as setting a first AI coder name does, after which
   qualcoder-mcp 0.12 to 0.14 refuse to write the project.
 - **Once the labels are on again, a suggestion recorded or approved
-  while they were off is refused at the apply** until it is labelled
-  and decided again: an approval given while they were off was given
-  without seeing a label. The review says so on the suggestion's
-  Reading line, and the way on is to reopen it, give it a reading with
+  while they were off is refused at the apply** until you decide on it
+  again with its label: an approval given while they were off was given
+  without seeing one. The review says so on the suggestion's Reading
+  line, and the way on is to reopen it, give it a reading with
   `edit_suggestion` if it has none, show it again and ask you to decide.
-  An earlier version of Exegete (0.15.4 or before) ignores the setting:
-  it asks for labels and writes them into memos, and its save of a
-  session drops the record that an approval was given while the labels
-  were off, after which this version no longer counts that approval
-  until it is given again.
+- An earlier version of Exegete (0.15.4 or before) ignores a choice to
+  turn the labels off: it asks for labels and writes them into memos,
+  and its save of a session drops the record that an approval was given
+  while the labels were off. In a session kept in the project, this
+  version then no longer counts that approval until it is given again.
+  In a session kept on this computer, it counts the approval as one
+  given with the labels on, so applying it writes a label you did not
+  see when you decided. Reopening those suggestions and showing them
+  again before they are applied avoids that.
 - The brief follows the choice: rule 6 of the opening text now reads
   "Give each suggestion its reason and, if labels are on, its label.
   Never give a score.", and the brief's passages on the labels say what

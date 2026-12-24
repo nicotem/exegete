@@ -886,8 +886,10 @@ originals:
   sessions`, `audio` and `video` folders, which a restore keeps). It is
   returned into the conversation by create_project when it stores the
   name, get_current_project, select_project and
-  set_project_ai_coder_name, and the current name appears on every
-  write result. So the note reaches the provider like
+  set_project_ai_coder_name; set_project_reading_labels gives the AI
+  coder names it carries over from `qualcoder_mcp.json`; and the
+  current name appears on every write result. So the note reaches the
+  provider like
   any other project text the assistant reads. QualCoder never reads or
   writes this file. Deleting it makes the next AI write ask for the name
   again. The exception is when the earlier `qualcoder_mcp.json` beside

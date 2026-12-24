@@ -805,11 +805,14 @@ def store_reading_labels(project_folder: Any, on: bool) -> EarlierFile:
     the file holds them, a list the read could not use included. Names
     join the list only where they must before a mark, appended to it as
     read (a missing list starts empty): those an older copy wrote in an
-    unmarked `qualcoder_mcp.json` beside `exegete.json`, and the name a
+    unmarked `qualcoder_mcp.json` beside `exegete.json`; the name a
     marked `qualcoder_mcp.json` alone holds, which leaves `ai_coder_name`
     for the list, as at the name writer's move, so that it never comes
-    back as the current name. The move from an unmarked
-    `qualcoder_mcp.json` alone keeps its name current and adds nothing.
+    back as the current name; and the name an unmarked
+    `qualcoder_mcp.json` alone holds, which stays current and joins the
+    list when the list lacks it (a hand-edited file), as at the name
+    writer's move, since the next name change keeps only the names the
+    list holds.
 
     Raises:
         SidecarWriteError: With a message for the caller to return. The
@@ -826,12 +829,12 @@ def store_reading_labels(project_folder: Any, on: bool) -> EarlierFile:
     beside: List[Dict[str, Any]] = []
     added: List[Dict[str, Any]] = []
     if path.name == OLD_SIDECAR_NAME:
-        if _is_marked(existing):
-            held = _validated_entry(existing.get("ai_coder_name"))
-            if held is not None:
+        held = _validated_entry(existing.get("ai_coder_name"))
+        if held is not None:
+            if _is_marked(existing):
                 payload.pop("ai_coder_name", None)
-                if held not in _validated_history(raw):
-                    added = [held]
+            if held not in _validated_history(raw):
+                added = [held]
     else:
         beside = added = _missing(_entries_beside(folder, state),
                                   state.history)

@@ -186,6 +186,26 @@ class TestTheWriter:
         assert stored(folder)["ai_coder_name_history"] == [entry]
         assert as_0140_reads(path) == "newer_format"
 
+    def test_the_moved_name_joins_a_list_that_lacks_it(self, folder):
+        # a hand-edited earlier file alone whose list lacks its current
+        # name (the review, round 1, row 8): the name stays current and
+        # joins the list, as at the name writer's move, so that the next
+        # name change keeps it among the project's AI coder names
+        older = {"name": "Older", "set_at": "2026-08-01T10:00:00+01:00",
+                 "note": "", "host_declaration": None}
+        old_file(folder, name="Before", history=[older])
+        entry = stored(folder, OLD)["ai_coder_name"]
+        earlier = ps.store_reading_labels(folder, False)
+        assert earlier.status == ps.EARLIER_MARKED
+        data = stored(folder)
+        assert data["ai_coder_name"] == entry
+        assert data["ai_coder_name_history"] == [older, entry]
+        ps.store_ai_coder_name(folder, "After")
+        assert [e["name"] for e in ps.read_sidecar(folder).history] == \
+            ["Older", "Before", "After"]
+        assert ps.ai_coder_names_for_project(folder, environ={})[:3] == \
+            ("After", "Older", "Before")
+
     @pytest.mark.parametrize("listed", [True, False])
     def test_a_marked_earlier_file_alone_gives_its_name_to_the_list(
             self, folder, listed):
@@ -258,6 +278,22 @@ class TestTheWriter:
             self, folder):
         path = old_file(folder, name="Held", history=[DAMAGED_ENTRY],
                         version=2, moved_to=NEW)
+        assert ps.read_sidecar(folder).history_dropped is True
+        before = files(folder)
+        with pytest.raises(ps.SidecarWriteError) as refused:
+            ps.store_reading_labels(folder, False)
+        assert str(refused.value) == ps.labels_message(
+            ps.LABELS_HISTORY_UNREADABLE, path)
+        assert files(folder) == before
+
+    @pytest.mark.parametrize("damaged", [[DAMAGED_ENTRY], "Model One"],
+                             ids=["an entry", "not a list"])
+    def test_a_moved_name_and_a_list_that_could_not_be_read_are_refused(
+            self, folder, damaged):
+        # an unmarked earlier file alone (the review, round 1, row 8): its
+        # name would have to join the list for the next name change to
+        # keep it, and a damaged list cannot take it
+        path = old_file(folder, name="Before", history=damaged)
         assert ps.read_sidecar(folder).history_dropped is True
         before = files(folder)
         with pytest.raises(ps.SidecarWriteError) as refused:
@@ -542,6 +578,22 @@ class TestTheTool:
             assert project.stem not in line and \
                 project.parent.name not in line, line
 
+    def test_a_name_change_after_the_move_keeps_every_name(
+            self, setup_server_unset, qualcoder_db_path):
+        # the review's probe 12: the earlier file alone, its list lacking
+        # its current name; the labels turned off, then the name changed,
+        # as with no switch first: three names, none dropped
+        project = Path(qualcoder_db_path)
+        older = {"name": "Older", "set_at": "2026-08-01T10:00:00+01:00",
+                 "note": "", "host_declaration": None}
+        old_file(project, name="Before", history=[older])
+        assert labels(False)["success"] is True
+        renamed = json.loads(server.set_project_ai_coder_name("After"))
+        assert renamed["success"] is True, renamed
+        assert renamed["names_used_count"] == 3
+        assert [e["name"] for e in stored(project)[
+            "ai_coder_name_history"]] == ["Older", "Before", "After"]
+
     @pytest.mark.parametrize("damaged", [[DAMAGED_ENTRY], "Model One"],
                              ids=["an entry", "not a list"])
     def test_a_damaged_list_still_stops_the_coder_names_check(
@@ -755,6 +807,37 @@ class TestAnApprovalGivenWhileTheLabelsAreOff:
             texts.APPROVED_WHILE_LABELS_OFF]
         assert codings(project) == before and backups(project) == kept
 
+    def test_an_earlier_versions_save_as_the_fragment_says(self, project,
+                                                          monkeypatch):
+        # The design's Risk 1 (the review, round 1, row 7): 0.15.4's save
+        # of a session drops the field, a key it does not name. In a
+        # session kept in the project the approval's mark then no longer
+        # verifies (test_read_back_elsewhere_and_changed_by_hand); in one
+        # kept on this computer, which carries no marks, the approval
+        # counts as one given with the labels on and its label is written
+        on_this_computer(monkeypatch)
+        sid, guid = approved_while_off()
+        path = Path(session_file(sid))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        [entry] = [s for s in data["suggestions"] if s["guid"] == guid]
+        del entry[FIELD]
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        assert "Codings applied" in apply(sid)
+        assert list(written_memos(project).values()) == [
+            EXPLICIT + "\n\nreason for Stress"]
+        fragment = (Path(__file__).resolve().parent.parent / "changelog.d"
+                    / "labels-switch-2.md")
+        if not fragment.is_file():
+            pytest.skip("assembled into CHANGELOG.md when the release is "
+                        "prepared")
+        text = " ".join(fragment.read_text(encoding="utf-8").split())
+        note = text[text.index("An earlier version of Exegete"):]
+        sentences = note[:note.index(" - ")].split(". ")
+        [voided] = [s for s in sentences if "no longer counts" in s]
+        assert "kept in the project" in voided, voided
+        [counted] = [s for s in sentences if "kept on this computer" in s]
+        assert "writes a label you did not see" in counted, counted
+
     def test_approved_while_on_is_applied_with_its_label(self, project):
         sid = new_session()
         guid = record(sid, item())["recorded"][0]["guid"]
@@ -793,6 +876,39 @@ class TestAnApprovalGivenWhileTheLabelsAreOff:
         decide(sid, approve=[guid])
         turned = labels(True)
         assert refused_for(apply(sid), guid) == [texts.READING_MISSING]
-        # the next step on turning the labels on names both cases
+        # the next step on turning the labels on names both cases, and
+        # asks for the pending ones to be shown again, since a review
+        # while the labels were off showed no label (the review, round 1,
+        # row 9)
         assert "recorded while the labels were off" in turned["next"]
         assert "approved while they were off" in turned["next"]
+        assert "Show pending suggestions again" in turned["next"]
+
+
+# ---------------------------------------------------------------------------
+# The documents (the review, round 1, rows 11 and 12)
+# ---------------------------------------------------------------------------
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def _flat(name):
+    return " ".join((REPO / name).read_text(encoding="utf-8").split())
+
+
+def test_the_documents_give_the_way_back_and_what_the_tool_returns():
+    # an approval given while the labels were off needs a reopen and a new
+    # decision once they are on, a label too only where it has none
+    tools = _flat("TOOLS.md")
+    entry = tools[tools.index("- `set_project_reading_labels(use_labels)`"):]
+    entry = entry[:entry.index(" - `")]
+    assert "until it is reopened" in entry, entry
+    guide = _flat("AI_CODING_GUIDE.md")
+    step = guide[guide.index("Once the labels are on again"):]
+    assert "until it is reopened" in step[:step.index("3. **Counts**")]
+    # its answer can give the AI coder names exegete.json holds, so it is
+    # among the tools PRIVACY.md names for them
+    privacy = _flat("PRIVACY.md")
+    named = privacy[privacy.index("It is returned into the conversation"):]
+    assert "set_project_reading_labels" in named[:named.index(
+        "So the note reaches")]

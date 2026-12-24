@@ -809,7 +809,8 @@ Applied 12 codings (ctid 445-456)
    reviewed without one, and an applied coding's memo holds the reason
    alone. Labels already recorded are kept. Once the labels are on
    again, a suggestion recorded or approved while they were off is
-   refused at the apply until it is labelled and approved again
+   refused at the apply until it is reopened, given a label if it has
+   none, and approved again
 3. **Counts**: the number of suggestions per code shows where to look
    before you read them one by one. A count of codings is not a count
    of participants, nor a measure of importance: one participant can

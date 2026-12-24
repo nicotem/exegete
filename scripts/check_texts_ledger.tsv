@@ -212,7 +212,7 @@ e8b2c0944c2343ee	TOOLS.md	document	qualcoder	about QualCoder itself: what it doe
 8377f72b6531a0a7	TOOLS.md	document	qualcoder	says what was checked against QualCoder's own code and releases	And every difference between QualCoder's text and Exegete's, on every test docum
 4aa27044ca695a28	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Both stay when QualCoder 4.0 opens the project.
 29448e37fbd53ab6	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	But QualCoder 3.8.2 kept Windows line breaks in the plain text files it imported
-19f49ea8cceaa9d5	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Coder comparison (compare_coders): per-code agreement between two coders, with Q
+0d6e5494f6267e06	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Coder comparison (compare_coders): per-code agreement between two coders, with Q
 5ac8010120ea3ae1	TOOLS.md	document	qualcoder	the coder-visibility capability, named by the QualCoder releases that have it	Coder visibility. A project in the format of QualCoder 3.8.2 or 4.0 (schema v14 
 f217aebb6e6563bc	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Codings made in QualCoder are drawn where QualCoder draws them.
 227ac2b62102c2cc	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	Detecting an open 4.0 window. QualCoder 4.0 writes no lock file, so Exegete can 

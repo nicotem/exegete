@@ -898,6 +898,12 @@ for a way round it.
 - Rows you write carry the project's AI coder name, which the
   researcher chooses, in Exegete's settings or when Exegete asks. Relay
   Exegete's question, and never choose the name yourself.
+- Each coding session records the model and version as you report them,
+  which Exegete cannot check, and how you said you would read the
+  files; if the model or the reading changes, start a new session. Each
+  batch apply_codings writes adds an entry to the project's journal,
+  with the session's instruction as you passed it, which can name
+  codes, files and people.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval
@@ -2719,7 +2725,7 @@ positions. Results come in that order, up to limit; fewer than limit
 means nothing was left out. The text typed on graphs made in
 QualCoder (free text boxes, a graph's description) is not searched. To
 write a memo, use set_memo(target_type, target_id, memo); to add a
-research journal entry, use add_journal_entry(name, entry).
+dated entry to the project's journal, use add_journal_entry(name, entry).
 
 Memo privacy (QualCoder 4.0 convention): memo text from the first
 '#####' marker onward is private to the researcher. The search
@@ -3676,12 +3682,66 @@ APPLIED_SESSION_NOT_SAVED = (
     "not marked removed in the session, and apply_codings would write it "
     "again.")
 
+# The entry apply_codings adds to the project's journal for each batch it
+# writes (v0.15.5): a factual record of what happened in the project. Its
+# name, then its lines in order; the line on a session that came with the
+# project, the two lines on approvals not written and the words "among
+# them" only where they apply. Exegete adds no passage, file name, code
+# name or reason of its own: the values are the session's, as its file
+# holds them
+APPLY_JOURNAL_NAME = "Approved codings {stamp}"
+APPLY_JOURNAL_LINES = {
+    "written": "Approved codings written to the project through Exegete, "
+               "{time}.",
+    "session": "Coding session {session}, started {started}.",
+    "came_with_project": (
+        "This session came with the project: its file does not carry this "
+        "computer's seal for this project, so its start, the values "
+        "reported below and its instruction are as that file holds them, "
+        "which Exegete cannot check against what was reported or given "
+        "when it started."),
+    "model": "Model, as the assistant reported it at the session's start: "
+             "{value}.",
+    "model_runs": "Where the model runs, as the assistant reported it at the "
+                  "session's start: {value}.",
+    "files_read": "How the assistant said, at the session's start, it would "
+                  "read the files: {value}.",
+    "batch": "Written in this batch: {codings} coding(s) in {files} "
+             "file(s), under {codes} code(s).",
+    "already": "Already in the project, so not written again: {count}.",
+    "not_here": "Marked approved, but not approved on this computer, so not "
+                "written: {count}.",
+    "recorded": "Suggestions recorded in the session: {total}, of which "
+                "{rejected} rejected and {pending} still to decide{among}.",
+    "among": " (the {count} above among them)",
+    "instruction": "The instruction for the session, as the assistant passed "
+                   "it: {instruction}"}
+# A value the file holds that no check accepts, a start that cannot be
+# read, an instruction that is not text; and an empty instruction
+NOT_KNOWN = "not known"
+NO_INSTRUCTION = "none recorded"
+# apply_codings' answer, the line before its receipt line
+APPLY_JOURNAL_LINE = (
+    "The batch is recorded in the project's journal as '{name}'.")
+APPLY_JOURNAL_NOT_WRITTEN = (
+    "No journal entry could be written for this batch; the codings are "
+    "written all the same. If the researcher wants the batch recorded, "
+    "add_journal_entry can record it.")
+# After "Failed to apply codings (all changes rolled back): ", when the
+# batch's transaction did not survive its entry
+APPLY_JOURNAL_ROLLED_BACK = (
+    "The batch's journal entry could not be written, so the codings written "
+    "before it (applied_before_failure) were rolled back with it and none "
+    "of them is in the project; the backup named here was taken before the "
+    "write. Retry once, and if it fails again, tell the researcher.")
+
 
 APPLY_CODINGS_DESCRIPTION = """Apply approved coding suggestions to the project database.
 
 It writes to the database: this is the step that changes the
 researcher's project. Only approved suggestions are applied. Exegete
-takes a backup of the project first, as before every change.
+takes a backup of the project first, as before every change. It also
+adds an entry for the batch to the project's journal.
 
 Safety guarantees:
 - Refused while the project's lock file is active (QualCoder 3.8.2 has
@@ -4829,10 +4889,15 @@ Example:
 """
 
 
-ADD_JOURNAL_ENTRY_DESCRIPTION = """Add a research journal entry to the project.
+ADD_JOURNAL_ENTRY_DESCRIPTION = """Add an entry to the project's journal: the assistant's dated record.
 
-It writes to the database. Journals are free-form research notes
-(reflexive memos, decisions, an audit trail) kept alongside the coding.
+It writes to the database. Exegete dates the entry and stores it under
+the project's AI coder name, which shows that it was written through
+the assistant. Use it to record what was done and what the researcher
+decided, when they want it kept. Reflexive notes are the researcher's
+own: if they ask you to keep one here, say that it will carry the AI
+coder name, not theirs. In QualCoder, if they use it, a journal entry
+they write themselves carries their own coder name.
 
 Args:
     name: A short title, unique in the project, of letters A to Z
@@ -4843,8 +4908,7 @@ Returns:
     JSON with the new entry's id, name and date
 
 Example:
-    "Add a journal entry titled 'Week 1 reflections' about the emerging
-     boundary-setting theme"
+    "Note in the journal that we split the code 'Coping' in two, and why"
 """
 
 
@@ -5459,7 +5523,10 @@ UNDO_RUN_SESSIONS_NOTE = (
 # After a pseudonymisation run (v0.15.5): the coding sessions whose
 # instruction holds a name from the run's mapping, read as the residue
 # reads, counted; {where} is the sentence the run's note on the sessions
-# holding old text gives for where they are kept
+# holding old text gives for where they are kept, and {entries} the
+# sentence on the journal's entries already written
+# (PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES), left out after a run that
+# rewrote the notes across the whole project, which rewrote them
 PSEUDONYMISE_INSTRUCTION_NAMES_NOTE = (
     "{count} coding session(s) of this project "
     "(stale_sessions_with_names_in_instruction) have an instruction in "
@@ -5471,11 +5538,13 @@ PSEUDONYMISE_INSTRUCTION_NAMES_NOTE = (
     "journal with each batch it writes from that session, and the journal "
     "is in the project's backups, copies and REFI-QDA exports. Tell the "
     "researcher: a new session whose instruction uses the pseudonyms keeps "
-    "the name out of the entries its batches add. Entries already written "
-    "keep the name until a run with rewrite_memos rewrites the journal "
-    "entries across the whole project; a preview counts those still "
-    "holding one in residue.memos.journal. Nothing deletes a session but "
-    "delete_coding_session, which is the researcher's decision.")
+    "the name out of the entries its batches add. {entries}Nothing deletes "
+    "a session but delete_coding_session, which is the researcher's "
+    "decision.")
+PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES = (
+    "Entries already written keep the name until a run with rewrite_memos "
+    "rewrites the journal entries across the whole project; a preview "
+    "counts those still holding one in residue.memos.journal. ")
 # A document import taken back (v0.15.2): what stays on the computer, and
 # the originals the undo leaves in the documents folder
 UNDO_IMPORT_NOTE = (

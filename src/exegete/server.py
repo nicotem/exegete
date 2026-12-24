@@ -413,6 +413,13 @@ from .texts import (
     NONE_APPROVED_HERE,
     NOT_APPROVED_HERE_LINE,
     APPLIED_SESSION_NOT_SAVED,
+    APPLY_JOURNAL_NAME,
+    APPLY_JOURNAL_LINES,
+    NOT_KNOWN,
+    NO_INSTRUCTION,
+    APPLY_JOURNAL_LINE,
+    APPLY_JOURNAL_NOT_WRITTEN,
+    APPLY_JOURNAL_ROLLED_BACK,
     IMPORT_DOCUMENTS_ADVICE_NAMES,
     IMPORT_DOCUMENTS_ADVICE_UNREADABLE,
     IMPORT_NO_LIST_LEAD,
@@ -479,6 +486,7 @@ from .texts import (
     UNDO_RUN_DONE_NOTE,
     UNDO_RUN_SESSIONS_NOTE,
     PSEUDONYMISE_INSTRUCTION_NAMES_NOTE,
+    PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES,
     UNDO_IMPORT_NOTE,
     UNDO_IMPORT_QUALCODER_BACKUPS,
     UNDO_IMPORT_SEARCH_INDEX,
@@ -10477,6 +10485,7 @@ def apply_codings(
     results = []
     backup_path = None
     capture = None
+    journal_name: Optional[str] = None
 
     try:
         with hold_project_lock(project_folder) as lock_held:
@@ -10537,6 +10546,11 @@ def apply_codings(
                         "guid": sugg.guid
                     })
 
+                # The batch's entry in the project's journal (v0.15.5),
+                # inside the change record, so an undo takes it back too
+                journal_name = _apply_journal_attempt(
+                    write_db, session, to_write, already_existing,
+                    not_given_here, owner)
                 # The record keeps the suggestions whose codings this
                 # call wrote, not those already in the project
                 _capture_finish(capture, write_db, {
@@ -10669,6 +10683,10 @@ def apply_codings(
         output.append(f"If one of these turns out to be wrong, "
                       f"`delete_coding(ctid)` removes it and marks its "
                       f"suggestion removed in this session.")
+    # The batch's journal entry (v0.15.5): its name, never its body
+    output.append(APPLY_JOURNAL_LINE.format(name=journal_name)
+                  if journal_name is not None
+                  else _mark_unregistered(APPLY_JOURNAL_NOT_WRITTEN))
     receipt_line = _receipt_line(capture)
     if receipt_line:
         output.append(receipt_line)
@@ -17380,6 +17398,183 @@ RUN_RECORD_TEXT_LABEL = b"qualcoder-mcp run record text\n"
 # Upstream gives up after fifty tries at a unique journal name
 # (code_pdf.py:6047); so does this.
 JOURNAL_NAME_ATTEMPTS = 50
+# Each code point from U+D800 to U+DFFF. A session's file is JSON, which
+# joins a valid pair into one character, so any left in a text read from
+# it is a lone surrogate
+_LONE_SURROGATE_RE = re.compile("[\ud800-\udfff]")
+
+
+def _journal_now() -> datetime:
+    """The time now, for a batch's journal entry (v0.15.5): read once for
+    its name and its first line, in one place, so that a test can fix the
+    clock, as sessions._now lets a test fix the sessions'."""
+    return datetime.now()
+
+
+def _without_lone_surrogates(text: str) -> str:
+    """`text` with each lone surrogate replaced by U+FFFD, the replacement
+    character (v0.15.5). A session's file can hold one, escaped in its
+    JSON, when it came with the project or was changed by hand. Python's
+    sqlite3 refuses to store one as text, and stored as bytes it would
+    leave a journal that could not be read back as text, so the entry
+    takes the replacement character; the session's file keeps what it
+    holds."""
+    return _LONE_SURROGATE_RE.sub("\ufffd", text)
+
+
+def _journal_reported(session, field: str,
+                      words: Optional[Dict[str, str]]) -> str:
+    """One value the assistant reported at a session's start, as a batch's
+    journal entry gives it (v0.15.5): NOT_KNOWN when the file holds one
+    that no check accepts, NOT_REPORTED when it holds none; a choice in
+    its words."""
+    if field in session.as_reported_not_read:
+        return NOT_KNOWN
+    value = session.as_reported.get(field)
+    if value is None:
+        return NOT_REPORTED
+    if not isinstance(value, str):
+        return NOT_KNOWN
+    if words is not None:
+        return words.get(value, NOT_KNOWN)
+    return _without_lone_surrogates(value)
+
+
+def _journal_start(created_at: Any) -> str:
+    """A session's start as a batch's journal entry gives it (v0.15.5):
+    the time its file holds, in the journal's format, or NOT_KNOWN when
+    it cannot be read, since the file's start is read unchecked."""
+    try:
+        return datetime.fromisoformat(created_at).strftime(
+            "%Y-%m-%d %H:%M:%S")
+    except (TypeError, ValueError, OverflowError):
+        return NOT_KNOWN
+
+
+def _journal_instruction(instruction: Any) -> str:
+    """A session's instruction as a batch's journal entry gives it
+    (v0.15.5): as the file holds it, line breaks included; NOT_KNOWN when
+    it is not text, NO_INSTRUCTION when it is empty."""
+    if not isinstance(instruction, str):
+        return NOT_KNOWN
+    if not instruction.strip():
+        return NO_INSTRUCTION
+    return _without_lone_surrogates(instruction)
+
+
+def _apply_journal_counts(to_write: Sequence[Any],
+                          already_existing: Sequence[Any],
+                          not_given_here: Sequence[Any],
+                          statistics: Dict[str, Any]) -> List[str]:
+    """The counts lines of a batch's journal entry (v0.15.5), all in this
+    one place, where any later count of the batch goes: the codings
+    written and their files and codes; those already in the project and
+    the approvals not given here, each only when there are some; then the
+    session's suggestions as the session tools count them (`statistics`,
+    read before the batch is marked applied), where an approval not
+    given here is among those still to decide."""
+    not_here = len(not_given_here)
+    lines = [APPLY_JOURNAL_LINES["batch"].format(
+        codings=len(to_write),
+        files=len({s.file_id for s in to_write}),
+        codes=len({s.code_id for s in to_write}))]
+    if already_existing:
+        lines.append(APPLY_JOURNAL_LINES["already"].format(
+            count=len(already_existing)))
+    if not_here:
+        lines.append(APPLY_JOURNAL_LINES["not_here"].format(count=not_here))
+    lines.append(APPLY_JOURNAL_LINES["recorded"].format(
+        total=statistics["total_suggestions"],
+        rejected=statistics["rejected"], pending=statistics["pending"],
+        among=(APPLY_JOURNAL_LINES["among"].format(count=not_here)
+               if not_here else "")))
+    return lines
+
+
+def _apply_journal_body(session, to_write: Sequence[Any],
+                        already_existing: Sequence[Any],
+                        not_given_here: Sequence[Any],
+                        now: datetime) -> str:
+    """The body of a batch's journal entry (v0.15.5), in the order of
+    APPLY_JOURNAL_LINES, with the session's instruction last, so that no
+    line of it can be taken for one of the record's own. Exegete adds no
+    passage, file name, code name or reason; what it takes from the
+    session's file has its lone surrogates replaced, and the whole its
+    '#####' runs neutralised, since the journal keeps only what comes
+    before the marker."""
+    lines = [
+        APPLY_JOURNAL_LINES["written"].format(
+            time=now.strftime("%Y-%m-%d %H:%M:%S")),
+        APPLY_JOURNAL_LINES["session"].format(
+            session=session.session_id,
+            started=_journal_start(session.created_at))]
+    if session.came_with_project:
+        lines.append(APPLY_JOURNAL_LINES["came_with_project"])
+    for field, words in (("model", None), ("model_runs", MODEL_RUNS_WORDS),
+                         ("files_read", FILES_READ_WORDS)):
+        lines.append(APPLY_JOURNAL_LINES[field].format(
+            value=_journal_reported(session, field, words)))
+    lines.extend(_apply_journal_counts(to_write, already_existing,
+                                       not_given_here,
+                                       session.get_statistics()))
+    lines.append(APPLY_JOURNAL_LINES["instruction"].format(
+        instruction=_journal_instruction(session.instruction)))
+    return neutralize_marker("\n".join(lines))
+
+
+def _free_journal_name(write_db, base: str) -> Optional[str]:
+    """The first of `base`, then `base`_2 to `base`_50, that no journal
+    entry has, looked up before the insert, the batch being in flight
+    beside it; None when every one is taken."""
+    for name in [base] + [f"{base}_{n}"
+                          for n in range(2, JOURNAL_NAME_ATTEMPTS + 1)]:
+        if write_db.conn.execute("SELECT 1 FROM journal WHERE name = ?",
+                                 (name,)).fetchone() is None:
+            return name
+    return None
+
+
+def _apply_journal_attempt(write_db, session, to_write: Sequence[Any],
+                           already_existing: Sequence[Any],
+                           not_given_here: Sequence[Any],
+                           owner: str) -> Optional[str]:
+    """Add a batch's entry to the project's journal (v0.15.5), in the
+    batch's transaction, after its codings and before its change record
+    is closed, so that undo_changes takes the entry back with them; the
+    entry is stored under the project's AI coder name (`owner`).
+
+    Returns the entry's name, or None when it could not be written, with
+    the error's class alone logged: the entry records work the researcher
+    approved, and its failure does not take that work away.
+
+    Raises:
+        RuntimeError: APPLY_JOURNAL_ROLLED_BACK, when the batch's
+            transaction did not survive the attempt, so that the batch is
+            answered as rolled back, never as written over an unchanged
+            database
+    """
+    name = None
+    try:
+        now = _journal_now()
+        free = _free_journal_name(write_db, APPLY_JOURNAL_NAME.format(
+            stamp=now.strftime("%Y-%m-%d %H%M%S")))
+        if free is None:
+            logger.warning("Could not find a free journal name for the "
+                           "batch; no entry was written.")
+        else:
+            write_db.add_journal_entry(
+                name=free, entry=_apply_journal_body(
+                    session, to_write, already_existing, not_given_here,
+                    now),
+                owner=owner, auto_commit=False)
+            name = free
+    except Exception as e:
+        logger.warning("Could not write the batch's journal entry: %s",
+                       error_label(e))
+        name = None
+    if not write_db.conn.in_transaction:
+        raise RuntimeError(APPLY_JOURNAL_ROLLED_BACK)
+    return name
 
 
 def _pseudonymisation_dir() -> Path:
@@ -19274,17 +19469,22 @@ def _sessions_where(ids: Sequence[str],
 
 
 def _instruction_names_note(named: Dict[str, bool],
-                            places: Dict[str, str]) -> List[str]:
+                            places: Dict[str, str],
+                            rewritten: bool) -> List[str]:
     """The run's note on the sessions whose instruction holds a name from
     its mapping (v0.15.5), from `_sessions_holding_old_text`'s fourth
     value: how many, how many of them as a whole word, and where they are
     kept, in `_sessions_where`'s words. Counts and places alone: never an
-    id, a name or any part of an instruction."""
+    id, a name or any part of an instruction. `rewritten`: the run
+    rewrote the notes across the whole project, the journal's entries
+    already written among them, so the note's sentence on those entries
+    is left out."""
     if not named:
         return []
     return [PSEUDONYMISE_INSTRUCTION_NAMES_NOTE.format(
         count=len(named), whole=sum(1 for whole in named.values() if whole),
-        where=_sessions_where(sorted(named), places))]
+        where=_sessions_where(sorted(named), places),
+        entries="" if rewritten else PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES)]
 
 
 def _pseudonymise_journal_name(files: Sequence[Dict[str, Any]],
@@ -20492,8 +20692,9 @@ def pseudonymise_source(
         search_index=qualcoder_history.search_index_found(project_folder),
         chat_history=qualcoder_history.chat_history_found(project_folder))
     result["notes"].extend(_sessions_note(holding, to_apply, places))
-    result["notes"].extend(_instruction_names_note(named, places))
     memos = captured["written"].get("memos")
+    result["notes"].extend(_instruction_names_note(
+        named, places, memos is not None and not file_notes))
     if memos is not None and file_notes:
         # This file's notes alone (memo_scope "file", v0.15.5)
         result["notes"].append(

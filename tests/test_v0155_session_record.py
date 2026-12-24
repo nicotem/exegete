@@ -39,15 +39,33 @@ part of an instruction reaches the field, the note or the log. A
 session that cannot be read, or whose instruction is not text, is passed
 over; the run's other answers are as before.
 
-The tests pin facts and refusals; the start line's words and the run's
-note are read from texts.py, not repeated here.
+Part 2 of the design, its tests 4 to 9 and 11: each batch apply_codings
+writes adds an entry to the project's journal, in the batch's own
+transaction and under the AI coder name: the session, what the
+assistant reported at its start, the batch's counts and, last, the
+session's instruction as the assistant passed it. For a session that
+came with the project the entry says once that these are as its file
+holds them. A lone surrogate in a session's model or instruction is
+replaced by U+FFFD, the replacement character, and a value no check
+accepts reads as not known. The answer gives the entry's name, never its
+body. An entry that cannot be written leaves the batch written, and says
+so, unless the attempt ended the batch's transaction, which rolls the
+batch back. undo_changes takes the entry back with the codings. After a
+pseudonymisation run that rewrote the notes across the whole project,
+the run's note leaves out its sentence on entries already written.
+
+The tests pin facts and refusals; the start line's words, the run's note
+and the entry's lines are read from texts.py, not repeated here.
 """
 
 import asyncio
 import json
 import logging
 import re
+import sqlite3
 import sys
+from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -57,10 +75,11 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent))
 
 import exegete.server as server  # noqa: E402
-from exegete import (private_files, sessions, state_folder,  # noqa: E402
-                     texts)
+from exegete import (preview_tokens, private_files,  # noqa: E402
+                     sessions, state_folder, texts)
 from exegete import pseudonymise as pseudo  # noqa: E402
-from exegete.database import (MAX_CODER_NOTE_LENGTH,  # noqa: E402
+from exegete.database import (JOURNAL_NAME_RE,  # noqa: E402
+                              MAX_CODER_NOTE_LENGTH, QualcoderDatabase,
                               validate_coder_note)
 from exegete.sessions import (KEPT_IN_PROJECT,  # noqa: E402
                               KEPT_ON_THIS_COMPUTER, AICodingSession,
@@ -69,7 +88,7 @@ from exegete.sessions import (KEPT_IN_PROJECT,  # noqa: E402
 from test_v014_server_wide import QUOTE  # noqa: E402
 from test_v0152_undo_record import (make_project, receipt_of,  # noqa: E402
                                     server_state)  # noqa: F401
-from test_v0152_undo_tool import two_step, undo_run  # noqa: E402
+from test_v0152_undo_tool import backups, two_step, undo_run  # noqa: E402
 from tests.conftest import seal_session_file  # noqa: E402
 
 FIELDS = sessions.AS_REPORTED_FIELDS
@@ -426,12 +445,14 @@ def on_this_computer_with(project, instruction):
     return session.session_id
 
 
-def the_run(project, monkeypatch, caplog=None, before_execute=None):
+def the_run(project, monkeypatch, caplog=None, before_execute=None,
+            extra=None):
     """File A imported and every kind of session planted, then a run on
     file A with NAMES: the answer, its text and the sessions' ids. A
     session's loading raises for one id; `caplog`, when given, is
     cleared before the run and set to DEBUG; `before_execute` is called
-    between the preview and the run."""
+    between the preview and the run; `extra`, the run's other
+    arguments."""
     made = json.loads(server.import_text_file("interview2.txt", FILE_A))
     assert made.get("success") is True, made
     file_a = made["file_id"]
@@ -467,7 +488,7 @@ def the_run(project, monkeypatch, caplog=None, before_execute=None):
         caplog.set_level(logging.DEBUG)
         caplog.clear()
     arguments = {"mapping": NAMES, "file_id": file_a,
-                 "researcher_keeps_mapping": True}
+                 "researcher_keeps_mapping": True, **(extra or {})}
     preview = json.loads(server.pseudonymise_source(**arguments))
     assert "preview_token" in preview, preview
     run = dict(preview["execute_with"]["arguments"])
@@ -519,7 +540,8 @@ class TestTheSessionsWhoseInstructionHoldsAName:
         assert where in server._sessions_note(listed, [], places)[0]
         note = names_note(done)
         assert note == texts.PSEUDONYMISE_INSTRUCTION_NAMES_NOTE.format(
-            count=2, whole=1, where=where)
+            count=2, whole=1, where=where,
+            entries=texts.PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES)
         assert private_files.SESSIONS_FOLDER in note
         assert f"{state_folder.shown()}/sessions/" in note
         assert note.endswith("Nothing deletes a session but "
@@ -606,3 +628,356 @@ class TestTheListHelper:
             ([], [], {})
         assert server._sessions_holding_old_text(
             [1], with_places=True, compiled=compiled) == ([], [], {}, {})
+
+
+# ---------------------------------------------------------------------------
+# Part 2, tests 4 to 9: the journal entry for each batch apply_codings
+# writes
+# ---------------------------------------------------------------------------
+
+# A second passage of file 1, and an instruction that names a code, as
+# start_coding_session asks for one (the researcher's own codes first)
+LATER = "We met on Tuesdays to plant beans."
+NAMING_A_CODE = "where Trust is spoken of; whole sentences; one code"
+JOURNAL_DATE = "%Y-%m-%d %H:%M:%S"
+FIXED = datetime(2026, 12, 24, 10, 15, 0)
+LINES = texts.APPLY_JOURNAL_LINES
+LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def approved(sid, *pairs):
+    """Suggestions recorded in the session, each (code, passage) on file
+    1, and approved here; their guids."""
+    recorded = jcall("record_suggestions", coding_session_id=sid,
+                     suggestions=[{"file_id": 1, "code_name": code,
+                                   "segment_text": text,
+                                   "reading": "explicit",
+                                   "reasoning": f"reason for {code}"}
+                                  for code, text in pairs])
+    guids = [r["guid"] for r in recorded["recorded"]]
+    call("update_suggestion_status", coding_session_id=sid, approve=guids)
+    return guids
+
+
+def journal():
+    """The project's journal, read back through get_journal_entries,
+    oldest first."""
+    return sorted(json.loads(server.get_journal_entries()),
+                  key=lambda entry: entry["id"])
+
+
+def lines_of(entry):
+    return entry["content"].split("\n")
+
+
+def count(project, table):
+    with closing(sqlite3.connect(str(project / "data.qda"))) as conn:
+        return conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+
+
+def not_given_here(project, sid, guid):
+    """One approval's mark taken out of the session's file, and the seal
+    and the record of approvals made again over the rest: the file still
+    reads as this installation's, and that approval as not given here
+    (seal_session_file would mark it again)."""
+    path = file_of(project, sid)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    [item] = [s for s in data["suggestions"] if s["guid"] == guid]
+    del item[sessions.APPROVAL_MARK_FIELD]
+    project_id = private_files.read_project_id(project)
+    data[sessions.SEAL_FIELD] = sessions.seal_of(
+        preview_tokens.load_secret(), project_id, data)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    sessions.write_record(project_id, sid, frozenset(
+        s[sessions.APPROVAL_MARK_FIELD] for s in data["suggestions"]
+        if sessions.APPROVAL_MARK_FIELD in s))
+
+
+def kept_on_this_computer(project, **reported):
+    """A session kept on this computer, as one made before 0.15.4 is,
+    with NAMING_A_CODE and these reported values; its id."""
+    session = AICodingSession(project_path=str(project / "data.qda"),
+                              description="kept on this computer",
+                              instruction=NAMING_A_CODE,
+                              as_reported=reported)
+    SessionManager(str(server.session_manager.storage_dir)).save_session(
+        session)
+    return session.session_id
+
+
+class TestTheBatchJournalEntry:
+
+    def test_one_entry_line_by_line_with_the_instruction_last(
+            self, project, monkeypatch):
+        """Test 5, with test 4 (a): one row under the AI coder name, named
+        and dated as QualCoder names and dates a journal entry; for a
+        session started here, its lines in order and no sentence on a
+        session that came with the project; the instruction, which names
+        a code, held whole on the last line; no passage, file name,
+        other code name or reason; an approval not given here counted,
+        and among those still to decide. The answer gives the entry's
+        name, none of its lines."""
+        monkeypatch.setattr(server, "_journal_now", lambda: FIXED)
+        sid = start(instruction=NAMING_A_CODE, model="Claude Opus 5.5",
+                    model_runs="provider",
+                    files_read="fresh")["coding_session_id"]
+        _first, second = approved(sid, ("Trust", QUOTE), ("Hope", LATER))
+        not_given_here(project, sid, second)
+        out = server.apply_codings(coding_session_id=sid)
+        assert "Successfully Applied: 1" in out, out
+        [entry] = journal()
+        assert entry["owner"] == "AI-Test"
+        assert entry["name"] == "Approved codings 2026-12-24 101500"
+        assert JOURNAL_NAME_RE.match(entry["name"])
+        assert datetime.strptime(entry["date"], JOURNAL_DATE)
+        started = datetime.fromisoformat(server.session_manager.load_session(
+            sid).created_at).strftime(JOURNAL_DATE)
+        assert lines_of(entry) == [
+            LINES["written"].format(time="2026-12-24 10:15:00"),
+            LINES["session"].format(session=sid, started=started),
+            LINES["model"].format(value="Claude Opus 5.5"),
+            LINES["model_runs"].format(
+                value=texts.MODEL_RUNS_WORDS["provider"]),
+            LINES["files_read"].format(
+                value=texts.FILES_READ_WORDS["fresh"]),
+            LINES["batch"].format(codings=1, files=1, codes=1),
+            LINES["not_here"].format(count=1),
+            LINES["recorded"].format(
+                total=2, rejected=0, pending=1,
+                among=LINES["among"].format(count=1)),
+            LINES["instruction"].format(instruction=NAMING_A_CODE)]
+        for planted in (QUOTE, LATER, "int1", "Hope", "Doubt", "reason for"):
+            assert planted not in entry["content"], planted
+        assert texts.APPLY_JOURNAL_LINE.format(name=entry["name"]) in out
+        assert not any(line in out for line in lines_of(entry))
+
+    def test_a_file_changed_by_hand_is_said_so_and_its_text_made_harmless(
+            self, project):
+        """Test 4 (b): unsealed, so that the session came with the
+        project, while the approval given here still counts; a lone
+        surrogate in the model and one in the instruction, the marker in
+        the instruction and a start that cannot be read. The batch is
+        written; the entry says once that the session came with the
+        project, holds U+FFFD for each surrogate, "not known" for the
+        start, and the instruction whole and last; the row is text, and
+        the session's file keeps what it holds."""
+        sid = start(instruction=NAMING_A_CODE,
+                    model="Claude Opus 5.5")["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+
+        def by_hand(data):
+            data["as_reported"]["model"] = "Claude\ud800Opus"
+            data["instruction"] = "where Trust\udc00 is ##### kept whole"
+            data["created_at"] = "yesterday"
+        rewrite(project, sid, by_hand, seal=False)
+        assert server.session_manager.load_session(
+            sid).came_with_project is True
+        out = server.apply_codings(coding_session_id=sid)
+        assert "Successfully Applied: 1" in out, out
+        [entry] = journal()
+        lines = lines_of(entry)
+        assert entry["content"].count(LINES["came_with_project"]) == 1
+        assert lines[1:4] == [
+            LINES["session"].format(session=sid, started=texts.NOT_KNOWN),
+            LINES["came_with_project"],
+            LINES["model"].format(value="Claude\ufffdOpus")]
+        assert lines[-1].startswith(LINES["instruction"].format(
+            instruction="where Trust\ufffd is "))
+        assert lines[-1].endswith(" kept whole")
+        assert "#####" not in entry["content"]
+        assert not LONE_SURROGATE.search(entry["content"])
+        with closing(sqlite3.connect(str(project / "data.qda"))) as conn:
+            assert conn.execute("SELECT typeof(jentry) FROM journal"
+                                ).fetchall() == [("text",)]
+        held = stored(project, sid)
+        assert held["as_reported"]["model"] == "Claude\ud800Opus"
+        assert "\udc00" in held["instruction"]
+
+    @pytest.mark.parametrize("instruction, said", [
+        (["Trust", "a list"], texts.NOT_KNOWN),
+        ("  ", texts.NO_INSTRUCTION)], ids=["a list", "empty"])
+    def test_values_no_check_accepts_are_not_known(self, project,
+                                                   instruction, said):
+        """Test 4 (c): a model of 10,000 characters and a place the model
+        runs that is not one of the choices read as "not known", as does
+        an instruction that is not text; an empty one is "none
+        recorded"; the batch is written."""
+        sid = start(model="Claude Opus 5.5", model_runs="provider",
+                    files_read="fresh")["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+
+        def by_hand(data):
+            data["as_reported"].update(model=LONG_MODEL, model_runs="x")
+            data["instruction"] = instruction
+        rewrite(project, sid, by_hand, seal=False)
+        out = server.apply_codings(coding_session_id=sid)
+        assert "Successfully Applied: 1" in out, out
+        [entry] = journal()
+        lines = lines_of(entry)
+        assert lines[3:6] == [
+            LINES["model"].format(value=texts.NOT_KNOWN),
+            LINES["model_runs"].format(value=texts.NOT_KNOWN),
+            LINES["files_read"].format(
+                value=texts.FILES_READ_WORDS["fresh"])]
+        assert lines[-1] == LINES["instruction"].format(instruction=said)
+        assert "planted" not in entry["content"]
+
+    def test_a_session_kept_on_this_computer_has_no_sentence(self, project):
+        """Test 4 (d): a session kept on this computer has no seal and
+        never came with the project, so its entry has no such sentence;
+        a lone surrogate in its model is replaced all the same."""
+        sid = kept_on_this_computer(project, model="Opus\ud800 5")
+        approved(sid, ("Trust", QUOTE))
+        session = server.session_manager.load_session(sid)
+        assert session.kept_in == KEPT_ON_THIS_COMPUTER
+        assert session.came_with_project is False
+        assert session.as_reported["model"] == "Opus\ud800 5"
+        out = server.apply_codings(coding_session_id=sid)
+        assert "Successfully Applied: 1" in out, out
+        [entry] = journal()
+        assert LINES["model"].format(value="Opus\ufffd 5") in lines_of(entry)
+        assert LINES["came_with_project"] not in entry["content"]
+        assert not LONE_SURROGATE.search(entry["content"])
+
+    def test_one_reading_of_the_clock_and_a_second_name_in_its_second(
+            self, project, monkeypatch):
+        """Test 6: with the clock fixed, a second batch in the same second
+        takes the name with _2, and each entry's first line gives the
+        time its name was stamped with; the second batch's coding already
+        in the project is counted."""
+        monkeypatch.setattr(server, "_journal_now", lambda: FIXED)
+        first = start()["coding_session_id"]
+        approved(first, ("Trust", QUOTE))
+        assert "Successfully Applied: 1" in server.apply_codings(
+            coding_session_id=first)
+        second = start()["coding_session_id"]
+        approved(second, ("Trust", QUOTE), ("Hope", LATER))
+        assert "Successfully Applied: 1" in server.apply_codings(
+            coding_session_id=second)
+        entries = journal()
+        assert [entry["name"] for entry in entries] == [
+            "Approved codings 2026-12-24 101500",
+            "Approved codings 2026-12-24 101500_2"]
+        for entry in entries:
+            assert lines_of(entry)[0] == LINES["written"].format(
+                time=FIXED.strftime(JOURNAL_DATE))
+        lines = lines_of(entries[1])
+        assert lines[5:8] == [
+            LINES["batch"].format(codings=1, files=1, codes=1),
+            LINES["already"].format(count=1),
+            LINES["recorded"].format(total=2, rejected=0, pending=0,
+                                     among="")]
+
+    def test_nothing_to_write_adds_no_entry_and_no_backup(self, project):
+        """Test 7: every approved coding already in the project."""
+        first = start()["coding_session_id"]
+        approved(first, ("Trust", QUOTE))
+        assert "Successfully Applied: 1" in server.apply_codings(
+            coding_session_id=first)
+        second = start()["coding_session_id"]
+        approved(second, ("Trust", QUOTE))
+        before = backups(project)
+        out = server.apply_codings(coding_session_id=second)
+        assert backups(project) == before
+        assert len(journal()) == 1
+        assert count(project, "code_text") == 1
+        assert texts.APPLY_JOURNAL_LINE.split("{")[0] not in out
+        assert texts.APPLY_JOURNAL_NOT_WRITTEN not in out
+
+    @pytest.mark.parametrize("tool_set", ["full", "core"])
+    def test_an_entry_that_cannot_be_written_leaves_the_batch_written(
+            self, project, monkeypatch, caplog, tool_set):
+        """Test 8: add_journal_entry raising, its message never shown or
+        logged, the error's class alone logged: the coding is written
+        with its receipt, and the answer says no entry was written; in
+        the small tool set, without add_journal_entry, the line marks it
+        as not available."""
+        sid = start()["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+
+        def refuse(self, *args, **kwargs):
+            raise RuntimeError("planted secret of the failure")
+        monkeypatch.setattr(QualcoderDatabase, "add_journal_entry", refuse)
+        if tool_set == "core":
+            server._apply_toolset("core")
+            assert "add_journal_entry" not in server.mcp._tool_manager._tools
+        caplog.set_level(logging.DEBUG)
+        out = server.apply_codings(coding_session_id=sid)
+        assert "Successfully Applied: 1" in out, out
+        assert receipt_of(out)
+        assert count(project, "code_text") == 1
+        assert count(project, "journal") == 0
+        line = texts.APPLY_JOURNAL_NOT_WRITTEN
+        if tool_set == "core":
+            line = line.replace("add_journal_entry", "add_journal_entry"
+                                + server.NOT_IN_THIS_TOOL_SET)
+        assert line in out
+        assert "planted secret" not in out
+        assert "planted secret" not in caplog.text
+        assert "RuntimeError" in caplog.text
+
+    def test_a_transaction_ended_by_the_attempt_rolls_the_batch_back(
+            self, project, monkeypatch):
+        """Test 8: an attempt that ends the batch's transaction: the batch
+        is answered as rolled back, with the guard's text and the backup,
+        and nothing is written; the suggestion stays approved."""
+        sid = start()["coding_session_id"]
+        [guid] = approved(sid, ("Trust", QUOTE))
+
+        def end_the_transaction(self, *args, **kwargs):
+            self.conn.rollback()
+            raise sqlite3.OperationalError("planted")
+        monkeypatch.setattr(QualcoderDatabase, "add_journal_entry",
+                            end_the_transaction)
+        failed = json.loads(server.apply_codings(coding_session_id=sid))
+        assert failed["error"].endswith(texts.APPLY_JOURNAL_ROLLED_BACK)
+        assert failed["applied_before_failure"] == 1
+        assert Path(failed["backup_path"]).exists()
+        assert count(project, "code_text") == 0
+        assert count(project, "journal") == 0
+        assert server.session_manager.load_session(
+            sid).get_suggestion_by_guid(guid).status == "approved"
+
+    def test_undo_takes_the_entry_back_with_the_codings(self, project):
+        """Test 9: the batch's undo preview counts the entry beside its
+        coding, and the undo removes both."""
+        sid = start()["coding_session_id"]
+        approved(sid, ("Trust", QUOTE))
+        receipt = receipt_of(server.apply_codings(coding_session_id=sid))
+        preview = json.loads(server.undo_changes(receipts=[receipt]))
+        assert preview["preview"]["rows"] == {
+            "removed": {"code_text": 1, "journal": 1}}
+        done = undo_run(receipt)
+        assert done.get("success") is True, done
+        assert journal() == []
+        assert count(project, "code_text") == 0
+
+
+# ---------------------------------------------------------------------------
+# Part 2, test 11: the run's note after the entries are rewritten
+# ---------------------------------------------------------------------------
+
+class TestTheRunsNoteOnEntriesAlreadyWritten:
+
+    @pytest.mark.parametrize("extra, said", [
+        ({"rewrite_memos": True}, False),
+        ({"rewrite_memos": True, "memo_scope": "file"}, True),
+        ({}, True),
+    ], ids=["across the whole project", "this file's notes alone",
+            "no notes rewritten"])
+    def test_said_unless_the_run_rewrote_them(self, project, monkeypatch,
+                                              extra, said):
+        """The run's note says that entries already written keep the name
+        until a run rewrites them, unless this run rewrote the notes
+        across the whole project; nothing else in the note changes."""
+        done, _text, ids = the_run(project, monkeypatch, extra=extra)
+        assert done.get("success") is True, done
+        listed = sorted([ids["whole_word"], ids["inside_a_word"]])
+        places = {ids["whole_word"]: KEPT_IN_PROJECT,
+                  ids["inside_a_word"]: KEPT_ON_THIS_COMPUTER}
+        assert names_note(done) == \
+            texts.PSEUDONYMISE_INSTRUCTION_NAMES_NOTE.format(
+                count=2, whole=1,
+                where=server._sessions_where(listed, places),
+                entries=(texts.PSEUDONYMISE_INSTRUCTION_NAMES_ENTRIES
+                         if said else ""))

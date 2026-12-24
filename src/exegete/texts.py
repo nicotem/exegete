@@ -3388,12 +3388,21 @@ CONTEXT_STALE_NOTE = ("not shown: the file's text at these positions no "
 CONTEXT_NOT_SHOWN_NOTE = (
     "not shown: the text around a passage is read from the file, and the "
     "session's project is not the one open; open it to see the text")
-# review_suggestions' refusals of context_sentences (v0.15.5)
+# review_suggestions' refusals and the last line of a page of a review in
+# pages (v0.15.5); a review that fits one answer has no such line
 CONTEXT_SENTENCES_REFUSAL = (
     "context_sentences must be a whole number from 1 to 10, or left out.")
 CONTEXT_SENTENCES_WITHOUT_CONTEXT = (
     "context_sentences sets how much text is shown around each passage, so "
     "it cannot be given with show_context=False.")
+REVIEW_LIMIT_REFUSAL = (
+    "limit must be a whole number from 1 to 5,000, or left out.")
+REVIEW_PAGE_SHOWN = "Suggestions {first} to {last} of {total} are shown here"
+REVIEW_PAGE_SHOWN_ONE = "Suggestion {first} of {total} is shown here"
+REVIEW_PAGE_NEXT = (
+    "{shown}. For the next ones, call review_suggestions again with the "
+    "same {arguments} and with cursor set to `{cursor}`.")
+REVIEW_PAGE_LAST = "{shown}: the review is complete."
 
 APPROVAL_WITHDRAWN = (
     "approval withdrawn: this proposal was approved and has changed, so it "
@@ -3483,7 +3492,9 @@ four times the passage is cut to one sentence either side of the
 passage; context_sentences, when given, sets how many sentences
 either side every passage gets. The sentences come from the
 passage's own paragraph or turn, a side cut to sentences is at most
-3,000 characters, and the review says how much is not shown.
+3,000 characters, and the review says how much is not shown. A long
+review comes in pages: each says which suggestions it shows of how
+many and, until the last, gives the cursor for the next.
 edit_suggestion edits a span in place.
 
 Span alternatives: a pending, unadjusted suggestion may carry
@@ -3502,6 +3513,10 @@ Args:
     context_sentences: Sentences either side of each passage, a whole
         number from 1 to 10 (default: left out, the whole paragraph or
         turn, or one sentence either side in a long one)
+    limit: The most suggestions on a page, 1 to 5,000 (default: left
+        out, as many as fit in one answer)
+    cursor: The cursor a page gave, for the next page (default: left
+        out, from the first suggestion)
 
 Returns:
     Detailed formatted information about the requested suggestions

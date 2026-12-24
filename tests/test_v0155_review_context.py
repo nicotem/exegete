@@ -19,9 +19,11 @@ paragraph keeps to that paragraph too, in the review's preview and when
 applied.
 
 The researcher can ask for 1 to 10 sentences either side of every
-passage (context_sentences); the heading says when a side was cut where
-no sentence end was read, and a passage across a paragraph break is
-shown in its paragraphs.
+passage (context_sentences), and a long review comes in pages, each
+within parts.BOUND but for a suggestion over it alone, walked with a
+cursor bound to the session and the suggestions named; the heading says
+when a side was cut where no sentence end was read, and a passage across
+a paragraph break is shown in its paragraphs.
 
 Calls go through FastMCP's own call path, on the conftest's fixture
 project, with files of each test's own added to it; the refusals are
@@ -29,6 +31,7 @@ called directly, as tests/test_v012_novelty_cursors.py calls
 search_files, since FastMCP turns True and "3" into numbers first.
 """
 
+import base64
 import json
 import re
 from pathlib import Path
@@ -37,6 +40,7 @@ import pytest
 
 import exegete.server as server
 from exegete import parts
+from exegete.cursors import CURSOR_PREFIX
 
 from test_v014_coding_loop import (_sql, call, item, jcall, new_session,
                                    record)
@@ -290,11 +294,13 @@ def test_the_description_gives_the_codes_figures():
     assert f"longer than both {server._PARAGRAPH_CAP:,} characters" in review
     assert f"at most {server._CONTEXT_SIDE_CAP:,} characters" in review
     assert f"from 1 to {server.CONTEXT_SENTENCES_MOST} " in review
+    assert f"1 to {server.MAX_LIMIT:,} " in review
     assert (f"from 1 to {server.CONTEXT_SENTENCES_MOST}, "
             in server.CONTEXT_SENTENCES_REFUSAL)
+    assert f"from 1 to {server.MAX_LIMIT:,}, " in server.REVIEW_LIMIT_REFUSAL
     assert set(tools["review_suggestions"].parameters["properties"]) == {
         "coding_session_id", "suggestion_guids", "show_context",
-        "context_sentences"}
+        "context_sentences", "limit", "cursor"}
 
 def test_the_brief_gives_the_reviews_range():
     # the brief asks the researcher for a number the review takes, and
@@ -307,7 +313,7 @@ def test_the_brief_gives_the_reviews_range():
     assert "context_sentences" in bullet and "show_context false" in bullet
 
 
-# Part 2: as many sentences as the researcher asks for
+# Part 2: as many sentences as the researcher asks for, and pages
 
 def numbered(count, words="of the long paragraph goes here"):
     """`count` sentences of the same length, each named by its number."""
@@ -318,6 +324,50 @@ def places(page):
     """The places of the suggestions a page of the review shows."""
     return [int(n) for n in re.findall(r"^\*\*Suggestion (\d+)\*\* \(GUID",
                                        page, re.M)]
+
+
+def next_cursor(page):
+    """The cursor a page gives for the next one, or None on the last."""
+    found = re.findall(rf"`({re.escape(CURSOR_PREFIX)}[^`]+)`", page)
+    return found[-1] if found else None
+
+
+def walk(sid, **args):
+    """Every page of a review from the first, each asked for with `args`;
+    each page starts after the one before."""
+    pages, cursor, shown = [], None, 0
+    while True:
+        page = call("review_suggestions", coding_session_id=sid, **args,
+                    **({"cursor": cursor} if cursor else {}))
+        assert places(page) and places(page)[0] == shown + 1, page[-600:]
+        pages.append(page)
+        shown = places(page)[-1]
+        cursor = next_cursor(page)
+        if cursor is None:
+            return pages
+
+
+def many(db_path, count=1200, file_id=41):
+    """A file of `count` short paragraphs, and a suggestion recorded on the
+    first sentence of each."""
+    said = [f"Sentence number {i} goes on about the week."
+            for i in range(1, count + 1)]
+    _sql(db_path, "INSERT INTO source (id, name, fulltext, owner, date) "
+         "VALUES (?, ?, ?, 'T', '2024-01-01')",
+         (file_id, f"f{file_id}.txt",
+          "\n\n".join(f"{s} And then it stops for a while." for s in said)))
+    sid = new_session(file_ids=[file_id])
+    guids = [r["guid"] for r in record(
+        sid, *[item(s, file_id=file_id) for s in said])["recorded"]]
+    assert len(guids) == count
+    return sid, guids
+
+
+def complete(first, total):
+    """The last line of the last page of a review in pages."""
+    return server.REVIEW_PAGE_LAST.format(
+        shown=server.REVIEW_PAGE_SHOWN.format(first=first, last=total,
+                                              total=total))
 
 
 class TestAsManySentencesAsAsked:
@@ -382,6 +432,9 @@ class TestAsManySentencesAsAsked:
         ({"context_sentences": "3"}, "CONTEXT_SENTENCES_REFUSAL"),
         ({"context_sentences": 3, "show_context": False},
          "CONTEXT_SENTENCES_WITHOUT_CONTEXT"),
+        ({"limit": 0}, "REVIEW_LIMIT_REFUSAL"),
+        ({"limit": 5001}, "REVIEW_LIMIT_REFUSAL"),
+        ({"limit": True}, "REVIEW_LIMIT_REFUSAL"),
     ])
     def test_j_refused_before_the_session_is_read(self, setup_server,
                                                   args, refusal):
@@ -393,7 +446,8 @@ class TestAsManySentencesAsAsked:
     def test_j_the_ends_of_each_range_are_taken(self, setup_server,
                                                 qualcoder_db_path):
         sid, _, _, _ = reviewed(qualcoder_db_path, f"{PASSAGE} {LONG}")
-        for args in ({"context_sentences": 1}, {"context_sentences": 10}):
+        for args in ({"context_sentences": 1}, {"context_sentences": 10},
+                     {"limit": 1}, {"limit": server.MAX_LIMIT}):
             assert places(server.review_suggestions(sid, **args)) == [1]
 
     def test_o_the_sessions_information_takes_no_number(
@@ -460,3 +514,155 @@ class TestWhatTheHeadingSays:
             else:
                 assert "[…" not in review and "in its paragraphs" in heading
 
+
+class TestPages:
+
+    def test_k_1200_suggestions_walked_with_the_cursor(
+            self, setup_server, qualcoder_db_path):
+        # (k) more suggestions than their GUIDs alone could name in one
+        # answer, with the text around them and without
+        sid, guids = many(qualcoder_db_path)
+        assert parts.host_bytes(json.dumps(guids)) > parts.BOUND
+        for show in (True, False):
+            pages = walk(sid, show_context=show)
+            assert len(pages) > 2
+            shown = [place for page in pages for place in places(page)]
+            assert shown == list(range(1, len(guids) + 1))
+            for page in pages:
+                assert parts.host_bytes(page) <= parts.BOUND
+                assert f"**Review of {len(guids)} Suggestion(s)**" in page
+                for place in places(page):
+                    assert (f"**Suggestion {place}** (GUID: "
+                            f"`{guids[place - 1]}`)") in page
+            assert server.READING_NOTE in pages[0]
+            assert not any(server.READING_NOTE in p for p in pages[1:])
+            assert complete(places(pages[-1])[0], len(guids)) in pages[-1]
+            # the cursor: a place, never the list or a participant's words
+            cursors = [next_cursor(page) for page in pages[:-1]]
+            lengths = [len(c) for c in cursors]
+            assert max(lengths) < 200 and max(lengths) - min(lengths) <= 8
+            for page, token in zip(pages, cursors):
+                body = token[len(CURSOR_PREFIX):]
+                data = json.loads(base64.urlsafe_b64decode(
+                    body + "=" * (-len(body) % 4)))
+                last = places(page)[-1]
+                assert data["k"] == [guids[last - 1], last]
+                assert data["n"] == last and data["d"] == []
+                assert set(data) == {"t", "f", "k", "n", "d"}
+
+    def test_l_the_cursor_is_bound_to_the_list_walked(
+            self, setup_server, qualcoder_db_path):
+        # (l) how much a page shows may change between pages; the list
+        # walked may not
+        sid, guids = many(qualcoder_db_path, count=30)
+        assert [places(p) for p in walk(sid, limit=10)] == [
+            list(range(1, 11)), list(range(11, 21)), list(range(21, 31))]
+        first = call("review_suggestions", coding_session_id=sid, limit=10)
+        cursor = next_cursor(first)
+        for args, shown in (({"context_sentences": 2, "limit": 10}, 20),
+                            ({"show_context": False, "limit": 10}, 20),
+                            ({"limit": 5}, 15), ({}, 30)):
+            page = call("review_suggestions", coding_session_id=sid,
+                        cursor=cursor, **args)
+            assert places(page) == list(range(11, shown + 1)), args
+        # a decision moves nothing, and a suggestion recorded since comes
+        # after the rest
+        call("update_suggestion_status", coding_session_id=sid,
+             approve=guids[:3])
+        added = record(sid, item(f"Sentence number 7 goes on about the "
+                                 f"week.", code="Coping", file_id=41))
+        page = call("review_suggestions", coding_session_id=sid,
+                    cursor=cursor)
+        assert places(page) == list(range(11, 32))
+        assert f"`{added['recorded'][0]['guid']}`" in page
+        refused = {"error": server.cursor_invalid_message(
+            "review_suggestions")}
+        other = jcall("search_files", pattern="Sentence", search_content=True,
+                      limit=1)["page"]["next_cursor"]
+        assert other
+        for args in ({"cursor": other},
+                     {"cursor": cursor, "suggestion_guids": guids[:20]},
+                     {"cursor": cursor, "suggestion_guids": guids}):
+            assert jcall("review_suggestions", coding_session_id=sid,
+                         **args) == refused, args
+        another = new_session(file_ids=[41])
+        record(another, item("Sentence number 9 goes on about the week.",
+                             file_id=41))
+        assert jcall("review_suggestions", coding_session_id=another,
+                     cursor=cursor) == refused
+        # pending suggestions discarded: the cursor's place holds another
+        # suggestion, then none
+        record(sid, *[item(f"Sentence number {i} goes on about the week.",
+                           file_id=41) for i in range(11, 26)], replace=True)
+        assert len(places(call("review_suggestions",
+                               coding_session_id=sid))) == 18
+        assert jcall("review_suggestions", coding_session_id=sid,
+                     cursor=cursor) == refused
+        record(sid, item("Sentence number 26 goes on about the week.",
+                         file_id=41), replace=True)
+        assert jcall("review_suggestions", coding_session_id=sid,
+                     cursor=cursor) == refused
+
+    def test_m_a_passage_over_the_bound_comes_alone(self, setup_server,
+                                                    qualcoder_db_path):
+        # (m) a passage has no length cap: one over the bound alone is a
+        # page of its own, and the pages either side stay within it
+        big = ("The deadlines pile up every week and nobody says a "
+               "word. " * 900).strip()
+        assert len(big) > 50000
+        text = f"{PASSAGE}\n\n{big}\n\nThen I go running."
+        sid, _, _, _ = reviewed(qualcoder_db_path, text, PASSAGE, big,
+                                "Then I go running.")
+        pages = walk(sid)
+        assert [places(page) for page in pages] == [[1], [2], [3]]
+        sizes = [parts.host_bytes(page) for page in pages]
+        assert sizes[1] > parts.BOUND
+        assert sizes[0] <= parts.BOUND and sizes[2] <= parts.BOUND
+
+    def test_n_the_list_named_decides_the_offers_previews(
+            self, setup_server, qualcoder_db_path):
+        # (n) five named: each offer with its text; all 1,200 named, the
+        # last page of five shows the offers without it, as the others do
+        sid, guids = many(qualcoder_db_path)
+        five = call("review_suggestions", coding_session_id=sid,
+                    suggestion_guids=guids[:5])
+        assert five.count("↔ longer (paragraph, ") == 5
+        assert "↔ Span alternatives:" not in five
+        pages, cursor, shown = [], None, 0
+        while cursor is not None or not pages:
+            rest = len(guids) - shown
+            page = call("review_suggestions", coding_session_id=sid,
+                        suggestion_guids=guids,
+                        **({"limit": rest - 5} if rest > 5 else {}),
+                        **({"cursor": cursor} if cursor else {}))
+            assert places(page)[0] == shown + 1
+            pages.append(page)
+            shown, cursor = places(page)[-1], next_cursor(page)
+        assert shown == len(guids) and len(places(pages[-1])) == 5
+        assert all(parts.host_bytes(page) <= parts.BOUND for page in pages)
+        assert pages[-1].count("↔ Span alternatives:") == 5
+        assert "↔ longer" not in pages[-1]
+        assert "suggestion_guids" in pages[0].splitlines()[-1]
+
+    def test_the_bound_holds_where_no_sentence_end_is_read(
+            self, setup_server, qualcoder_db_path):
+        # (Part 1's review, point 4) ten passages in long paragraphs with no
+        # sentence end the rule reads, each side up to 3,000 characters:
+        # more than one answer holds, whatever context_sentences is
+        unpunctuated = "and then we carried on with the work " * 95
+        chinese = "我们每天都在工作" * 440
+        for file_id, half, passage in (
+                (36, unpunctuated, "we were told of deadline {i} again"),
+                (37, chinese, "压力很大{i}")):
+            passages = [passage.format(i=i) for i in range(10)]
+            text = "\n\n".join(f"{half}{p} {half}" for p in passages)
+            sid, _, _, _ = reviewed(qualcoder_db_path, text, *passages,
+                                    file_id=file_id)
+            for args in ({}, {"context_sentences": 1},
+                         {"context_sentences": 10}):
+                pages = walk(sid, **args)
+                assert len(pages) > 1, args
+                assert [n for p in pages for n in places(p)] == list(
+                    range(1, 11))
+                for page in pages:
+                    assert parts.host_bytes(page) <= parts.BOUND, args

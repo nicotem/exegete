@@ -150,6 +150,7 @@ from .cursors import (
     CURSOR_TOO_LONG,
     DATABASE_CHANGED_NOTE,
     TAG_CODED_SEGMENTS,
+    TAG_REVIEW_SUGGESTIONS,
     TAG_SEARCH_CODED_TEXT,
     TAG_SEARCH_FILES,
     CursorError,
@@ -406,6 +407,11 @@ from .texts import (
     CONTEXT_NOT_SHOWN_NOTE,
     CONTEXT_SENTENCES_REFUSAL,
     CONTEXT_SENTENCES_WITHOUT_CONTEXT,
+    REVIEW_LIMIT_REFUSAL,
+    REVIEW_PAGE_SHOWN,
+    REVIEW_PAGE_SHOWN_ONE,
+    REVIEW_PAGE_NEXT,
+    REVIEW_PAGE_LAST,
     APPROVAL_WITHDRAWN,
     REASONING_NOT_TEXT,
     REASON_MISSING,
@@ -9272,22 +9278,23 @@ def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str, str]:
     return heading, before, after
 
 
-def _contexts_for_display(session: AICodingSession,
-                          suggestions: List[CodingSuggestion],
-                          with_alternatives: bool = False,
-                          sentences: Optional[int] = None
-                          ) -> Dict[str, Tuple[Optional[Dict[str, Any]],
-                                               Optional[str]]]:
-    """The text each suggestion is shown with, read from the file now, or
-    None with the reason: the session's project is not the one open (file
-    ids mean nothing in another project), or the file no longer holds the
-    passage. Nothing stored is ever shown (owner ruling 25, question 9).
-    Used by review_suggestions and get_coding_session_info alike. With
-    `with_alternatives`, the context also carries the shorter and longer
-    spans computed from the same text, with their previews ("alternatives"),
-    which is the only place a span's text is shown; `sentences` is the
-    review's context_sentences, which get_coding_session_info never
-    gives."""
+def _context_reader(session: AICodingSession,
+                    with_alternatives: bool = False,
+                    sentences: Optional[int] = None
+                    ) -> Callable[[CodingSuggestion],
+                                  Tuple[Optional[Dict[str, Any]],
+                                        Optional[str]]]:
+    """A reader of the text each suggestion is shown with, one suggestion
+    at a time (v0.15.5, so that a page of the review reads the files for
+    the suggestions it shows alone): the context read from the file now,
+    or None with the reason: the session's project is not the one open
+    (file ids mean nothing in another project), or the file no longer
+    holds the passage. Nothing stored is ever shown (owner ruling 25,
+    question 9). The project is checked once, when the reader is made,
+    and each file is read once. With `with_alternatives`, the context
+    also carries the shorter and longer spans computed from the same
+    text, with their previews ("alternatives"), which is the only place a
+    span's text is shown; `sentences` is the review's context_sentences."""
     try:
         open_here = _check_session_project(session) is None
     except ProjectFileKindError:
@@ -9299,35 +9306,46 @@ def _contexts_for_display(session: AICodingSession,
     except Exception:
         open_here = False
     if not open_here:
-        return {sugg.guid: (None, CONTEXT_NOT_SHOWN_NOTE)
-                for sugg in suggestions}
+        return lambda sugg: (None, CONTEXT_NOT_SHOWN_NOTE)
     ro_db = get_db()
     cache: Dict[int, Optional[Dict[str, Any]]] = {}
     units: Dict[int, Any] = {}
-    out: Dict[str, Tuple[Optional[Dict[str, Any]], Optional[str]]] = {}
-    for sugg in suggestions:
+
+    def read(sugg: CodingSuggestion) -> Tuple[Optional[Dict[str, Any]],
+                                              Optional[str]]:
         if sugg.file_id not in cache:
             cache[sugg.file_id] = ro_db.get_file_content(sugg.file_id)
         text = (cache[sugg.file_id] or {}).get("content") or ""
         span = text[sugg.start_pos:sugg.end_pos] if (
             isinstance(sugg.start_pos, int) and isinstance(sugg.end_pos, int)
             and 0 <= sugg.start_pos < sugg.end_pos <= len(text)) else None
-        if span is not None and span in (
+        if span is None or span not in (
                 sugg.segment_text, sugg.segment_text.replace("\u2029", "\n")):
-            if sugg.file_id not in units:
-                units[sugg.file_id] = _transcript_units(text)
-            context = _passage_context(text, sugg.start_pos, sugg.end_pos,
-                                       units[sugg.file_id], sentences)
-            if with_alternatives:
-                context["alternatives"] = [
-                    {**alt, "preview": _span_preview(
-                        text[alt["start_pos"]:alt["end_pos"]])}
-                    for alt in _compute_span_alternatives(
-                        text, sugg.start_pos, sugg.end_pos)]
-            out[sugg.guid] = (context, None)
-        else:
-            out[sugg.guid] = (None, CONTEXT_STALE_NOTE)
-    return out
+            return None, CONTEXT_STALE_NOTE
+        if sugg.file_id not in units:
+            units[sugg.file_id] = _transcript_units(text)
+        context = _passage_context(text, sugg.start_pos, sugg.end_pos,
+                                   units[sugg.file_id], sentences)
+        if with_alternatives:
+            context["alternatives"] = [
+                {**alt, "preview": _span_preview(
+                    text[alt["start_pos"]:alt["end_pos"]])}
+                for alt in _compute_span_alternatives(
+                    text, sugg.start_pos, sugg.end_pos)]
+        return context, None
+
+    return read
+
+
+def _contexts_for_display(session: AICodingSession,
+                          suggestions: List[CodingSuggestion]
+                          ) -> Dict[str, Tuple[Optional[Dict[str, Any]],
+                                               Optional[str]]]:
+    """The text each suggestion is shown with, by GUID, as
+    _context_reader reads it: get_coding_session_info's, whose text
+    around each passage is the review's with context_sentences left out."""
+    read = _context_reader(session)
+    return {sugg.guid: read(sugg) for sugg in suggestions}
 
 
 def _scope_refusal(session: AICodingSession, outside: str,
@@ -9696,6 +9714,80 @@ def _is_count(value: Any, most: int) -> bool:
             and 1 <= value <= most)
 
 
+def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
+                  place: int, context: Optional[Dict[str, Any]],
+                  note: Optional[str], show_context: bool,
+                  small_subset: bool) -> str:
+    """One suggestion's lines in the review, numbered by its place in the
+    list reviewed (v0.15.5: one helper, so that a page measures each
+    suggestion once, and a line a later release adds to a reviewed
+    suggestion is added in one place)."""
+    output = [f"\n{'='*70}", f"**Suggestion {place}** (GUID: `{sugg.guid}`)"]
+    adjusted = getattr(sugg, "adjusted", False)
+    output.append(f"Status: {_status_in_words(session, sugg)}"
+                  + (" (adjusted)" if adjusted else ""))
+    output.append(f"\n**File:** {sugg.file_name} (ID: {sugg.file_id})"
+                  f", position {sugg.start_pos}-{sugg.end_pos}")
+    # The order the researcher reads it in (the reading's item 20):
+    # the question, the passage in its paragraph or turn, then the
+    # code, the reading and the reason
+    if context is not None and context.get("turn_before"):
+        output.append(
+            "\n**Earlier turn by another speaker** (the nearest, by "
+            "speaker labels):" if context["turn_before_count"] == 1 else
+            "\n**Earlier turns by other speakers** (the nearest, by "
+            "speaker labels, is short and has no question mark, so the "
+            "one before it is shown too):")
+        output.append(f"```\n{context['turn_before']}\n```")
+    if context is not None and (context["before"] or context["after"]):
+        heading, before, after = _context_as_shown(context)
+        output.append(heading)
+        output.append(f"```\n{before}⟦{sugg.segment_text}⟧{after}\n```")
+    else:
+        output.append(f"\n**Passage:**")
+        output.append(f"```\n{sugg.segment_text}\n```")
+        if note is not None:
+            output.append(f"Text around it: {note}")
+    output.append(f"**Code:** {sugg.code_name} (ID: {sugg.code_id})")
+    no_label = (READING_CLEARED if getattr(sugg, "reading_cleared", False)
+                else READING_NOT_GIVEN)
+    output.append(f"**Reading:** "
+                  f"{reading_in_words(sugg.reading) or no_label}")
+    output.append(f"**Reason:** {sugg.reasoning}")
+
+    # Span alternatives: one line each, unit-glossed; previews only in
+    # the show_context detail view for small guid subsets (token cost),
+    # made from the file now where the passage still matches in the
+    # open project, else the gloss alone (nothing stored is shown);
+    # nothing in the compact listing; no offers on adjusted spans
+    alternatives = getattr(sugg, "span_alternatives", None) or []
+    if (alternatives and session.shown_status(sugg) == "pending"
+            and not adjusted and show_context):
+        # the passage's unit named with the passage line's word
+        unit = context["unit"] if context is not None else None
+        if small_subset and context is not None:
+            for a in context.get("alternatives", []):
+                output.append(f"↔ {_alternative_gloss(a, unit)}: "
+                              f"“{a['preview']}”")
+        elif small_subset:
+            for a in alternatives:
+                output.append(f"↔ {_alternative_gloss(a)}")
+        else:
+            picks = " / ".join(_alternative_gloss(a, unit)
+                               for a in alternatives)
+            output.append(f"↔ Span alternatives: {picks}; apply with "
+                          f"edit_suggestion(use_alternative=...)")
+    return "\n".join(output)
+
+
+def _answer_size(text: str) -> int:
+    """The bytes `text` adds to an answer as the host carries it
+    (parts.host_bytes, without the wrapper): JSON escapes each character
+    alone, so the sizes of the parts of an answer add up exactly, with 2
+    for each line break that joins two of them."""
+    return parts.host_bytes(text) - parts.host_bytes("")
+
+
 @mcp.tool(annotations=TOOL_READS)
 @_tool_guard
 @_with_description(texts.REVIEW_SUGGESTIONS_DESCRIPTION)
@@ -9703,13 +9795,15 @@ def review_suggestions(
     coding_session_id: str,
     suggestion_guids: Optional[List[str]] = None,
     show_context: bool = True,
-    context_sentences: Optional[int] = None
+    context_sentences: Optional[int] = None,
+    limit: Optional[int] = None,
+    cursor: Optional[str] = None
 ) -> str:
     # Bridge fix: some MCP middleware strips arguments named
     # 'session_id' (reserved for its own routing); the tool
     # argument is coding_session_id, aliased for the body.
     session_id = coding_session_id
-    # The number of sentences is refused before the session is read, as
+    # How much each page shows is refused before the session is read, as
     # search_files refuses max_matches_per_file, never held to a bound
     # (v0.15.5)
     if context_sentences is not None and not _is_count(
@@ -9717,6 +9811,23 @@ def review_suggestions(
         return json.dumps({"error": CONTEXT_SENTENCES_REFUSAL})
     if context_sentences is not None and not show_context:
         return json.dumps({"error": CONTEXT_SENTENCES_WITHOUT_CONTEXT})
+    if limit is not None and not _is_count(limit, MAX_LIMIT):
+        return json.dumps({"error": REVIEW_LIMIT_REFUSAL})
+    # The cursor is bound to the list walked, the session and the
+    # suggestions named in their order, and to nothing else, so that a
+    # page may ask for more or less text or fewer suggestions (v0.15.5)
+    named = list(suggestion_guids) if suggestion_guids else None
+    fingerprint = fingerprint_arguments(TAG_REVIEW_SUGGESTIONS, {
+        "coding_session_id": session_id, "suggestion_guids": named})
+    after = None
+    if cursor is not None:
+        try:
+            after, _, _ = decode_cursor(cursor, TAG_REVIEW_SUGGESTIONS,
+                                        fingerprint, (str, int))
+        except CursorError as e:
+            return json.dumps({"error": (
+                CURSOR_TOO_LONG if str(e) == CURSOR_TOO_LONG
+                else cursor_invalid_message("review_suggestions"))})
     if not session_manager.session_exists(session_id):
         return json.dumps({"error": f"Session {session_id} not found"})
 
@@ -9726,12 +9837,17 @@ def review_suggestions(
     if mismatch is not None:
         return json.dumps(mismatch, indent=2)
 
-    # Get suggestions to show; a GUID that names none is said, not dropped
+    # Get suggestions to show; a GUID that names none is said, not dropped.
+    # The session's GUIDs are indexed once, the first of each as
+    # get_suggestion_by_guid finds it, so naming many costs no more a page
     not_found = []
     if suggestion_guids:
+        by_guid: Dict[str, CodingSuggestion] = {}
+        for sugg in session.suggestions:
+            by_guid.setdefault(sugg.guid, sugg)
         suggestions = []
         for guid in suggestion_guids:
-            sugg = session.get_suggestion_by_guid(guid)
+            sugg = by_guid.get(guid)
             if sugg is None:
                 not_found.append(guid)
             else:
@@ -9744,87 +9860,78 @@ def review_suggestions(
     if not suggestions:
         return "No suggestions found." + (f"\n{missing_line}"
                                           if missing_line else "")
+    # The page after the cursor's: only while the list still holds the
+    # cursor's suggestion at its place (record_suggestions with
+    # replace=True discards pending ones, and the places after them move)
+    start, total = 0, len(suggestions)
+    if after is not None:
+        guid, place = after
+        if not 1 <= place < total or suggestions[place - 1].guid != guid:
+            return json.dumps({"error": cursor_invalid_message(
+                "review_suggestions")})
+        start = place
 
-    # A session that came with the project says so first (v0.15.4)
+    # A session that came with the project says so first (v0.15.4); the
+    # header stands on every page
     output = _came_with_project_lines(session)
     output.append(f"**Review of {len(suggestions)} Suggestion(s)**\n")
-    if missing_line:
+    if missing_line and start == 0:
         output.append(missing_line)
     # What the reading means, once: at a review of a session none of whose
     # suggestions has been decided yet (stateless, so a read-only tool
     # writes nothing to say it only once)
-    if session.suggestions and all(session.shown_status(s) == "pending"
-                                   for s in session.suggestions):
+    if start == 0 and session.suggestions and all(
+            session.shown_status(s) == "pending" for s in session.suggestions):
         output.append(READING_NOTE)
 
+    # The offers' previews are decided by the list named, never by a page
     small_subset = bool(suggestion_guids) and len(suggestions) <= 5
-    contexts: Dict[str, Tuple[Optional[Dict[str, Any]], Optional[str]]] = {}
-    if show_context:
-        contexts = _contexts_for_display(session, suggestions,
-                                         with_alternatives=small_subset,
-                                         sentences=context_sentences)
+    read = (_context_reader(session, small_subset, context_sentences)
+            if show_context else (lambda sugg: (None, None)))
 
-    for i, sugg in enumerate(suggestions, 1):
-        output.append(f"\n{'='*70}")
-        output.append(f"**Suggestion {i}** (GUID: `{sugg.guid}`)")
-        adjusted = getattr(sugg, "adjusted", False)
-        output.append(f"Status: {_status_in_words(session, sugg)}"
-                      + (" (adjusted)" if adjusted else ""))
-        output.append(f"\n**File:** {sugg.file_name} (ID: {sugg.file_id})"
-                      f", position {sugg.start_pos}-{sugg.end_pos}")
-        # The order the researcher reads it in (the reading's item 20):
-        # the question, the passage in its paragraph or turn, then the
-        # code, the reading and the reason
-        context, note = (contexts[sugg.guid] if show_context
-                         else (None, None))
-        if context is not None and context.get("turn_before"):
-            output.append(
-                "\n**Earlier turn by another speaker** (the nearest, by "
-                "speaker labels):" if context["turn_before_count"] == 1 else
-                "\n**Earlier turns by other speakers** (the nearest, by "
-                "speaker labels, is short and has no question mark, so the "
-                "one before it is shown too):")
-            output.append(f"```\n{context['turn_before']}\n```")
-        if context is not None and (context["before"] or context["after"]):
-            heading, before, after = _context_as_shown(context)
-            output.append(heading)
-            output.append(f"```\n{before}⟦{sugg.segment_text}⟧{after}\n```")
-        else:
-            output.append(f"\n**Passage:**")
-            output.append(f"```\n{sugg.segment_text}\n```")
-            if note is not None:
-                output.append(f"Text around it: {note}")
-        output.append(f"**Code:** {sugg.code_name} (ID: {sugg.code_id})")
-        no_label = (READING_CLEARED if getattr(sugg, "reading_cleared", False)
-                    else READING_NOT_GIVEN)
-        output.append(f"**Reading:** "
-                      f"{reading_in_words(sugg.reading) or no_label}")
-        output.append(f"**Reason:** {sugg.reasoning}")
+    def closing(last: int) -> Optional[str]:
+        """The page's last line, when it ends at place `last`: none for a
+        review that fits one answer."""
+        if start == 0 and last == total:
+            return None
+        shown = (REVIEW_PAGE_SHOWN_ONE if last == start + 1
+                 else REVIEW_PAGE_SHOWN).format(first=start + 1, last=last,
+                                                total=total)
+        if last == total:
+            return REVIEW_PAGE_LAST.format(shown=shown)
+        return REVIEW_PAGE_NEXT.format(
+            shown=shown,
+            arguments=("coding_session_id and suggestion_guids" if named
+                       else "coding_session_id"),
+            cursor=encode_cursor(TAG_REVIEW_SUGGESTIONS, fingerprint,
+                                 [suggestions[last - 1].guid, last], last,
+                                 None))
 
-        # Span alternatives: one line each, unit-glossed; previews only in
-        # the show_context detail view for small guid subsets (token cost),
-        # made from the file now where the passage still matches in the
-        # open project, else the gloss alone (nothing stored is shown);
-        # nothing in the compact listing; no offers on adjusted spans
-        alternatives = getattr(sugg, "span_alternatives", None) or []
-        if (alternatives and session.shown_status(sugg) == "pending"
-                and not adjusted and show_context):
-            # the passage's unit named with the passage line's word
-            unit = context["unit"] if context is not None else None
-            if small_subset and context is not None:
-                for a in context.get("alternatives", []):
-                    output.append(f"↔ {_alternative_gloss(a, unit)}: "
-                                  f"“{a['preview']}”")
-            elif small_subset:
-                for a in alternatives:
-                    output.append(f"↔ {_alternative_gloss(a)}")
-            else:
-                picks = " / ".join(_alternative_gloss(a, unit)
-                                   for a in alternatives)
-                output.append(f"↔ Span alternatives: {picks}; apply with "
-                              f"edit_suggestion(use_alternative=...)")
-
-    return "\n".join(output)
+    # A page: the first suggestion always, then each next one while the
+    # answer with its closing line stays within parts.BOUND and the limit
+    # is not reached, so a suggestion over the bound alone has a page of
+    # its own; only the suggestions shown are read from the files
+    page = ["\n".join(output)]
+    used = parts.host_bytes(page[0])
+    for place in range(start + 1, total + 1):
+        if limit is not None and len(page) > limit:
+            break
+        sugg = suggestions[place - 1]
+        context, note = read(sugg)
+        entry = _review_entry(session, sugg, place, context, note,
+                              show_context, small_subset)
+        cost = _answer_size(entry) + 2
+        last_line = closing(place)
+        if len(page) > 1 and used + cost + (
+                _answer_size(last_line) + 2 if last_line else 0
+        ) > parts.BOUND:
+            break
+        page.append(entry)
+        used += cost
+    last_line = closing(start + len(page) - 1)
+    if last_line:
+        page.append(last_line)
+    return "\n".join(page)
 
 
 @mcp.tool(annotations=TOOL_CHANGES)

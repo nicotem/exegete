@@ -2001,8 +2001,10 @@ Args:
             hides (the result then says the filter was bypassed)
 
 Returns:
-    JSON with per_code rows, an overall block, the scope, and the
-    method texts that say exactly what each number means
+    JSON with per_code rows, each counting its differing_passages
+    (stretches of a file that one side coded with the code and the
+    other did not, in whole or in part), an overall block, the scope,
+    and the method texts that say exactly what each number means
 
 Example:
     "Compare my coding with the AI's for the Stress code"

@@ -8036,6 +8036,12 @@ def _coder_role(name: str, ai_names: Sequence[str]) -> str:
     return "human_or_unknown"
 
 
+def _differing_passages_total(per_code: Sequence[Dict[str, Any]]) -> int:
+    """compare_coders' overall count of differing passages: its codes'
+    counts added up (COMPARISON_METHOD["differing_passages"])."""
+    return sum(entry["differing_passages"] for entry in per_code)
+
+
 @mcp.tool(annotations=TOOL_READS)
 @_tool_guard
 @_with_description(texts.COMPARE_CODERS_DESCRIPTION)
@@ -8195,7 +8201,7 @@ def compare_coders(coder_a: Optional[str] = None,
 
     for code in codes:
         cid = code["code_id"]
-        totals = {"coded_a": 0, "coded_b": 0, "both": 0}
+        totals = {"coded_a": 0, "coded_b": 0, "both": 0, "differing": 0}
         file_rows: List[Dict[str, Any]] = []
         overlap_a: List[int] = []
         overlap_b: List[int] = []
@@ -8222,6 +8228,7 @@ def compare_coders(coder_a: Optional[str] = None,
             coded_a = db_._span_length(merged_a)
             coded_b = db_._span_length(merged_b)
             both = db_._intersection_length(merged_a, merged_b)
+            differing = len(db_._differing_passages(merged_a, merged_b))
             if coded_a or coded_b:
                 files_with_codings += 1
                 if fid in overlap_a or fid in overlap_b:
@@ -8232,10 +8239,12 @@ def compare_coders(coder_a: Optional[str] = None,
             totals["coded_a"] += coded_a
             totals["coded_b"] += coded_b
             totals["both"] += both
+            totals["differing"] += differing
             if per_file and (coded_a or coded_b):
                 row = {"file_id": fid, "file_name": file_info["file_name"]}
                 row.update(comparison_statistics(length, coded_a, coded_b,
                                                  both))
+                row["differing_passages"] = differing
                 file_rows.append(row)
 
         entry: Dict[str, Any] = {
@@ -8246,6 +8255,7 @@ def compare_coders(coder_a: Optional[str] = None,
         entry.update(comparison_statistics(total_characters,
                                            totals["coded_a"],
                                            totals["coded_b"], totals["both"]))
+        entry["differing_passages"] = totals["differing"]
         entry["files_in_scope"] = len(files)
         entry["files_with_codings"] = files_with_codings
         if per_file:
@@ -8305,6 +8315,7 @@ def compare_coders(coder_a: Optional[str] = None,
                                   / len(kappa_c_values), 4)
                             if kappa_c_values else None),
         },
+        "differing_passages": _differing_passages_total(per_code),
     }
     # The two means have different defined-sets: a code both coders
     # applied to every character in scope has kappa_qualcoder 1.0 and

@@ -1162,8 +1162,8 @@ declares, and each tool's own description says what each one does.
 > Meant for local models, and optional elsewhere. An unknown value
 > stops Exegete at startup, with a message giving the valid values. Measured on Python 3.13 with the libraries in
 > `uv.lock` (the serialised tool definitions: name, description and
-> input schema), the definitions run to about 210,000 characters for
-> `full`, roughly 53k tokens at four characters per token, and about
+> input schema), the definitions run to about 215,000 characters for
+> `full`, roughly 54k tokens at four characters per token, and about
 > 79,000 characters for `core`, roughly 20k tokens.
 > [docs/snapshot/](docs/snapshot/) gives the exact figures, in
 > `sizes.json`, and what Exegete sends the assistant before a project

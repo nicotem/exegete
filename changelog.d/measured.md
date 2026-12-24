@@ -7,7 +7,7 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 214,863 | 214,132 |
+| `full` (78 tools) | 215,010 | 214,132 |
 | `core` (26 tools) | 80,562 | 78,208 |
 | The opening text | 2,044 | 2,047 |
 | The full brief | 35,900 | 14,630 |
@@ -137,6 +137,14 @@ Python 3.13 with the libraries in `uv.lock`:
   sentence that the researcher can ask to see more or less of the text
   around a passage, and two that say how to ask and what to pass. The
   brief in `core` and the opening text do not change.
+- The count of differing passages adds 147 characters to `full`, all
+  in compare_coders, which is in `full` alone. Its description grows
+  from 3,036 characters to 3,181: what it returns now says that each
+  code's row counts its differing passages, the stretches of a file
+  that one side coded with the code and the other did not, in whole
+  or in part. The other 2 are the definition's escaping of the
+  description's two new line breaks. `core`, the opening text and
+  both briefs do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

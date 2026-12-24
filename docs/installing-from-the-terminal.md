@@ -579,7 +579,7 @@ reports place the practical minimum for work with many tools around
 **Step 3. Use the small tool set.** A model counts text in tokens,
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 78 tools by default, and the serialised tool definitions
-alone measure about 210,000 characters, roughly 53,000 tokens, against
+alone measure about 215,000 characters, roughly 54,000 tokens, against
 about 79,000 characters, roughly 20,000 tokens, for the 26 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
@@ -597,7 +597,7 @@ is asked to read Exegete's short brief at the start of each
 conversation, about 1,200 tokens. The schema and the short brief leave
 about 11k tokens of 32k for your transcript excerpts and conversation.
 At 16k the schema alone would not fit. For the full tool set, `full`,
-whose schema alone is about 53,000 tokens, 64k is not enough to work in.
+whose schema alone is about 54,000 tokens, 64k is not enough to work in.
 In `full`, the assistant is asked to read Exegete's full brief, on how
 to work with you, at the start of each conversation. It is about 9,000
 tokens. The schema and the brief together take about as much as a 64k
@@ -1089,7 +1089,7 @@ too.
   back on). OpenAI's pricing page: "Every MCP server adds more context
   to your messages and uses more of your limit. Disable MCP servers
   when you don’t need them." Exegete's tool descriptions are long
-  (about 210,000 characters with `full`; TOOLS.md says how that
+  (about 215,000 characters with `full`; TOOLS.md says how that
   was measured), so switch it off in chats that do not need it.
 - Problems and results, good or bad, go to
   [GitHub Issues](https://github.com/nicotem/exegete/issues): say which

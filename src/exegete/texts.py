@@ -3079,6 +3079,10 @@ COMPARISON_METHOD = {
     "agree_coded_only_pct": (
         "QualCoder's Agree coded only %: both / (both + a_only + "
         "b_only), the Jaccard index of the two coders' character sets."),
+    "differing_passages": (
+        "A differing passage is a stretch of one file, for one code, made "
+        "of the characters either side coded, joined where they overlap or "
+        "touch, that the two sides did not both code throughout."),
     "overall": (
         "Not shown by QualCoder. pooled treats every (code, character) "
         "pair as one item over codes with at least one coding in scope; "
@@ -3155,8 +3159,10 @@ Args:
             hides (the result then says the filter was bypassed)
 
 Returns:
-    JSON with per_code rows, an overall block, the scope, and the
-    method texts that say exactly what each number means
+    JSON with per_code rows, each counting its differing_passages
+    (stretches of a file that one side coded with the code and the
+    other did not, in whole or in part), an overall block, the scope,
+    and the method texts that say exactly what each number means
 
 Example:
     "Compare my coding with the AI's for the Stress code"

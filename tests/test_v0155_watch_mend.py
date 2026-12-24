@@ -10,9 +10,10 @@ from the same file, every function, class and value the function uses,
 and the file's imports from Python's standard library, and runs them in
 the file's order at the file's own lines. Where QualCoder's code has
 moved, or a statement the script leaves out could change what the
-function uses, the run stops before any of it runs, with a message that
-names what changed and, where it can, where QualCoder's package defines
-it now (LayoutChanged).
+function uses in a way the script reads (its docstring says which ways,
+and which it does not read), the run stops before any of it runs, with
+a message that names what changed and, where it can, where QualCoder's
+package defines it now (LayoutChanged).
 `--check` exits 2 when it cannot compare, which the watch tells from the
 1 of an outcome that changed.
 
@@ -516,9 +517,10 @@ def test_a_statement_not_run_that_could_change_a_value_stops_the_run(
 
 
 # Review round 2, the major: statements at the top of QualCoder's file
-# that the script does not run, and that run the file's own code without
-# a call written with parentheses: a decorator, a method or a lambda
-# handed to a call, a class made by a base or a metaclass of the file's.
+# that the script does not run, and that run code defined at the file's
+# top without a call written with parentheses: a decorator, a method or a
+# lambda handed to a call, a class made by a base or a metaclass defined
+# there.
 # Each adds the code page "cp1250" to the list the function reads; the
 # script before review round 2 loaded each without a stop, and the
 # function read "cp1252", the list as first written.
@@ -676,13 +678,14 @@ OWN_CODE = [
 
 @pytest.mark.parametrize("text, message", [case[1:] for case in OWN_CODE],
                          ids=[case[0] for case in OWN_CODE])
-def test_a_statement_not_run_that_runs_the_files_own_code_stops_the_run(
+def test_a_statement_not_run_that_runs_code_defined_at_the_top_stops_the_run(
         tmp_path, text, message):
     """A statement at the top of QualCoder's file that the script does
-    not run, and that runs the file's own code as QualCoder imports the
-    file with no call written with parentheses: QualCoder's import reads
-    "cp1250", and the run stops with a message naming the line, not with
-    the reading of the list as first written."""
+    not run, and that runs code defined at the file's top (a function or
+    class bound directly there, or a method of a value bound there) as
+    QualCoder imports the file with no call written with parentheses:
+    QualCoder's import reads "cp1250", and the run stops with a message
+    naming the line, not with the reading of the list as first written."""
     _, src = _tree(tmp_path, {DECODING: text})
     assert _imported(src / DECODING)[DECODE]("x") == "cp1250"
     with pytest.raises(parity.LayoutChanged) as caught:
@@ -920,7 +923,7 @@ def test_the_files_own_version_of_a_name_given_by_hand_stops_the_run(
      "which is not installed here."),
 ], ids=["module-moved", "name-not-in-the-stand-in",
         "relative-outside-the-package", "library-not-installed"])
-def test_an_import_inside_a_function_that_would_fail_stops_the_run(
+def test_an_import_of_a_module_neither_supplied_nor_installed_stops_the_run(
         tmp_path, monkeypatch, files, name, function, package, message):
     """Review round 1, row 6: an import inside a function the script
     takes was not checked before the function ran. The EPUB reader's
@@ -928,7 +931,11 @@ def test_an_import_inside_a_function_that_would_fail_stops_the_run(
     recorded ModuleNotFoundError for blocks.epub as a new difference in
     QualCoder's code; a relative import in the decoding function failed
     without naming the module or the line. With the stand-ins for
-    QualCoder's package that `QualCoder.__init__` sets."""
+    QualCoder's package that `QualCoder.__init__` sets. The run stops on
+    a module of QualCoder's with no stand-in, a name the stand-in does
+    not give, a relative import outside the package and a library not
+    installed; whether an installed library, or Python's own, holds the
+    module or the name imported is not checked (review round 3)."""
     _, src = _tree(tmp_path, files)
     stand_in = types.ModuleType("qualcoder")
     stand_in.__path__ = []

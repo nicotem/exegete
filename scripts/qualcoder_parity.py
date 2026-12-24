@@ -21,21 +21,32 @@ and, where it can, where QualCoder's package defines it now
 (`LayoutChanged`), when QualCoder's code is no longer where, or as, this
 script takes it (`_load`). It stops too on a statement at the top of the
 file that the script leaves out (`_unrun`) when that statement binds a
-name the functions use, or stores into it or into one of the file's
-values; calls the file's own code, a method of one of its values, or a
-builtin that reaches a module's names, a decorator counting as the call
-it makes; hands the file's own code to a call (its functions and
-classes, a lambda, or an attribute of one of its names, such as the
-method `PAGES.append`), or one of its values to a call other than a
-builtin or a literal's method; builds a class on a base, or with a
-metaclass, of the file's own; or is of another kind than a docstring,
-`pass`, an import, a definition, an assignment to names, a `try` block
-of imports, or a block for type checkers or for the file run as a
-program. What the script does not read may still make the functions work
-otherwise than in QualCoder: the file's own code reached in other ways,
-such as a function kept in a value and handed on under that value's
-name, or an operator, an attribute, a comprehension or a builtin such as
-`len` used on an object of one of the file's classes; what a library's
+name the functions use, or stores into it or into a name the file binds
+directly at its top (by a definition or an assignment, not inside a
+block); calls code defined at the file's top (a function or class bound
+directly there), a method of a value bound there, or a builtin that
+reaches a module's names, a decorator counting as the call it makes;
+hands such a function or class to a call, or a lambda, or an attribute
+of a name bound there (such as the method `PAGES.append`), or a value
+bound there to a call other than a builtin or a literal's method; builds
+a class on a base, or with a metaclass, bound directly at the file's
+top; or is of another kind than a docstring, `pass`, an import, a
+definition, an assignment to names, a `try` block of imports, or a block
+for type checkers or for the file run as a program. What the script
+does not read may still make the functions work otherwise than in
+QualCoder: what a `try` block of imports defines (a function or class
+defined in its `except`, `else` or `finally` and called or used there,
+or a name given by hand that the block binds); the file's code reached
+in other ways, such as a function kept in a value and handed on under
+that value's name, a builtin or the file's names reached through a
+module (`builtins.globals()`, `sys.modules[__name__]`), a lambda or a
+method handed inside another expression (a starred list, a conditional
+expression) or obtained with `getattr`, or an operator, an attribute, a
+comprehension or a builtin such as `len` used on an object of one of the
+file's classes; a builtin or a literal's method that changes a value
+handed to it, as `frozenset` uses up an iterator or `print` writes into
+a file object; whether an installed library, or Python's own, holds the
+module or the name a function imports inside its body; what a library's
 code or QualCoder's other modules do as the file is imported; and an
 assignment in the file to a name given by hand. The order of the steps
 around them follows `load_file_text` (`manage_files.py` 3213-3341 at
@@ -268,12 +279,16 @@ def _now_in(source: Path, name: str) -> str:
 
 
 def _unimportable(node, ns):
-    """Why an import inside a function this script takes would fail as
-    the function runs here, or None: what it imports, why, and a name to
-    look for in QualCoder's package (v0.15.5, review round 1). Of
-    QualCoder's own modules, only those the script stands in for (in
-    sys.modules) can be imported, and other libraries only when they
-    are installed."""
+    """Why an import inside a function this script takes cannot be given
+    here, or None: what it imports, why, and a name to look for in
+    QualCoder's package (v0.15.5, review round 1). Of QualCoder's own
+    modules, only those the script stands in for (in sys.modules) can be
+    imported, with a name only when the stand-in gives it; a relative
+    import needs the package (`__package__`); another library is refused
+    only when its package is not installed. Whether an installed
+    library, or Python's own, holds the module or the name imported is
+    not checked, and such an import may still fail as the function runs
+    (review round 3)."""
     if isinstance(node, ast.Import):
         wanted = [(alias.name, None) for alias in node.names]
     else:
@@ -410,22 +425,34 @@ def _unrun(node, module, kept, own, lazy, source):
     A definition, an assignment to names and a `try` block of
     imports (QualCoder's optional import of vlc) run code as the file is
     imported: their decorators, default values, class bodies, values and
-    `except` blocks. That code may not bind a name the functions use
-    (`kept`); store into the file's own functions, classes and values
-    (`own`) or into what the functions use; call the file's own or the
-    builtins that reach a module's names, a decorator counting as the
-    call it makes (`_decorators`); hand the file's own to a call, though
-    a builtin or a literal's method may be handed values, which it does
-    not change; hand a lambda, or an attribute of the file's own
-    (`PAGES.append`), to any call; nor build a class on a base, or with
-    a metaclass or other keyword, that names the file's own. Any other
-    statement stops the run. This does not read the file's own code
-    reached in other ways, such as a function kept in a value and handed
-    on under that value's name, or an operator, an attribute, a
-    comprehension or a builtin such as `len` used on an object of one of
-    the file's classes, nor what a library's code or QualCoder's other
-    modules do as the file is imported, nor an assignment to a name
-    given by hand (`ns`)."""
+    `except`, `else` and `finally` blocks. That code may not bind a name
+    the functions use (`kept`); store into a name the file binds
+    directly at its top by a definition or an assignment (`own`: its
+    functions, classes and values bound there, less those given by hand;
+    not a name an import binds, nor one bound inside a block, such as a
+    `try` block of imports) or into what the functions use; call one of
+    `own` (a function or class defined at the file's top, or a value's
+    method) or the builtins that reach a module's names, a decorator
+    counting as the call it makes (`_decorators`); hand one of `own` to
+    a call, though a builtin other than `next`, or a literal's method,
+    may be handed values, not functions or classes; hand a lambda, or an
+    attribute of one of `own` (`PAGES.append`), to any call; nor build a
+    class on a base, or with a metaclass or other keyword, that names
+    one of `own`. Any other statement stops the run. This does not read:
+    what a `try` block of imports defines (a function or class defined
+    in its `except`, `else` or `finally` and called or used there, or a
+    name given by hand that the block binds); the file's code reached
+    in other ways, such as a function kept in a value and handed on
+    under that value's name, a builtin or the file's names reached
+    through a module (`builtins.globals()`, `sys.modules[__name__]`), a
+    lambda or a method handed inside another expression (a starred
+    list, a conditional expression) or obtained with `getattr`, or an
+    operator, an attribute, a comprehension or a builtin such as `len`
+    used on an object of one of the file's classes; whether a builtin or
+    a literal's method changes a value handed to it, as `frozenset` uses
+    up an iterator or `print` writes into a file object; what a
+    library's code or QualCoder's other modules do as the file is
+    imported; nor an assignment to a name given by hand (`ns`)."""
     if isinstance(node, ast.ImportFrom) and any(
             alias.name == "*" for alias in node.names):
         names = _exported(node, source)
@@ -467,8 +494,12 @@ def _unrun(node, module, kept, own, lazy, source):
             handed = {use.id for arg in arguments
                       for use in ast.walk(arg) if isinstance(use, ast.Name)}
             # a builtin, as frozenset(PAGES), or a literal's method, as
-            # ", ".join(PAGES), changes no value handed to it, but may
-            # call a function or a class handed to it
+            # ", ".join(PAGES), may be handed the file's values, though
+            # not its functions or classes, which it may call; next,
+            # which moves an iterator on, is not counted as one. Whether
+            # such a call changes a value handed to it (frozenset uses
+            # up an iterator; print(..., file=) writes into one) is not
+            # read (review round 3)
             pure = not callee or (
                 isinstance(part.func, ast.Name)
                 and part.func.id not in module
@@ -483,9 +514,9 @@ def _unrun(node, module, kept, own, lazy, source):
             hit = handed & (callables if pure else own)
             if hit:
                 return part, f"passes {', '.join(sorted(hit))} to a call"
-            # the file's own code in another form, which any call may
-            # run: a lambda, or a method such as PAGES.append (v0.15.5,
-            # review round 2)
+            # code in another form, which any call may run: a lambda,
+            # or a method of a value bound directly at the file's top,
+            # such as PAGES.append (v0.15.5, review round 2)
             code = ["a lambda" if isinstance(arg, ast.Lambda)
                     else ast.unparse(arg) for arg in arguments
                     if isinstance(arg, ast.Lambda)
@@ -493,8 +524,9 @@ def _unrun(node, module, kept, own, lazy, source):
             if code:
                 return part, f"passes {', '.join(code)} to a call"
         elif isinstance(part, ast.ClassDef):
-            # a base's __init_subclass__, or a metaclass, of the file's
-            # own runs its code as the class is made (review round 2)
+            # a base's __init_subclass__, or a metaclass, bound directly
+            # at the file's top runs its code as the class is made
+            # (review round 2)
             for how, nodes in (("on", part.bases), ("with", [
                     keyword.value for keyword in part.keywords])):
                 hit = {use.id for base in nodes for use in ast.walk(base)
@@ -538,29 +570,42 @@ def _load(path: Path, names, ns, cls=None):
     changed (LayoutChanged), when the functions use anything else: a
     name the file does not define at its top, a library or a module of
     QualCoder's that the file imports at its top, inside the functions
-    one of QualCoder's modules this script has no stand-in for or a
-    library not installed here, or the file's own version of a name
-    given by hand (a function or class it defines, or an import from
-    QualCoder's package). It stops too on a statement at the top of the
-    file that it does not run (`_unrun`; v0.15.5, review rounds 1 and 2)
-    when that statement binds a name they use, or stores into it or into
-    one of the file's values; calls the file's own code, a method of one
-    of its values, or a builtin that reaches a module's names, a
-    decorator counting as the call it makes; hands the file's own code
-    to a call (its functions and classes, a lambda, or an attribute of
-    one of its names, such as the method `PAGES.append`), or one of its
-    values to a call other than a builtin or a literal's method; builds
-    a class on a base, or with a metaclass, of the file's own; or is of
-    another kind than a docstring, `pass`, an import, a definition, an
-    assignment to names, a `try` block of imports, or a block for type
-    checkers or for the file run as a program. What it does not read may
-    still make them work otherwise than in QualCoder: the file's own
-    code reached in other ways, such as a function kept in a value and
-    handed on under that value's name, or an operator, an attribute, a
-    comprehension or a builtin such as `len` used on an object of one of
-    the file's classes; what a library's code or QualCoder's other
-    modules do as the file is imported; and an assignment in the file to
-    a name given by hand."""
+    one of QualCoder's modules this script has no stand-in for, a name
+    its stand-in does not give, or a library not installed here, or the
+    file's own version of a name given by hand (a function or class it
+    defines directly at its top, or an import there from QualCoder's
+    package). It stops too on a
+    statement at the top of the file that it does not run (`_unrun`;
+    v0.15.5, review rounds 1 and 2) when that statement binds a name they
+    use, or stores into it or into a name the file binds directly at its
+    top (by a definition or an assignment, not inside a block); calls
+    code defined at the file's top (a function or class bound directly
+    there), a method of a value bound there, or a builtin that reaches a
+    module's names, a decorator counting as the call it makes; hands such
+    a function or class to a call, or a lambda, or an attribute of a name
+    bound there (such as the method `PAGES.append`), or a value bound
+    there to a call other than a builtin or a literal's method; builds a
+    class on a base, or with a metaclass, bound directly at the file's
+    top; or is of another kind than a docstring, `pass`, an import, a
+    definition, an assignment to names, a `try` block of imports, or a
+    block for type checkers or for the file run as a program. What it
+    does not read may still make them work otherwise than in QualCoder:
+    what a `try` block of imports defines (a function or class defined
+    in its `except`, `else` or `finally` and called or used there, or a
+    name given by hand that the block binds); the file's code reached
+    in other ways, such as a function kept in a value and handed on
+    under that value's name, a builtin or the file's names reached
+    through a module (`builtins.globals()`, `sys.modules[__name__]`), a
+    lambda or a method handed inside another expression (a starred
+    list, a conditional expression) or obtained with `getattr`, or an
+    operator, an attribute, a comprehension or a builtin such as `len`
+    used on an object of one of the file's classes; a builtin or a
+    literal's method that changes a value handed to it, as `frozenset`
+    uses up an iterator or `print` writes into a file object; whether an
+    installed library, or Python's own, holds the module or the name a
+    function imports inside its body; what a library's code or
+    QualCoder's other modules do as the file is imported; and an
+    assignment in the file to a name given by hand."""
     def changed(what, name=None):
         return LayoutChanged(
             f"{what}." + (f" {_now_in(path.parent, name)}" if name else ""))

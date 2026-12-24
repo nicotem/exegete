@@ -258,6 +258,10 @@ from .texts import (
     REASON_REQUIRED,
     READING_NOT_GIVEN,
     READING_CLEARED,
+    READING_NOT_GIVEN_ADVICE,
+    APPROVED_WITHOUT_SEEING_ITS_LABEL,
+    REASON_NOT_GIVEN,
+    REASON_NOT_GIVEN_ADVICE,
     FREQUENCIES_COUNT_NOTE,
     REFI_EXPORT_PROJECT_NOTE,
     REFI_EXPORT_SESSION_NOTE,
@@ -424,6 +428,7 @@ from .texts import (
     REASONING_NOT_TEXT,
     REASON_MISSING,
     READING_MISSING,
+    APPROVED_WHILE_LABELS_OFF,
     CODE_NOT_AS_RECORDED,
     NOT_APPROVED_HERE,
     NONE_APPROVED_HERE,
@@ -8671,6 +8676,12 @@ def start_coding_session(
     else:
         codes_to_use = all_codes
 
+    # The project's file, read once: the AI coder name the session
+    # records and whether the researcher has turned the reading labels off
+    # (v0.15.5), which step 3 below follows
+    sidecar = read_sidecar(_current_project_folder())
+    labels_on = sidecar.reading_labels
+
     # Create analysis session
     session = AICodingSession(
         project_path=str(db.db_path),  # Convert Path to string for JSON serialization
@@ -8693,7 +8704,7 @@ def start_coding_session(
         # rows are written under the NEW name (a name change never
         # re-attributes) and the apply says which name they were recorded
         # under (D7 section 7).
-        ai_coder_name_at_record=read_sidecar(_current_project_folder()).name,
+        ai_coder_name_at_record=sidecar.name,
         as_reported=as_reported
     )
 
@@ -8791,6 +8802,26 @@ action_required: {action_required}
                                         NOT_REPORTED),
         files_read=FILES_READ_WORDS.get(as_reported["files_read"],
                                         NOT_REPORTED))
+    if labels_on:
+        step_three = """3. **Record your suggestions** with the `record_suggestions` tool, passing this
+   session ID and a list of suggestion objects:
+   `{"file_id": ..., "code_name": "...", "start_pos": ..., "end_pos": ...,
+   "segment_text": "<exact excerpt>", "reading": "explicit" or "interpretive",
+   "reasoning": "..."}`
+   reading is "explicit" where the passage states what the code names and
+   "interpretive" where the code rests on what it implies (the reason then
+   gives the words); reasoning is required; there is no score.
+   Each suggestion is verified against the file text before it is stored.
+"""
+    else:
+        step_three = """3. **Record your suggestions** with the `record_suggestions` tool, passing this
+   session ID and a list of suggestion objects:
+   `{"file_id": ..., "code_name": "...", "start_pos": ..., "end_pos": ...,
+   "segment_text": "<exact excerpt>", "reasoning": "..."}`
+   The researcher has turned the reading labels off for this project: give
+   no reading. reasoning is required; there is no score.
+   Each suggestion is verified against the file text before it is stored.
+"""
     output = f"""{qualcoder_banner}
 **Coding session started** (no file has been read yet)
 
@@ -8820,16 +8851,7 @@ outside it. Now you, the assistant, need to:
    researcher) and identify segments that match the requested codes and
    instruction, and passages that fit no code, or stretch one, which every
    session reports
-3. **Record your suggestions** with the `record_suggestions` tool, passing this
-   session ID and a list of suggestion objects:
-   `{{"file_id": ..., "code_name": "...", "start_pos": ..., "end_pos": ...,
-   "segment_text": "<exact excerpt>", "reading": "explicit" or "interpretive",
-   "reasoning": "..."}}`
-   reading is "explicit" where the passage states what the code names and
-   "interpretive" where the code rests on what it implies (the reason then
-   gives the words); reasoning is required; there is no score.
-   Each suggestion is verified against the file text before it is stored.
-4. **Present the recorded suggestions to the researcher** in a clear, reviewable format,
+{step_three}4. **Present the recorded suggestions to the researcher** in a clear, reviewable format,
    with the passages that fit no code, or stretch one, and any other code in
    the codebook that may also apply to a passage. Then remind the researcher
    of the rest of the interview and of the dataset, and ask whether to give
@@ -8862,6 +8884,9 @@ Once you have recorded and presented the suggestions, the researcher can:
         # computer", and on this computer why, when the project's folder
         # could not hold it
         "kept_in": session.kept_in,
+        # Whether the researcher has turned the reading labels off for the
+        # project (v0.15.5): "on" or "off", always
+        "reading_labels": _on_or_off(labels_on),
     }
     if session.kept_reason:
         envelope["kept_in_reason"] = session.kept_reason
@@ -9563,6 +9588,10 @@ def record_suggestions(
 
     ro_db = get_db()
     codes = ro_db.list_codes()
+    # Read at each call (v0.15.5): while the researcher has turned the
+    # reading labels off, no reading is required and one given is set
+    # aside, never stored
+    labels_on = _labels_on()
 
     removed_pending = session.remove_pending_suggestions() if replace else 0
 
@@ -9572,6 +9601,7 @@ def record_suggestions(
     skipped_duplicates = 0
     confidence_ignored = 0
     context_ignored = 0
+    reading_ignored = 0
     unsafe_files: Dict[int, str] = {}
 
     for idx, item in enumerate(suggestions):
@@ -9645,11 +9675,14 @@ def record_suggestions(
         # --- reading (owner rulings 21 and 25: a category, never a
         # number) ---
         reading = item.get("reading")
-        if isinstance(reading, str):
+        reading_given = reading not in (None, "")
+        if not labels_on:
+            reading = None
+        elif isinstance(reading, str):
             reading = reading_label(reading.strip().lower())
         else:
             reading = None
-        if reading is None:
+        if reading is None and labels_on:
             reason = READING_REQUIRED
             if "confidence" in item:
                 reason += CONFIDENCE_NOT_TAKEN
@@ -9673,8 +9706,10 @@ def record_suggestions(
         # --- reason (v0.15.5): it becomes the applied coding's memo, so a
         # suggestion without one is refused; checked last, so that every
         # refusal made before keeps its own reason ---
+        # A reason no character of which shows on screen, such as a
+        # zero-width space alone, is no reason, by the rule names follow
         reasoning = item.get("reasoning")
-        if reasoning is None or not reasoning.strip():
+        if reasoning is None or not visible_name_key(reasoning):
             rejected.append({"index": idx, "reason": REASON_REQUIRED})
             continue
 
@@ -9705,7 +9740,7 @@ def record_suggestions(
                 fulltext, start_pos, end_pos),
         )
         session.add_suggestion(suggestion)
-        recorded.append({
+        entry = {
             "guid": suggestion.guid,
             "file_id": file_id,
             "file_name": file_content["name"],
@@ -9718,7 +9753,13 @@ def record_suggestions(
             # the suggestion; review_suggestions shows them compactly
             "alternatives": [a["label"]
                              for a in suggestion.span_alternatives],
-        })
+        }
+        if not labels_on:
+            # Nothing of a label while the labels are off
+            del entry["reading"]
+            if reading_given:
+                reading_ignored += 1
+        recorded.append(entry)
 
     # A call that recorded nothing leaves the session file as it was
     # (v0.14: a refused suggestion writes nothing). With replace, a call
@@ -9761,12 +9802,21 @@ def record_suggestions(
             f"{context_ignored} suggestion(s) carried context_before or "
             f"context_after, which were set aside: the text shown around "
             f"a suggestion is read from the file when it is shown.")
+    if reading_ignored:
+        result["reading_ignored"] = reading_ignored
+        result["labels_off_note"] = (
+            f"The project's reading labels are off, so the reading given "
+            f"with {reading_ignored} suggestion(s) was set aside, not "
+            f"stored. Record suggestions without one.")
     if confidence_ignored:
         result["confidence_ignored"] = confidence_ignored
         result["confidence_note"] = (
             f"{confidence_ignored} suggestion(s) carried a confidence "
             f"number, which was not recorded: Exegete marks each "
-            f"suggestion explicit or interpretive and keeps no score.")
+            f"suggestion explicit or interpretive and keeps no score."
+            if labels_on else
+            f"{confidence_ignored} suggestion(s) carried a confidence "
+            f"number, which was not recorded: Exegete keeps no score.")
     if unsafe_files:
         result["position_safety_warning"] = (
             f"File(s) {sorted(unsafe_files.values())} contain Windows line "
@@ -9791,7 +9841,7 @@ def _is_count(value: Any, most: int) -> bool:
 def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
                   place: int, context: Optional[Dict[str, Any]],
                   note: Optional[str], show_context: bool,
-                  small_subset: bool) -> str:
+                  small_subset: bool, *, labels_on: bool) -> str:
     """One suggestion's lines in the review, numbered by its place in the
     list reviewed (v0.15.5: one helper, so that a page measures each
     suggestion once, and a line a later release adds to a reviewed
@@ -9823,11 +9873,27 @@ def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
         if note is not None:
             output.append(f"Text around it: {note}")
     output.append(f"**Code:** {sugg.code_name} (ID: {sugg.code_id})")
-    no_label = (READING_CLEARED if getattr(sugg, "reading_cleared", False)
-                else READING_NOT_GIVEN)
-    output.append(f"**Reading:** "
-                  f"{reading_in_words(sugg.reading) or no_label}")
-    output.append(f"**Reason:** {sugg.reasoning}")
+    # No Reading line while the researcher has turned the labels off
+    # (v0.15.5); without a label, or approved without seeing it, the line
+    # says what the apply refuses, with the way on where there is one
+    shown = session.shown_status(sugg)
+    if labels_on:
+        label = reading_in_words(sugg.reading)
+        if label is None:
+            label = ((READING_CLEARED
+                      if getattr(sugg, "reading_cleared", False)
+                      else READING_NOT_GIVEN)
+                     + READING_NOT_GIVEN_ADVICE.get(shown, ""))
+        elif shown == "approved" and getattr(
+                sugg, "approved_while_labels_off", False):
+            label += APPROVED_WITHOUT_SEEING_ITS_LABEL
+        output.append(f"**Reading:** {label}")
+    reason = sugg.reasoning
+    if reason is None or (isinstance(reason, str)
+                          and not visible_name_key(reason)):
+        reason = REASON_NOT_GIVEN + (REASON_NOT_GIVEN_ADVICE if shown in (
+            "pending", "approved") else "")
+    output.append(f"**Reason:** {reason}")
 
     # Span alternatives: one line each, unit-glossed; previews only in
     # the show_context detail view for small guid subsets (token cost),
@@ -9956,8 +10022,10 @@ def review_suggestions(
         output.append(missing_line)
     # What the reading means, once: at a review of a session none of whose
     # suggestions has been decided yet (stateless, so a read-only tool
-    # writes nothing to say it only once)
-    if start == 0 and session.suggestions and all(
+    # writes nothing to say it only once); never while the researcher has
+    # turned the labels off (v0.15.5)
+    labels_on = _labels_on()
+    if labels_on and start == 0 and session.suggestions and all(
             session.shown_status(s) == "pending" for s in session.suggestions):
         output.append(READING_NOTE)
 
@@ -9986,15 +10054,21 @@ def review_suggestions(
     # answer with its closing line stays within parts.BOUND and the limit
     # is not reached, so a suggestion over the bound alone has a page of
     # its own; only the suggestions shown are read from the files
-    page = ["\n".join(output)]
+    # Each part with its lone surrogates replaced, as the batch's journal
+    # entry does, before it is measured: the texts a session file holds
+    # (its instruction, a file name, a passage, a reason) can hold one
+    # only in a file changed by hand or damaged, and one would stop the
+    # whole answer from being encoded (v0.15.5)
+    page = [_without_lone_surrogates("\n".join(output))]
     used = parts.host_bytes(page[0])
     for place in range(start + 1, total + 1):
         if limit is not None and len(page) > limit:
             break
         sugg = suggestions[place - 1]
         context, note = read(sugg)
-        entry = _review_entry(session, sugg, place, context, note,
-                              show_context, small_subset)
+        entry = _without_lone_surrogates(_review_entry(
+            session, sugg, place, context, note, show_context,
+            small_subset, labels_on=labels_on))
         cost = _answer_size(entry) + 2
         last_line = closing(place)
         if len(page) > 1 and used + cost + (
@@ -10099,12 +10173,26 @@ def edit_suggestion(
     wants_span = manual_span
     wants_code = code_id is not None or code_name is not None
     wants_label = reading is not None
+    # Read at each call (v0.15.5): while the researcher has turned the
+    # reading labels off, a reading passed is set aside, never stored, and
+    # the answer says nothing of a label
+    labels_on = _labels_on()
+    reading_set_aside = wants_label and not labels_on
+    if reading_set_aside:
+        wants_label = False
     if wants_label:
         label = (reading_label(reading.strip().lower())
                  if isinstance(reading, str) else None)
         if label is None:
             return json.dumps({"error": READING_REQUIRED.replace(
                 "reading is required", "reading must be")})
+    if not wants_span and not wants_code and not labels_on:
+        return json.dumps({
+            "error": "Nothing to change: the project's reading labels are "
+                     "off, so a reading is set aside; pass start_pos/"
+                     "end_pos/segment_text, use_alternative or "
+                     "code_id/code_name"
+        })
     if not wants_span and not wants_code and not wants_label:
         return json.dumps({
             "error": "Nothing to change: pass start_pos/end_pos/"
@@ -10187,6 +10275,10 @@ def edit_suggestion(
                   else recorded_code)
     final_code_id = final_code[0]
     new_label = label if wants_label else sugg.reading
+    if not labels_on and (new_start, new_end, final_code) == (
+            sugg.start_pos, sugg.end_pos, recorded_code):
+        return json.dumps({"error": "No effective change: the span and "
+                                    "code are unchanged"})
     if (new_start, new_end, final_code, new_label) == (
             sugg.start_pos, sugg.end_pos, recorded_code, sugg.reading):
         return json.dumps({"error": "No effective change: the span, code "
@@ -10221,7 +10313,7 @@ def edit_suggestion(
         sugg.segment_text = fulltext[new_start:new_end]
         sugg.span_alternatives = _compute_span_alternatives(
             fulltext, new_start, new_end)
-        if sugg.reading is not None and not wants_label:
+        if sugg.reading is not None and not wants_label and labels_on:
             # A cut can drop the words that stated the code (the
             # re-verification's security note 3): the reading stays, and
             # the answer says it was given for the passage as it was
@@ -10241,7 +10333,13 @@ def edit_suggestion(
         old_code_name = sugg.code_name
         sugg.code_id = new_code["id"]
         sugg.code_name = new_code["name"]
-        if not wants_label and sugg.reading is not None:
+        cleared = not wants_label and sugg.reading is not None
+        if cleared and not labels_on:
+            # Cleared as with the labels on, said nowhere while they are
+            # off (v0.15.5)
+            sugg.reading = None
+            sugg.reading_cleared = True
+        if cleared and labels_on:
             # The label was given for the old code (fix round 1): carried
             # over, it would tell the project the passage states a code
             # nobody weighed
@@ -10256,9 +10354,10 @@ def edit_suggestion(
                 f"names (explicit) or implies it (interpretive), and pass "
                 f"reading with edit_suggestion. The reason, too, was "
                 f"written for '{old_code_name}'.")
-        elif wants_label:
+        elif wants_label or not labels_on:
             # The reason stays as written for the old code, whatever the
-            # new reading (the re-verification's note 3)
+            # new reading (the re-verification's note 3), and while the
+            # labels are off at every change of code (v0.15.5)
             result["reason_note"] = (
                 f"The reason was written for '{old_code_name}' and is kept "
                 f"as recorded; the researcher sees it at review.")
@@ -10330,6 +10429,12 @@ def edit_suggestion(
                      "when the researcher approves it.",
         **_came_with_project_fields(session),
     })
+    if not labels_on:
+        del result["reading"]
+        if reading_set_aside:
+            result["labels_off_note"] = (
+                "The project's reading labels are off, so the reading "
+                "given was set aside, not stored.")
     return json.dumps(result, indent=2)
 
 
@@ -10363,9 +10468,11 @@ def update_suggestion_status(
     if mismatch is not None:
         return json.dumps(mismatch, indent=2)
 
-    # Update statuses
+    # Update statuses; each approval records whether the researcher has
+    # turned the reading labels off, read at each call (v0.15.5)
     result = session.update_suggestions_by_guid(approve=approve, reject=reject,
-                                                reopen=reopen)
+                                                reopen=reopen,
+                                                labels_on=_labels_on())
 
     # Save updated session
     if result["changed"]:
@@ -10416,8 +10523,9 @@ Use `apply_codings` with session ID `{session_id}` to write approved suggestions
 
     # A session that came with the project says so first (v0.15.5), as at
     # the review and the apply: the flag its load above read, which the
-    # save leaves as it is
-    return "\n".join(_came_with_project_lines(session) + [output])
+    # save leaves as it is; its texts with their lone surrogates replaced
+    return _without_lone_surrogates(
+        "\n".join(_came_with_project_lines(session) + [output]))
 
 
 class _CodingsChecked(NamedTuple):
@@ -10429,7 +10537,8 @@ class _CodingsChecked(NamedTuple):
     already_existing: List[Dict[str, Any]]
 
 
-def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
+def _check_approved_codings(db_, approved, owner: str, *,
+                            labels_on: bool) -> _CodingsChecked:
     """apply_codings' checks, which only read: each approved suggestion
     against the project (its reasoning text, the file, the code and the
     name it had when the suggestion was recorded, the positions and the
@@ -10445,7 +10554,11 @@ def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
     refused (v0.15.5), so that every coding written carries both in its
     memo; one whose identical coding is already in the project, as an
     apply cut short after its commit leaves it, is spared, and the search
-    marks it applied."""
+    marks it applied. While the researcher has turned the reading labels
+    off (`labels_on` false, read once by the caller for both passes), no
+    suggestion is refused for lacking one and each memo is the reason
+    alone; while they are on, an approval given while they were off is
+    refused, its label never seen."""
     codes_by_id = {c["id"]: c["name"] for c in db_.list_codes()}
     file_cache: Dict[int, Optional[Dict[str, Any]]] = {}
     failures: List[Dict[str, Any]] = []
@@ -10497,12 +10610,18 @@ def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
                 "provided_snippet": _snippet(sugg.segment_text),
             }
         # Last, the reason and the reading (v0.15.5): None or text here,
-        # and a reason of white space alone is none, as the record holds
-        elif (sugg.reasoning is None or not sugg.reasoning.strip()) \
+        # and a reason no character of which shows on screen is none, as
+        # the record holds
+        elif (sugg.reasoning is None
+              or not visible_name_key(sugg.reasoning)) \
                 and not written_already(sugg):
             problem = {"reason": REASON_MISSING}
-        elif sugg.reading is None and not written_already(sugg):
+        elif labels_on and sugg.reading is None \
+                and not written_already(sugg):
             problem = {"reason": READING_MISSING}
+        elif labels_on and getattr(sugg, "approved_while_labels_off", False) \
+                and not written_already(sugg):
+            problem = {"reason": APPROVED_WHILE_LABELS_OFF}
         if problem is not None:
             failures.append({
                 "guid": sugg.guid,
@@ -10512,9 +10631,11 @@ def _check_approved_codings(db_, approved, owner: str) -> _CodingsChecked:
             })
         else:
             # The reading in words, then the reasoning; never a number
-            # (owner rulings 21 and 25)
-            memos[sugg.guid] = memo_with_reading(sugg.reasoning,
-                                                 sugg.reading)
+            # (owner rulings 21 and 25). The one place an applied
+            # suggestion's memo is made: the reason alone while the
+            # researcher has turned the labels off (v0.15.5)
+            memos[sugg.guid] = memo_with_reading(
+                sugg.reasoning, sugg.reading if labels_on else None)
 
     # Idempotency per suggestion (D5 section 3.3; 4.0's per-coding
     # already_exists, ai_mcp_server.py:1602-1619 at 9bddf17): an approved
@@ -10616,13 +10737,17 @@ def apply_codings(
     owner, owner_error = _resolve_write_owner()
     if owner_error is not None:
         return json.dumps(owner_error, indent=2)
+    # Read once, before the first pass, and given to both (v0.15.5), so
+    # that one apply follows one setting
+    labels_on = _labels_on()
 
     # Pre-validate EVERY approved suggestion on the read-only connection,
     # BEFORE upgrading and BEFORE creating a backup (SEC D-2). This catches
     # missing files/codes, non-text sources (QA F6), and position/text
     # mismatches (QA F7) without leaving backup litter or partial state.
     # The same checks run again under SQLite's write lock (v0.15.1).
-    checked = _check_approved_codings(get_db(), approved, owner)
+    checked = _check_approved_codings(get_db(), approved, owner,
+                                      labels_on=labels_on)
     if checked.failures:
         failed = _codings_failed_validation(checked.failures, len(approved))
         failed.update(_came_with_project_fields(session))
@@ -10671,7 +10796,9 @@ def apply_codings(
         output.extend(_not_approved_here_lines())
         output.append("\n\nA second apply_codings call on this session will "
                       "report that the suggestions were already applied.")
-        return "\n".join(output)
+        # The texts its file holds, with their lone surrogates replaced
+        # (v0.15.5)
+        return _without_lone_surrogates("\n".join(output))
 
     if not to_write:
         return _nothing_to_write()
@@ -10694,7 +10821,8 @@ def apply_codings(
     rechecked: List[_CodingsChecked] = []
 
     def _check(wdb):
-        again = _check_approved_codings(wdb, approved, owner)
+        again = _check_approved_codings(wdb, approved, owner,
+                                        labels_on=labels_on)
         if again.failures:
             return _codings_failed_validation(again.failures, len(approved))
         # C7: every file to be coded still holds the text the positions
@@ -10912,10 +11040,16 @@ def apply_codings(
                   "read back here, and QualCoder, if the researcher uses "
                   "it, shows them highlighted in the text.**")
     # Every suggestion written has its reading and its reason (v0.15.5:
-    # the checks refuse one without either)
-    output.append(f"All codings are attributed to '{owner}'. Each memo "
-                  f"gives the reading first (explicit or interpretive), "
-                  f"then the reason.")
+    # the checks refuse one without either), or, while the researcher has
+    # turned the labels off, its reason alone
+    if labels_on:
+        output.append(f"All codings are attributed to '{owner}'. Each memo "
+                      f"gives the reading first (explicit or interpretive), "
+                      f"then the reason.")
+    else:
+        output.append(f"All codings are attributed to '{owner}'. The "
+                      f"project's reading labels are off, so each memo "
+                      f"holds the reason alone.")
     if not_saved is None:
         output.append(f"If one of these turns out to be wrong, "
                       f"`delete_coding(ctid)` removes it and marks its "
@@ -10928,7 +11062,11 @@ def apply_codings(
     if receipt_line:
         output.append(receipt_line)
 
-    return "\n".join(output)
+    # The codings are committed: the texts the session's file holds (its
+    # instruction, a file name, the AI coder name it recorded) can no
+    # longer stop the answer, its undo receipt included, from being
+    # encoded (v0.15.5)
+    return _without_lone_surrogates("\n".join(output))
 
 
 @mcp.tool(annotations=TOOL_ADDS)
@@ -15933,7 +16071,9 @@ def review_proposals(coding_session_id: str,
                 lines.append(f"  - {seg['file_name']} "
                              f"[{seg['start_pos']}-{seg['end_pos']}]: "
                              f"\u201c{shown}\u201d")
-    return "\n".join(lines)
+    # The texts the session's file holds, with their lone surrogates
+    # replaced (v0.15.5)
+    return _without_lone_surrogates("\n".join(lines))
 
 
 @mcp.tool(annotations=TOOL_CHANGES)

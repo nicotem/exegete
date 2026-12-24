@@ -33,9 +33,23 @@ from pathlib import Path
 import pytest
 
 import exegete.server as server
+from exegete import preview_tokens, private_files
 from exegete import project_settings as ps
-from exegete import texts
+from exegete import sessions, texts
 from exegete.database import QUALCODER_LOCK_FILENAME
+from exegete.sessions import (KEPT_IN_PROJECT, KEPT_ON_THIS_COMPUTER,
+                              SessionManager, reading_in_words)
+
+from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED, call, item,
+                                   jcall, new_session, on_this_computer,
+                                   record, rows, session_file)
+from test_v0152_undo_record import receipt_of
+from test_v0154_session_marks import elsewhere
+from test_v0154_sessions_with_project import undo_run
+from test_v0155_reading_required import (AI_CODER, apply, as_json, backups,
+                                         codings, decide, refused_for,
+                                         review_line)
+from tests.conftest import sandboxed_session_manager
 
 NEW = ps.SIDECAR_NAME
 OLD = ps.OLD_SIDECAR_NAME
@@ -541,3 +555,244 @@ class TestTheTool:
                 "Someone New"))["error"]
             assert "holds a list of earlier AI coder names that could not " \
                    "be read" in refusal
+
+
+# ---------------------------------------------------------------------------
+# The coding loop while the labels are off (test 11)
+# ---------------------------------------------------------------------------
+
+FIELD = sessions.APPROVED_WHILE_LABELS_OFF_FIELD
+# The fixture file's first sentence, and parts of its second
+OPENING = "This is interview text."
+
+
+def step_three(instructions):
+    """start_coding_session's step 3, as its answer gives it."""
+    first = instructions.index("3. **Record your suggestions**")
+    return instructions[first:instructions.index("4. **Present", first)]
+
+
+def written_memos(project):
+    """Each coding written under the AI coder name: its memo, by its code
+    and its span."""
+    return {(r["cid"], r["pos0"], r["pos1"]): r["memo"] for r in rows(
+        project, "SELECT cid, pos0, pos1, memo FROM code_text WHERE "
+        "owner = ?", (AI_CODER,))}
+
+
+def in_its_file(sid, guid):
+    """One suggestion as its session's file holds it."""
+    data = json.loads(Path(session_file(sid)).read_text(encoding="utf-8"))
+    [entry] = [s for s in data["suggestions"] if s["guid"] == guid]
+    return entry
+
+
+class TestTheLoopWhileTheLabelsAreOff:
+
+    def test_nothing_of_a_label_is_asked_shown_or_written(self, project):
+        on = jcall("start_coding_session", file_ids=[1], instruction="test")
+        assert on["reading_labels"] == "on"
+        assert '"reading"' in step_three(on["instructions"])
+        sid = on["coding_session_id"]
+        # recorded while the labels are on, each with its label
+        kept, moved, cut = [r["guid"] for r in record(
+            sid, item(COPE, "Coping"), item(STRESSED, "Coping"),
+            item("I feel stressed", "Stress"))["recorded"]]
+        assert labels(False)["reading_labels"] == "off"
+
+        off = jcall("start_coding_session", file_ids=[1], instruction="test")
+        assert off["reading_labels"] == "off"
+        step = step_three(off["instructions"])
+        assert '"reading"' not in step and "interpretive" not in step
+        assert "reasoning is required; there is no score" in " ".join(
+            step.split())
+
+        # none required; one given, valid or not, set aside and counted
+        out = record(sid, item(OPENING, reading=None),
+                     item(OPENING, "Coping", reading="interpretive"),
+                     item("about deadlines", reading="maybe"))
+        assert (out["recorded_count"], out["rejected_count"]) == (3, 0), out
+        assert out["reading_ignored"] == 2 and "labels_off_note" in out
+        assert all("reading" not in entry for entry in out["recorded"])
+        quiet = record(sid, item("deadlines", reading=None, confidence=0.9))
+        assert "reading_ignored" not in quiet
+        assert "labels_off_note" not in quiet
+        # a number is never kept, said without the labels
+        assert "keeps no score" in quiet["confidence_note"]
+        assert "explicit" not in quiet["confidence_note"]
+        session = server.session_manager.load_session(sid)
+        assert [s.reading for s in session.suggestions] == [
+            "explicit", "explicit", "explicit", None, None, None, None]
+
+        # the review: no Reading line, and no note on readings although
+        # nothing has been decided
+        review = call("review_suggestions", coding_session_id=sid)
+        assert "**Review of 7 Suggestion(s)**" in review
+        assert "**Reading:**" not in review
+        assert texts.READING_NOTE not in review
+
+        # the edits: a reading alone refused; with a span, set aside
+        alone = jcall("edit_suggestion", coding_session_id=sid,
+                      suggestion_guid=kept, reading="interpretive")
+        assert "error" in alone, alone
+        spanned = jcall("edit_suggestion", coding_session_id=sid,
+                        suggestion_guid=cut,
+                        segment_text="stressed about deadlines",
+                        reading="interpretive")
+        assert "error" not in spanned, spanned
+        assert "labels_off_note" in spanned
+        for answer in (spanned, jcall("edit_suggestion",
+                                      coding_session_id=sid,
+                                      suggestion_guid=moved,
+                                      code_name="Stress")):
+            for key in ("reading", "reading_cleared", "reading_note"):
+                assert key not in answer, (key, answer)
+            assert "reading" not in answer.get("changes", {})
+        session = server.session_manager.load_session(sid)
+        assert session.get_suggestion_by_guid(kept).reading == "explicit"
+        assert session.get_suggestion_by_guid(cut).reading == "explicit"
+        assert session.get_suggestion_by_guid(moved).reading is None
+
+        # the apply: nothing refused, each memo its reason alone
+        guids = [s.guid for s in session.suggestions]
+        decide(sid, approve=guids)
+        answer = apply(sid)
+        assert as_json(answer) is None, answer
+        assert "Successfully Applied: 7" in answer, answer
+        assert "Each memo gives the reading first" not in answer
+        session = server.session_manager.load_session(sid)
+        written = written_memos(project)
+        assert written == {(s.code_id, s.start_pos, s.end_pos): s.reasoning
+                           for s in session.suggestions}
+        # the labels recorded while on stay in the session's file
+        assert session.get_suggestion_by_guid(kept).reading == "explicit"
+
+
+# ---------------------------------------------------------------------------
+# An approval given while the labels are off (test 12)
+# ---------------------------------------------------------------------------
+
+def approved_while_off():
+    """A suggestion recorded with its label while the labels are on,
+    reviewed with no Reading line and approved while they are off, then
+    the labels turned on again: its session's id and its guid."""
+    sid = new_session()
+    guid = record(sid, item())["recorded"][0]["guid"]
+    labels(False)
+    assert "**Reading:**" not in call("review_suggestions",
+                                      coding_session_id=sid)
+    decide(sid, approve=[guid])
+    assert in_its_file(sid, guid)[FIELD] is True
+    labels(True)
+    return sid, guid
+
+
+class TestAnApprovalGivenWhileTheLabelsAreOff:
+
+    def test_in_a_session_kept_in_the_project(self, project):
+        sid, guid = approved_while_off()
+        assert server.session_manager.load_session(
+            sid).kept_in == KEPT_IN_PROJECT
+        line = review_line(sid, guid, "**Reading:**")
+        assert line == ("**Reading:** " + reading_in_words("explicit")
+                        + texts.APPROVED_WITHOUT_SEEING_ITS_LABEL), line
+        before, kept = codings(project), backups(project)
+        assert refused_for(apply(sid), guid) == [
+            texts.APPROVED_WHILE_LABELS_OFF]
+        assert codings(project) == before and backups(project) == kept
+        decide(sid, reopen=[guid])
+        assert FIELD not in in_its_file(sid, guid)
+        decide(sid, approve=[guid])
+        assert FIELD not in in_its_file(sid, guid)
+        assert "Codings applied" in apply(sid)
+        assert list(written_memos(project).values()) == [
+            EXPLICIT + "\n\nreason for Stress"]
+
+    def test_read_back_elsewhere_and_changed_by_hand(self, project,
+                                                     monkeypatch):
+        sid, guid = approved_while_off()
+        before, kept = codings(project), backups(project)
+        # another conversation, as a new session manager reads the file
+        monkeypatch.setattr(server, "session_manager",
+                            sandboxed_session_manager(Path(
+                                server.session_manager.storage_dir)))
+        assert refused_for(apply(sid), guid) == [
+            texts.APPROVED_WHILE_LABELS_OFF]
+        # another computer, with a key of its own: its approval does not
+        # count there
+        with elsewhere(monkeypatch):
+            there = as_json(apply(sid))
+        assert [r["guid"] for r in there["not_approved_here"]] == [guid]
+        # the field taken out by hand and the file sealed again with this
+        # installation's key: the approval's mark no longer verifies
+        path = Path(session_file(sid))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        [entry] = [s for s in data["suggestions"] if s["guid"] == guid]
+        del entry[FIELD]
+        data[sessions.SEAL_FIELD] = sessions.seal_of(
+            preview_tokens.load_secret(),
+            private_files.read_project_id(project), data)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        session = server.session_manager.load_session(sid)
+        assert session.came_with_project is False
+        assert session.shown_status(
+            session.get_suggestion_by_guid(guid)) == "pending"
+        here = as_json(apply(sid))
+        assert [r["guid"] for r in here["not_approved_here"]] == [guid]
+        assert codings(project) == before and backups(project) == kept
+
+    def test_in_a_session_kept_on_this_computer(self, project, monkeypatch):
+        on_this_computer(monkeypatch)
+        sid, guid = approved_while_off()
+        assert server.session_manager.load_session(
+            sid).kept_in == KEPT_ON_THIS_COMPUTER
+        before, kept = codings(project), backups(project)
+        assert refused_for(apply(sid), guid) == [
+            texts.APPROVED_WHILE_LABELS_OFF]
+        monkeypatch.setattr(server, "session_manager", SessionManager(
+            str(server.session_manager.storage_dir)))
+        assert refused_for(apply(sid), guid) == [
+            texts.APPROVED_WHILE_LABELS_OFF]
+        assert codings(project) == before and backups(project) == kept
+
+    def test_approved_while_on_is_applied_with_its_label(self, project):
+        sid = new_session()
+        guid = record(sid, item())["recorded"][0]["guid"]
+        decide(sid, approve=[guid])
+        labels(False)
+        labels(True)
+        assert FIELD not in in_its_file(sid, guid)
+        assert "Codings applied" in apply(sid)
+        assert list(written_memos(project).values()) == [
+            EXPLICIT + "\n\nreason for Stress"]
+
+    def test_an_undone_apply_comes_back_with_the_field(self, project):
+        sid = new_session()
+        guid = record(sid, item())["recorded"][0]["guid"]
+        labels(False)
+        decide(sid, approve=[guid])
+        applied = apply(sid)
+        assert "Codings applied" in applied, applied
+        assert list(written_memos(project).values()) == ["reason for Stress"]
+        done = undo_run(receipt_of(applied))
+        assert done["success"] is True, done
+        assert written_memos(project) == {}
+        labels(True)
+        session = server.session_manager.load_session(sid)
+        sugg = session.get_suggestion_by_guid(guid)
+        assert session.shown_status(sugg) == "approved"
+        assert sugg.approved_while_labels_off is True
+        assert refused_for(apply(sid), guid) == [
+            texts.APPROVED_WHILE_LABELS_OFF]
+        assert written_memos(project) == {}
+
+    def test_recorded_and_approved_while_off(self, project):
+        labels(False)
+        sid = new_session()
+        guid = record(sid, item(reading=None))["recorded"][0]["guid"]
+        decide(sid, approve=[guid])
+        turned = labels(True)
+        assert refused_for(apply(sid), guid) == [texts.READING_MISSING]
+        # the next step on turning the labels on names both cases
+        assert "recorded while the labels were off" in turned["next"]
+        assert "approved while they were off" in turned["next"]

@@ -260,6 +260,12 @@ def session_key(what: str) -> str:
 # change_record's digests do. Neither is ever shown.
 SEAL_FIELD = "seal"
 APPROVAL_MARK_FIELD = "approval_mark"
+# A suggestion approved while the researcher had turned the project's
+# reading labels off (v0.15.5): the review then showed no label, so with
+# the labels on again the apply refuses it until the researcher decides
+# again. Written only when true; covered by the approval's mark only
+# when set, so that every mark given before still verifies
+APPROVED_WHILE_LABELS_OFF_FIELD = "approved_while_labels_off"
 _SEAL_LABEL = "exegete coding session seal"
 _SUGGESTION_MARK_LABEL = "exegete coding session approval of a suggestion"
 _PROPOSAL_MARK_LABEL = "exegete coding session approval of a proposal"
@@ -292,8 +298,9 @@ def suggestion_mark(key: str, session_id: str, project_id: str,
     """An approval's mark on a suggestion: what apply_codings writes from
     it (its file, its code and the code's recorded name, its span, passage,
     reason and reading), its project, its session and its own id, and the
-    decision."""
-    return _keyed_digest(key, _SUGGESTION_MARK_LABEL, {
+    decision, and whether it was given while the reading labels were off,
+    only when it was."""
+    marked = {
         "project_id": project_id,
         "session_id": session_id, "guid": suggestion.guid,
         "file_id": suggestion.file_id, "code_id": suggestion.code_id,
@@ -301,7 +308,10 @@ def suggestion_mark(key: str, session_id: str, project_id: str,
         "start_pos": suggestion.start_pos, "end_pos": suggestion.end_pos,
         "segment_text": suggestion.segment_text,
         "reasoning": suggestion.reasoning, "reading": suggestion.reading,
-        "decision": "approved"})
+        "decision": "approved"}
+    if getattr(suggestion, "approved_while_labels_off", False):
+        marked[APPROVED_WHILE_LABELS_OFF_FIELD] = True
+    return _keyed_digest(key, _SUGGESTION_MARK_LABEL, marked)
 
 
 def proposal_mark(key: str, session_id: str, project_id: str,
@@ -694,6 +704,7 @@ class CodingSuggestion:
         applied_ctid: Optional[int] = None,
         reading_cleared: bool = False,
         approval_mark: Optional[str] = None,
+        approved_while_labels_off: bool = False,
     ):
         self.file_id = file_id
         self.file_name = file_name
@@ -742,6 +753,11 @@ class CodingSuggestion:
         # only with that status
         self.approval_mark = (approval_mark if isinstance(approval_mark, str)
                               else None)
+        # True once the researcher approved it while the project's reading
+        # labels were off (v0.15.5): set and taken off by each approval,
+        # taken off by a reopen or a reject, and kept by an edit, the
+        # apply and an undo, so that an undone apply comes back with it
+        self.approved_while_labels_off = bool(approved_while_labels_off)
         # Whether this installation gave the approval: its mark verified
         # when the session was read, or it was given or set back here.
         # Never written; the save marks such an approval
@@ -772,6 +788,8 @@ class CodingSuggestion:
         # An item that leaves approved keeps no mark (v0.15.4)
         if self.status == "approved" and self.approval_mark is not None:
             data[APPROVAL_MARK_FIELD] = self.approval_mark
+        if self.approved_while_labels_off:
+            data[APPROVED_WHILE_LABELS_OFF_FIELD] = True
         return data
 
     _REQUIRED_FIELDS = {
@@ -820,6 +838,10 @@ class CodingSuggestion:
             reading_cleared=(data.get("reading_cleared")
                              or data.get("support_cleared", False)),
             approval_mark=data.get(APPROVAL_MARK_FIELD),
+            # Any value but none or false counts, so that a doubt refuses
+            approved_while_labels_off=(
+                data.get(APPROVED_WHILE_LABELS_OFF_FIELD) is not None
+                and data.get(APPROVED_WHILE_LABELS_OFF_FIELD) is not False),
         )
 
 
@@ -1359,7 +1381,9 @@ class AICodingSession:
         self,
         approve: Optional[List[str]] = None,
         reject: Optional[List[str]] = None,
-        reopen: Optional[List[str]] = None
+        reopen: Optional[List[str]] = None,
+        *,
+        labels_on: bool
     ) -> Dict[str, Any]:
         """Approve, reject or reopen suggestions by GUID.
 
@@ -1382,6 +1406,12 @@ class AICodingSession:
         so approving it gives it here, marked at the next save, and
         reopening it changes nothing, its approval and mark kept for
         where they were given.
+
+        Each suggestion the call moves to approved records whether the
+        project's reading labels are on (`labels_on`, read by the caller at
+        each call; v0.15.5): an approval given while they are off is marked
+        so, one given while they are on is not, and a reject or a reopen
+        takes the mark off.
 
         Returns:
             Counts of approved, rejected, reopened, unchanged,
@@ -1406,6 +1436,8 @@ class AICodingSession:
                     continue
                 sugg.status = status
                 sugg.approval_here = status == "approved"
+                sugg.approved_while_labels_off = (status == "approved"
+                                                  and not labels_on)
                 counts[key] += 1
                 counts["changed"] += 1
         if counts["changed"]:

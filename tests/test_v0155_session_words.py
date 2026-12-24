@@ -184,12 +184,14 @@ class TestTheToolsTexts:
         overview = _flat(server.explain_ai_coding_tools())
         assert "base claims about the data on the text" in overview
 
-    def test_a_reading_not_given_names_both_causes(self):
-        """Recorded before v0.14, or lost in an edit before the fix of
-        v0.15.5: the line is true of both, naming no release to come."""
+    def test_a_reading_not_given_names_every_cause(self):
+        """Recorded before v0.14, while the project's reading labels were
+        off, or lost in an edit before the fix of v0.15.5: the line is
+        true of each, naming no release to come."""
         note = server.READING_NOT_GIVEN
-        assert note.startswith("not given (recorded before v0.14, or lost "
-                               "in an edit")
+        assert note.startswith("not given (recorded before v0.14, while "
+                               "the project's reading labels were off, or "
+                               "lost in an edit")
         assert "0.15" not in note
 
     def test_the_names_file_is_the_researcher_s_step(self, tmp_path):

@@ -19,6 +19,7 @@ deadlines. I cope by exercising."; codes 1 Stress and 2 Coping).
 """
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -26,13 +27,21 @@ import pytest
 
 import exegete.server as server
 from exegete.database import is_this_servers_backup_name
-from exegete.texts import (READING_MISSING, READING_REQUIRED,
-                           REASON_MISSING, REASON_REQUIRED)
+from exegete.texts import (READING_MISSING, READING_NOT_GIVEN,
+                           READING_REQUIRED, REASON_MISSING,
+                           REASON_NOT_GIVEN, REASON_REQUIRED)
 
 from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED, call, item,
                                    jcall, new_session, record, rows)
+from test_v0152_undo_record import receipt_of
 
 AI_CODER = "AI Coding Assistant"
+# The fixture file's first sentence
+OPENING = "This is interview text."
+# A reason no character of which shows on screen: a zero-width space
+# alone, and a byte order mark alone
+UNSEEN = ["\u200b", "\ufeff"]
+LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
 
 def decide(sid, **lists):
@@ -94,6 +103,27 @@ def without_its_reading(sid):
     return guid
 
 
+def review_line(sid, guid, head):
+    """The line beginning with `head` in the review of one suggestion,
+    its spaces made single."""
+    review = call("review_suggestions", coding_session_id=sid,
+                  suggestion_guids=[guid])
+    [line] = [text for text in review.splitlines() if text.startswith(head)]
+    return " ".join(line.split())
+
+
+def three_decided(sid, **fields):
+    """Three suggestions changed as an earlier version could leave them,
+    then one left pending, one approved and one rejected; their guids in
+    that order."""
+    guids = [r["guid"] for r in record(
+        sid, item(), item(COPE, "Coping"), item(OPENING))["recorded"]]
+    for guid in guids:
+        changed_in_the_session(sid, guid, **fields)
+    decide(sid, approve=[guids[1]], reject=[guids[2]])
+    return guids
+
+
 # =============================================================================
 # 1. THE RECORD: A REASON IS REQUIRED, CHECKED LAST
 # =============================================================================
@@ -114,9 +144,11 @@ def test_a_suggestion_without_a_reason_is_refused_after_every_other_check(
         {"file_id": 1, "code_name": "Stress", "reading": "explicit",
          "segment_text": "words that are not in the file"},  # 5
         item(COPE, "Coping"),                                # 6: whole
+        item(reasoning=UNSEEN[0]),                           # 7
+        item(reasoning=UNSEEN[1]),                           # 8
     )
     reasons = {r["index"]: r["reason"] for r in out["rejected"]}
-    for index in (0, 1, 2, 3):
+    for index in (0, 1, 2, 3, 7, 8):
         assert reasons[index] == REASON_REQUIRED, index
     # a refusal made before this version keeps its own reason
     assert reasons[4] == READING_REQUIRED
@@ -148,6 +180,44 @@ def test_an_approved_suggestion_without_a_reading_stops_the_apply(
     assert backups(qualcoder_db_path) == kept
     stats = server.session_manager.load_session(sid).get_statistics()
     assert stats["approved"] == 1 and stats.get("applied", 0) == 0
+
+
+def test_the_reviews_reading_line_advises_only_where_it_helps(setup_server):
+    """The review's line for a suggestion without its reading (v0.15.5):
+    shown as pending, the way to label it; shown as approved, reopening
+    it first; rejected, the line alone, since nothing will apply it."""
+    sid = new_session()
+    pending, approved, rejected = three_decided(sid, reading=None)
+    lines = {guid: review_line(sid, guid, "**Reading:**")
+             for guid in (pending, approved, rejected)}
+    for guid in lines:
+        assert lines[guid].startswith(f"**Reading:** {READING_NOT_GIVEN}")
+    assert "edit_suggestion's reading" in lines[pending]
+    assert "refused when applied" in lines[pending]
+    assert "reopen" not in lines[pending]
+    advice = lines[approved]
+    assert "refused when applied" in advice
+    assert advice.index("reopen=[this guid]") < advice.index(
+        "edit_suggestion's reading")
+    assert lines[rejected] == f"**Reading:** {READING_NOT_GIVEN}"
+
+
+def test_the_reviews_reason_line_says_the_apply_refuses_it(setup_server):
+    """The review's line for a suggestion without a reason (v0.15.5),
+    or with one no character of which shows: refused when applied, said
+    only of one that could still be applied."""
+    sid = new_session()
+    pending, approved, rejected = three_decided(sid, reasoning=UNSEEN[0])
+    lines = {guid: review_line(sid, guid, "**Reason:**")
+             for guid in (pending, approved, rejected)}
+    for guid in (pending, approved):
+        assert lines[guid] == (f"**Reason:** {REASON_NOT_GIVEN}; it is "
+                               f"refused when applied"), lines[guid]
+    assert lines[rejected] == f"**Reason:** {REASON_NOT_GIVEN}"
+    # a reason that shows, with an invisible character in it, is the reason
+    visible = record(sid, item(COPE, "Stress", reasoning="\u200bcopes"))
+    shown = review_line(sid, visible["recorded"][0]["guid"], "**Reason:**")
+    assert shown == "**Reason:** \u200bcopes"
 
 
 def test_once_labelled_again_it_is_applied_with_its_reading_first(
@@ -196,17 +266,22 @@ def test_a_session_as_v013_wrote_it_is_refused_until_labelled(
 # 3. THE APPLY: A SUGGESTION WITHOUT ITS REASON
 # =============================================================================
 
-@pytest.mark.parametrize("reason", ["", "   ", " \r\n "],
-                         ids=["empty", "spaces", "line-break"])
+@pytest.mark.parametrize("reason", ["", "   ", " \r\n "] + UNSEEN,
+                         ids=["empty", "spaces", "line-break",
+                              "zero-width-space", "byte-order-mark"])
 def test_an_approved_suggestion_without_a_reason_stops_the_apply(
         setup_server, qualcoder_db_path, reason):
     """As recorded before this version: a reading and an empty reason,
     or one of white space alone, which a memo would drop after the
-    label."""
+    label, or one no character of which shows. The review says, before
+    the apply, that it is refused when applied."""
     sid = new_session()
     guid = record(sid, item())["recorded"][0]["guid"]
     changed_in_the_session(sid, guid, reasoning=reason)
     decide(sid, approve=[guid])
+    line = review_line(sid, guid, "**Reason:**")
+    assert line.startswith(f"**Reason:** {REASON_NOT_GIVEN}"), line
+    assert "refused when applied" in line
     before, kept = codings(qualcoder_db_path), backups(qualcoder_db_path)
     assert refused_for(apply(sid), guid) == [REASON_MISSING]
     assert codings(qualcoder_db_path) == before
@@ -317,8 +392,6 @@ def test_the_texts_say_a_reason_is_required_and_a_label_before_the_apply(
     started = jcall("start_coding_session", file_ids=[1],
                     instruction="test")["instructions"]
     assert "reasoning is required; there is no score" in _flat(started)
-    for line in (server.READING_NOT_GIVEN, server.READING_CLEARED):
-        assert line.endswith("or it is refused when applied"), line
 
 
 def test_the_answers_say_so_too(setup_server):
@@ -338,3 +411,78 @@ def test_the_answers_say_so_too(setup_server):
     assert "Each memo gives the reading first (explicit or interpretive), " \
         "then the reason." in applied
     assert "had no reading" not in applied
+
+
+# =============================================================================
+# 7. NO TEXT A SESSION'S FILE HOLDS STOPS AN ANSWER
+# =============================================================================
+
+def by_hand(sid, change):
+    """The session's file changed as one changed by hand or damaged is,
+    and left unsealed, so that the session came with the project; each
+    approval given here still counts, its mark covering none of the texts
+    changed."""
+    path = Path(server.session_manager.session_file(sid))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    change(data)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    assert server.session_manager.load_session(sid).came_with_project
+
+
+def planted(data):
+    """A lone surrogate in the instruction, the model, each suggestion's
+    file name and the AI coder name the session recorded."""
+    data["instruction"] = "test\ud800 instruction"
+    data["as_reported"]["model"] = "Claude\udc00Opus"
+    data["ai_coder_name_at_record"] = "Earlier\udfff Name"
+    for entry in data["suggestions"]:
+        entry["file_name"] = "interview\ud83d.txt"
+
+
+def test_no_text_a_session_file_holds_stops_an_answer(setup_server,
+                                                       qualcoder_db_path):
+    """A lone surrogate, possible only in a session file changed by hand
+    or damaged, in a session that came with the project: each answer that
+    opens with the lines saying so is encoded whole, the surrogates
+    replaced by U+FFFD, the apply's undo receipt included; the session's
+    file keeps what it holds (v0.15.5)."""
+    first = jcall("start_coding_session", file_ids=[1], instruction="test",
+                  model="Claude Opus 5.5")["coding_session_id"]
+    written, later = [r["guid"] for r in record(
+        first, item(), item(COPE, "Coping"))["recorded"]]
+    decide(first, approve=[written])
+    proposed = jcall("propose_codes", coding_session_id=first, proposals=[{
+        "name": "Deadlines", "memo": "Time pressure", "rationale": "stated",
+        "example_segments": [{"file_id": 1, "segment_text": STRESSED}]}])
+    assert proposed["recorded"], proposed
+    by_hand(first, planted)
+    answers = {
+        "review_suggestions": call("review_suggestions",
+                                   coding_session_id=first),
+        "review_proposals": call("review_proposals",
+                                 coding_session_id=first),
+        "update_suggestion_status": decide(first, approve=[later]),
+        "apply_codings, after a write": apply(first)}
+    # the same passage again, in a second session: already in the project
+    second = jcall("start_coding_session", file_ids=[1], instruction="test",
+                   model="Claude Opus 5.5")["coding_session_id"]
+    decide(second, approve=[record(second, item())["recorded"][0]["guid"]])
+    by_hand(second, planted)
+    answers["apply_codings, nothing to write"] = apply(second)
+    for tool, answer in answers.items():
+        assert answer.startswith("**This session came with the project**"), \
+            (tool, answer[:200])
+        answer.encode("utf-8")
+        assert not LONE_SURROGATE.search(answer), tool
+        assert "test\ufffd instruction" in answer, tool
+    assert "**File:** interview\ufffd.txt" in answers["review_suggestions"]
+    assert "Deadlines" in answers["review_proposals"]
+    written_answer = answers["apply_codings, after a write"]
+    assert "Successfully Applied: 2" in written_answer, written_answer
+    assert receipt_of(written_answer)
+    assert "Earlier\ufffd Name" in written_answer
+    assert "interview\ufffd.txt" in written_answer
+    assert "Nothing to write" in answers["apply_codings, nothing to write"]
+    kept = json.loads(Path(server.session_manager.session_file(
+        first)).read_text(encoding="utf-8"))
+    assert kept["instruction"] == "test\ud800 instruction"

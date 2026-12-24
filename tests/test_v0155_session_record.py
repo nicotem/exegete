@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """v0.15.5, a record of each coding session: what the assistant reports
-at the start (part 1 of qc40-ai-study/v015/DESIGN_0155_session-record.md).
+at the start (part 1 of qc40-ai-study/v015/DESIGN_0155_session-record.md),
+and, after names are replaced, the sessions whose instruction holds one
+(part 3).
 
 start_coding_session takes three optional arguments: the model and its
 version (`model`), where the model runs (`model_runs`, "own_computer" or
@@ -26,13 +28,25 @@ of its test 4, with the data reading's points 1, 2, 3 and 5:
    as not read; it never takes the session out of use, never reaches an
    answer or a log line, and a save here writes it back unchanged.
 
-The tests pin facts and refusals; the start line's words are read from
-texts.py, not repeated here.
+Part 3 of the design, its test 10, with the data reading's points 1 to
+4: after names are replaced, pseudonymise_source's answer lists under
+`stale_sessions_with_names_in_instruction` the project's sessions whose
+instruction holds a name from the run's mapping, whatever files they
+cover, read as the residue reads (inside a longer word and in any letter
+case), and a note counts them, says how many hold one as a whole word
+and where they are kept. Ids and counts alone: no name, pseudonym or
+part of an instruction reaches the field, the note or the log. A
+session that cannot be read, or whose instruction is not text, is passed
+over; the run's other answers are as before.
+
+The tests pin facts and refusals; the start line's words and the run's
+note are read from texts.py, not repeated here.
 """
 
 import asyncio
 import json
 import logging
+import re
 import sys
 from pathlib import Path
 
@@ -43,13 +57,19 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).parent))
 
 import exegete.server as server  # noqa: E402
-from exegete import private_files, sessions, texts  # noqa: E402
+from exegete import (private_files, sessions, state_folder,  # noqa: E402
+                     texts)
+from exegete import pseudonymise as pseudo  # noqa: E402
 from exegete.database import (MAX_CODER_NOTE_LENGTH,  # noqa: E402
                               validate_coder_note)
+from exegete.sessions import (KEPT_IN_PROJECT,  # noqa: E402
+                              KEPT_ON_THIS_COMPUTER, AICodingSession,
+                              SessionManager)
 
 from test_v014_server_wide import QUOTE  # noqa: E402
-from test_v0152_undo_record import (make_project,  # noqa: E402
+from test_v0152_undo_record import (make_project, receipt_of,  # noqa: E402
                                     server_state)  # noqa: F401
+from test_v0152_undo_tool import two_step, undo_run  # noqa: E402
 from tests.conftest import seal_session_file  # noqa: E402
 
 FIELDS = sessions.AS_REPORTED_FIELDS
@@ -369,3 +389,220 @@ class TestValuesNoCheckAccepts:
         listed = jcall("list_coding_sessions")
         assert sid in [s["coding_session_id"] for s in listed["sessions"]]
         assert "sessions_not_read" not in listed
+
+
+# ---------------------------------------------------------------------------
+# Test 10 (part 3): after names are replaced, the sessions whose
+# instruction holds one
+# ---------------------------------------------------------------------------
+
+# The run's mapping: an original, and a variant under four characters,
+# which the residue's wide reading finds inside a longer word
+NAMES = [{"original": "Thomas", "pseudonym": "Ruben", "variants": ["Tom"]}]
+FILE_A = "Thomas spoke first. Thomas trusted the group."
+EXCERPT_A = "Thomas trusted the group."
+# The instructions planted in sessions on file 1
+WHOLE_WORD = "what Thomas says of trust; whole sentences; one code"
+INSIDE_A_WORD = "plans for tomorrow; whole sentences; one code"
+NO_FORM = "feelings; whole sentences; one code"
+NOT_LOADED = "how Thomas speaks of doubt; whole sentences; one code"
+AS_A_LIST = ["Thomas", "plans for tomorrow"]
+# What must reach neither the run's new field and note nor a log line:
+# the names, the pseudonym, and phrases of the planted instructions
+PLANTED = ("Thomas", "Ruben", "says of trust", "plans for tomorrow",
+           "tomorrow", "speaks of doubt")
+DAMAGED = "0000dead-0000-4000-8000-00000000dead"
+FIELD = "stale_sessions_with_names_in_instruction"
+
+
+def on_this_computer_with(project, instruction):
+    """A session kept on this computer, as one made before 0.15.4 is, on
+    file 1, with this instruction; its id."""
+    session = AICodingSession(project_path=str(project / "data.qda"),
+                              description="kept on this computer",
+                              instruction=instruction)
+    SessionManager(str(server.session_manager.storage_dir)).save_session(
+        session)
+    return session.session_id
+
+
+def the_run(project, monkeypatch, caplog=None, before_execute=None):
+    """File A imported and every kind of session planted, then a run on
+    file A with NAMES: the answer, its text and the sessions' ids. A
+    session's loading raises for one id; `caplog`, when given, is
+    cleared before the run and set to DEBUG; `before_execute` is called
+    between the preview and the run."""
+    made = json.loads(server.import_text_file("interview2.txt", FILE_A))
+    assert made.get("success") is True, made
+    file_a = made["file_id"]
+    ids = {
+        "whole_word": start(instruction=WHOLE_WORD)["coding_session_id"],
+        "inside_a_word": on_this_computer_with(project, INSIDE_A_WORD),
+        "no_form": start(instruction=NO_FORM)["coding_session_id"],
+        "as_a_list": start(instruction=NO_FORM)["coding_session_id"],
+        "not_loaded": start(instruction=NOT_LOADED)["coding_session_id"],
+        "on_a": start(file_ids=[file_a],
+                      instruction=NO_FORM)["coding_session_id"],
+    }
+    rewrite(project, ids["as_a_list"],
+            lambda data: data.__setitem__("instruction", AS_A_LIST))
+    assert server.session_manager.load_session(
+        ids["as_a_list"]).instruction == AS_A_LIST
+    recorded = jcall("record_suggestions", coding_session_id=ids["on_a"],
+                     suggestions=[{"file_id": file_a, "code_name": "Trust",
+                                   "segment_text": EXCERPT_A,
+                                   "reading": "explicit",
+                                   "reasoning": "reason for Trust"}])
+    assert recorded["recorded_count"] == 1, recorded
+    file_of(project, DAMAGED).write_text("{ not a session",
+                                         encoding="utf-8")
+    load = server.session_manager.load_session
+
+    def load_but_one(session_id, *args, **kwargs):
+        if session_id == ids["not_loaded"]:
+            raise OSError("this session file cannot be read")
+        return load(session_id, *args, **kwargs)
+    monkeypatch.setattr(server.session_manager, "load_session", load_but_one)
+    if caplog is not None:
+        caplog.set_level(logging.DEBUG)
+        caplog.clear()
+    arguments = {"mapping": NAMES, "file_id": file_a,
+                 "researcher_keeps_mapping": True}
+    preview = json.loads(server.pseudonymise_source(**arguments))
+    assert "preview_token" in preview, preview
+    run = dict(preview["execute_with"]["arguments"])
+    for name, value in arguments.items():
+        run.setdefault(name, value)
+    if before_execute is not None:
+        before_execute()
+    text = server.pseudonymise_source(**run)
+    return json.loads(text), text, ids
+
+
+def names_note(done):
+    """The run's note on the sessions whose instruction holds a name."""
+    found = [note for note in done["notes"] if FIELD in note]
+    assert len(found) == 1, done["notes"]
+    return found[0]
+
+
+class TestTheSessionsWhoseInstructionHoldsAName:
+
+    def test_the_field_lists_them_read_as_the_residue_reads(
+            self, project, monkeypatch):
+        """The session naming the original as a whole word and the one
+        holding the short form inside a longer word; not the one holding
+        no form, the list, the damaged file or the session that cannot be
+        loaded; whatever files they cover, the run's file not among
+        them. After stale_sessions_with_work_to_apply in the answer, and
+        named in the tool's description."""
+        done, _text, ids = the_run(project, monkeypatch)
+        assert done.get("success") is True, done
+        assert done[FIELD] == sorted([ids["whole_word"],
+                                      ids["inside_a_word"]])
+        keys = list(done)
+        assert keys.index(FIELD) == \
+            keys.index("stale_sessions_with_work_to_apply") + 1
+        assert FIELD in texts.PSEUDONYMISE_SOURCE_DESCRIPTION
+
+    def test_the_note_counts_them_and_says_where_they_are_kept(
+            self, project, monkeypatch):
+        """Two, one of them as a whole word, one in each place in the
+        words of the run's note on the sessions holding old text, with
+        its closing sentence; right after that note; counts and places
+        alone, never a session's id."""
+        done, _text, ids = the_run(project, monkeypatch)
+        listed = sorted([ids["whole_word"], ids["inside_a_word"]])
+        places = {ids["whole_word"]: KEPT_IN_PROJECT,
+                  ids["inside_a_word"]: KEPT_ON_THIS_COMPUTER}
+        where = server._sessions_where(listed, places)
+        assert where in server._sessions_note(listed, [], places)[0]
+        note = names_note(done)
+        assert note == texts.PSEUDONYMISE_INSTRUCTION_NAMES_NOTE.format(
+            count=2, whole=1, where=where)
+        assert private_files.SESSIONS_FOLDER in note
+        assert f"{state_folder.shown()}/sessions/" in note
+        assert note.endswith("Nothing deletes a session but "
+                             "delete_coding_session, which is the "
+                             "researcher's decision.")
+        (sessions_note,) = server._sessions_note(
+            [ids["on_a"]], [ids["on_a"]], {ids["on_a"]: KEPT_IN_PROJECT})
+        assert done["notes"].index(note) == \
+            done["notes"].index(sessions_note) + 1
+        assert not any(sid in note for sid in [*ids.values(), DAMAGED])
+
+    def test_the_rest_of_the_answer_and_the_undo_are_as_before(
+            self, project, monkeypatch):
+        """The run's success and backup; stale_sessions and
+        stale_sessions_with_work_to_apply list the session holding an
+        excerpt of the run's file alone, with their note; undo_changes
+        on the run answers as before, with neither the new field nor
+        the new note."""
+        done, text, ids = the_run(project, monkeypatch)
+        assert done.get("success") is True, done
+        assert done["backup_path"] and Path(done["backup_path"]).exists()
+        assert done["stale_sessions"] == [ids["on_a"]]
+        assert done["stale_sessions_with_work_to_apply"] == [ids["on_a"]]
+        (sessions_note,) = server._sessions_note(
+            [ids["on_a"]], [ids["on_a"]], {ids["on_a"]: KEPT_IN_PROJECT})
+        assert sessions_note in done["notes"]
+        undone = undo_run(receipt_of(text))
+        assert undone.get("success") is True, undone
+        assert undone["stale_sessions"] == [ids["on_a"]]
+        assert FIELD not in undone
+        assert not any(FIELD in str(note)
+                       for note in undone.get("notes", []))
+
+    def test_no_name_pseudonym_or_instruction_reaches_the_field_the_note_or_a_log(
+            self, project, monkeypatch, caplog):
+        done, _text, _ids = the_run(project, monkeypatch, caplog=caplog)
+        assert done.get("success") is True, done
+        told = json.dumps(done[FIELD]) + names_note(done)
+        logged = "\n".join(record.getMessage()
+                           for record in caplog.records)
+        assert caplog.records, "nothing was logged at DEBUG"
+        for planted in PLANTED:
+            assert planted not in told, planted
+            assert planted not in logged, planted
+        assert not re.search(r"\btom\b", told + logged, re.IGNORECASE)
+
+    def test_with_the_sessions_listing_raising_the_run_answers_success(
+            self, project, monkeypatch):
+        """The listing follows the run's commit: the run answers its
+        success and backup, the new field [] and no new note, rather than
+        an error for a run already written."""
+        def refuse(*args, **kwargs):
+            raise OSError("the sessions cannot be listed")
+        done, _text, _ids = the_run(
+            project, monkeypatch, before_execute=lambda: monkeypatch.setattr(
+                server.session_manager, "list_sessions", refuse))
+        assert done.get("success") is True, done
+        assert done["backup_path"]
+        assert done[FIELD] == []
+        assert done["stale_sessions"] == []
+        assert not any(FIELD in note for note in done["notes"])
+
+
+class TestTheListHelper:
+
+    def test_the_undo_s_callers_get_two_and_three_values_as_before(
+            self, project, monkeypatch):
+        """Without the run's mapping the helper gives what it gave; with
+        it, a fourth value, the early return included."""
+        sid = start(instruction=WHOLE_WORD)["coding_session_id"]
+        record(sid)
+        compiled = pseudo.Compiled(pseudo.validate_mapping(NAMES))
+        assert server._sessions_holding_old_text([1]) == ([sid], [sid])
+        assert server._sessions_holding_old_text([1], with_places=True) == \
+            ([sid], [sid], {sid: KEPT_IN_PROJECT})
+        assert server._sessions_holding_old_text(
+            [1], with_places=True, compiled=compiled) == \
+            ([sid], [sid], {sid: KEPT_IN_PROJECT}, {sid: True})
+
+        def refuse(*args, **kwargs):
+            raise OSError("the sessions cannot be listed")
+        monkeypatch.setattr(server.session_manager, "list_sessions", refuse)
+        assert server._sessions_holding_old_text([1], with_places=True) == \
+            ([], [], {})
+        assert server._sessions_holding_old_text(
+            [1], with_places=True, compiled=compiled) == ([], [], {}, {})

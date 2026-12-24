@@ -57,8 +57,8 @@
 
 ### Documents
 
-- **What an approval binds.** README.md, TOOLS.md, AI_CODING_GUIDE.md
-  and PRIVACY.md now say that Exegete writes each suggestion as it
+- **What an approval binds.** TOOLS.md, AI_CODING_GUIDE.md and
+  PRIVACY.md now say that Exegete writes each suggestion as it
   stands when the approval is recorded. A suggestion changed after you
   saw it, but before your approval was recorded, is approved as changed.
   You can ask to see the approved suggestions again before they are

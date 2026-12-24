@@ -283,7 +283,9 @@ class TestTheDocuments:
     def test_what_is_approved_is_written_as_it_stands(self):
         """Beside the limit on who approved, the limit on what: Exegete
         writes each suggestion as it stands when the approval is
-        recorded."""
+        recorded. TOOLS.md, AI_CODING_GUIDE.md and PRIVACY.md say so; the
+        README keeps its paragraph on the limit of an approval as it was,
+        within the length the owner set for it (fix round 2)."""
         # (the readability reading: the facts, each in a sentence of its
         # own, not the list writer's one sentence)
         for name in ("TOOLS.md", "AI_CODING_GUIDE.md"):
@@ -294,10 +296,6 @@ class TestTheDocuments:
                     "approval was recorded, is approved as changed.") in doc
             assert ("You can ask to see the approved suggestions again "
                     "before they are applied.") in doc, name
-        readme = _doc("README.md")
-        assert ("A suggestion changed after you saw it, before your approval "
-                "is recorded, is approved as changed.") in readme
-        assert "You can ask to see the approved ones again." in readme
         privacy = _doc("PRIVACY.md")
         limits = privacy[privacy.index("The check has limits."):][:700]
         assert limits.startswith(

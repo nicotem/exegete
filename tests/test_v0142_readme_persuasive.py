@@ -415,13 +415,8 @@ def _tools(mode="full"):
 # the coding sessions among what the project's folder still holds after
 # names are replaced. 12 characters, and the paragraph's line more is
 # the drawing's row fewer: 42,117 in 657.
-# The second text piece of the method release: beside the limit on who
-# approved, the limit on what (a suggestion changed after the researcher
-# saw it, before the approval is recorded, is approved as changed), which
-# the approval verification of 24 December measured: 141 characters and
-# 2 lines, 42,258 in 659.
-README_LIMIT = 42_258
-README_LINES = 659
+README_LIMIT = 42_117
+README_LINES = 657
 
 
 def test_the_readme_stays_short():

@@ -463,25 +463,25 @@ undo_receipt: 4f7d2c9a1e8b4d6f9a3c5e7b1d2f4a6c
 The last line is the batch's undo receipt: with it, `undo_changes` can
 take the batch back for a day ("Undoing applied codings", below).
 
-The line before it names the batch's entry in the project's journal.
-Exegete adds one for each batch it writes, in the same step as the
-codings and under the project's AI coder name: a factual record of
+The line before it gives the name of the batch's entry in the project's
+journal. Exegete adds one for each batch it writes, in the same step as
+the codings and under the project's AI coder name: a factual record of
 what happened in the project, for you to use as you wish. It gives the
-time; the session and when it started; the model, where it runs and
-how the assistant said it would read the files, each as the assistant
+time; the session and when it started; the model, where it runs and how
+the assistant said it would read the files, each as the assistant
 reported it at the session's start, which Exegete cannot check; the
 batch's counts; and, last, the session's instruction as the assistant
 passed it, which can name codes, files and people. It holds no passage
 from the files. For a session that came with the project ("Sessions",
 below), the entry says so, and that its start, the values reported and
-its instruction are as the session's file holds them. A session
-records one model and one way of reading the files: if either
-changes, ask for a new session. `undo_changes` takes the entry back
-with the batch. Once the entry has been changed, or once QualCoder's
-journal window has given it empty values for the journal's attributes
+its instruction are as the session's file holds them. A session records
+one model and one way of reading the files: if either changes, ask for
+a new session. `undo_changes` takes the entry back with the batch. Once
+the entry has been changed, or, if you use QualCoder, once its journal
+window has given the entry empty values for the journal's attributes
 (in a project whose journal has attributes), the undo is refused, and
-`restore_backup` takes the batch back instead. Exegete cannot change
-or delete an entry; QualCoder, if you use it, can.
+`restore_backup` takes the batch back instead. Exegete cannot change or
+delete an entry; QualCoder, if you use it, can.
 
 ### Step 6: Read the codings back
 

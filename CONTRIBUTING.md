@@ -185,7 +185,9 @@ it is fixed. Describe it there without copying data, as above.
    top; or is of another kind than a docstring, `pass`, an import, a
    definition, an assignment to names, a `try` block of imports, or a
    block that runs only for a type checker or when the file is run as a
-   program. Its step summary then says what changed and where. The
+   program. A name the comparison supplies itself, such as `logger` or
+   `from_bytes`, does not count in any of this as bound at the file's
+   top. Its step summary then says what changed and where. The
    comparison does not read every way the file's code can run as the
    file is imported, such as what a `try` block of imports defines (a
    function or class that it defines and calls or uses there, or a name

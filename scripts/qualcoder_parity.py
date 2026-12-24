@@ -32,7 +32,9 @@ bound there to a call other than a builtin or a literal's method; builds
 a class on a base, or with a metaclass, bound directly at the file's
 top; or is of another kind than a docstring, `pass`, an import, a
 definition, an assignment to names, a `try` block of imports, or a block
-for type checkers or for the file run as a program. What the script
+for type checkers or for the file run as a program. A name the script
+gives by hand (such as `logger` or `from_bytes`) does not count, in any
+of this, as bound at the file's top. What the script
 does not read may still make the functions work otherwise than in
 QualCoder: what a `try` block of imports defines (a function or class
 defined in its `except`, `else` or `finally` and called or used there,
@@ -588,7 +590,9 @@ def _load(path: Path, names, ns, cls=None):
     class on a base, or with a metaclass, bound directly at the file's
     top; or is of another kind than a docstring, `pass`, an import, a
     definition, an assignment to names, a `try` block of imports, or a
-    block for type checkers or for the file run as a program. What it
+    block for type checkers or for the file run as a program. A name
+    the script gives by hand (such as `logger` or `from_bytes`) does not
+    count, in any of this, as bound at the file's top. What it
     does not read may still make them work otherwise than in QualCoder:
     what a `try` block of imports defines (a function or class defined
     in its `except`, `else` or `finally` and called or used there, or a

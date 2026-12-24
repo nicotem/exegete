@@ -30,7 +30,9 @@
   directly at the file's top. Any other statement stops it too, apart
   from docstrings, `pass`, imports, definitions, assignments to names, a
   `try` block of imports, and blocks that run only when the file is run
-  as a program or by a type checker. What the script does not read can
+  as a program or by a type checker. A name the script gives by hand,
+  such as `logger` or `from_bytes`, does not count in any of this as
+  bound at the file's top. What the script does not read can
   still make a function work otherwise than when its whole file is
   imported: what a `try` block of imports defines, a function or class
   that it defines and calls or uses there or a name the script gives by

@@ -20,10 +20,9 @@
   `apply_codings` gives the entry's name, never its body.
 - **The entry is undone with its batch.** `undo_changes` takes it back
   with the codings. An entry that cannot be written leaves the batch
-  written, and the answer says so. The journal
-  is in the project's backups, copies and REFI-QDA exports, and Exegete
-  cannot change or delete an entry, except by undoing its batch or
-  restoring a backup.
+  written, and the answer says so. The journal is in the project's
+  backups, copies and REFI-QDA exports, and Exegete cannot change or
+  delete an entry, except by undoing its batch or restoring a backup.
 
 ### Changed
 
@@ -50,3 +49,6 @@
   full and the core tool sets), a transaction ended by the attempt, and
   undo taking the entry back; and the run's note on entries already
   written, said unless the run rewrote them.
+- The core tool set's walker in `tests/test_v014_server_wide.py` skips
+  the second argument of `_raise_query_error`, the place a database
+  error is logged under, which goes to the log alone.

@@ -7,7 +7,7 @@
   conversation (read on 19 November 2026). The recipe suggests checking
   in LM Studio where the model is loaded, or leaving LM Link off. Its
   step 4 says in plain words that at 16k the core set's tool definitions
-  would not fit. For the full tool set, `full`, you could set 64k.
+  would not fit, and calls the full tool set by its name, `full`.
 - **Words explained.** The Terminal guide's LM Studio recipe says what a
   token and a model's context are. Its recipe for OpenAI's apps quotes
   OpenAI's page on ChatGPT Work, read on 19 November 2026, for what Work

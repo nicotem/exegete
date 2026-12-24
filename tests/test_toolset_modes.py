@@ -579,14 +579,18 @@ class TestThePublishedSchemaBudget:
     def test_install_says_what_64k_leaves_once_the_full_brief_is_read(self):
         """v0.15.5, the new brief: in `full`, read_brief returns the full
         brief, which its description asks the assistant to read at the
-        start of each conversation. With the full set's schema it leaves
-        less than 4,000 tokens of 64k, where the brief of 0.15.4 left about
-        8,000 to 9,000. Step 4 says so, in the lead's words of 24 December
-        (the session's words, fix round 2), which hold for 64k read as
-        64,000 and as 65,536: what is left, computed from
-        docs/snapshot/sizes.json at four characters a token, is more than
-        none and less than the bound the sentence gives. Step 4 also gives
-        the brief's size to the thousand."""
+        start of each conversation. With the full set's schema it takes
+        about as much as a 64k context holds, where the brief of 0.15.4
+        left about 8,000 to 9,000 tokens. Step 4 says so, in the lead's
+        words of 24 December (by hand, after the thirteenth merge left
+        about 1,300 tokens of 64,000 with more words still to merge), which
+        hold whether a little is left or nothing: what is left, computed
+        from docs/snapshot/sizes.json at four characters a token, is
+        within 4,000 tokens of none for 64k read as 64,000 and as 65,536,
+        and a context of 96k keeps room. Should the definitions be
+        shortened until 64k leaves 4,000 tokens or more, this test fails,
+        and Step 4 can suggest 64k again. Step 4 also gives the brief's
+        size to the thousand."""
         install = self._read("docs/installing-from-the-terminal.md")
         step = install[install.index("**Step 4."):
                        install.index("**Step 5.")]
@@ -598,16 +602,20 @@ class TestThePublishedSchemaBudget:
                            r"tokens\.", step)
         assert stated, "Step 4 no longer gives the full brief's size"
         assert abs(int(stated.group(1)) * 1000 - brief) <= 500
-        assert ("The schema and the brief together leave less than 4,000 "
-                "tokens of 64k for your excerpts and conversation, which is "
-                "little to work in. A larger context leaves more, if the "
-                "model and your computer's memory allow it.") in step
-        assert step.count("A larger context leaves more") == 1
-        assert "few thousand tokens of 64k" not in step
-        bound = int(re.search(r"leave less than ([\d,]+) tokens of 64k",
-                              step).group(1).replace(",", ""))
+        flat = " ".join(step.split())
+        assert ("64k is not enough to work in. In `full`, the assistant is "
+                "asked to read Exegete's full brief") in flat
+        assert ("The schema and the brief together take about as much as a "
+                "64k context holds, which leaves little or no room for your "
+                "excerpts and conversation. A context of 96k or more leaves "
+                "room, if the model and your computer's memory allow it."
+                ) in flat
+        assert flat.count("A context of 96k or more leaves room") == 1
+        assert "you could set 64k" not in flat
+        assert "tokens of 64k" not in flat
         for context in (64_000, 65_536):
-            assert 0 < context - schema - brief < bound, context
+            assert -4_000 < context - schema - brief < 4_000, context
+        assert 96_000 - schema - brief >= 20_000
 
     def test_the_growth_is_arithmetically_possible(self):
         """The defect that gave this away: a full delta smaller than the

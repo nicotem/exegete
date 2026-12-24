@@ -173,7 +173,10 @@ def test_the_first_project_rests_on_what_core_leaves_out():
                             "project or bring documents into one.")
     for words in ('with `full` in this entry (`"EXEGETE_TOOLSET": "full"`,',
                   "no `EXEGETE_PROJECT_PATH` line yet,",
-                  "Step 4's 64k context",
+                  # (v0.15.5, by hand: 64k no longer leaves room with `full`,
+                  # so the paragraph points to Step 4 and names no figure)
+                  "and the context Step 4 gives for `full`; then `core` "
+                  "again",
                   # where create_project makes it on this route, and the
                   # setting that moves it (test_v014_desktop_extension.py)
                   "which makes it in `~/Documents/Exegete projects` unless "

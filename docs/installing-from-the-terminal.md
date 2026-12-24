@@ -597,12 +597,13 @@ is asked to read Exegete's short brief at the start of each
 conversation, about 1,200 tokens. The schema and the short brief leave
 about 11k tokens of 32k for your transcript excerpts and conversation.
 At 16k the schema alone would not fit. For the full tool set, `full`,
-whose schema alone is about 53,000 tokens, you could set 64k. In `full`,
-the assistant is asked to read Exegete's full brief, on how to work with
-you, at the start of each conversation. It is about 9,000 tokens. The
-schema and the brief together leave less than 4,000 tokens of 64k for
-your excerpts and conversation, which is little to work in. A larger
-context leaves more, if the model and your computer's memory allow it.
+whose schema alone is about 53,000 tokens, 64k is not enough to work in.
+In `full`, the assistant is asked to read Exegete's full brief, on how
+to work with you, at the start of each conversation. It is about 9,000
+tokens. The schema and the brief together take about as much as a 64k
+context holds, which leaves little or no room for your excerpts and
+conversation. A context of 96k or more leaves room, if the model and
+your computer's memory allow it.
 
 **Step 5. Add Exegete.** Open the Program tab in the right sidebar,
 click Install, then Edit mcp.json, and add these lines (LM Studio
@@ -636,8 +637,9 @@ into one. If you have no project yet, do both once, in one of three
 ways:
 
 - with `full` in this entry (`"EXEGETE_TOOLSET": "full"`, no
-  `EXEGETE_PROJECT_PATH` line yet, and Step 4's 64k context; then
-  `core` again), which makes it in `~/Documents/Exegete projects`
+  `EXEGETE_PROJECT_PATH` line yet, and the context Step 4 gives for
+  `full`; then `core` again), which makes it in
+  `~/Documents/Exegete projects`
   unless `EXEGETE_WORKSPACE` names another folder;
 - with the Claude Desktop extension (its conversation goes to
   Anthropic);

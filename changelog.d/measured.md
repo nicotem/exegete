@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 212,608 | 214,132 |
-| `core` (26 tools) | 78,672 | 78,208 |
+| `full` (78 tools) | 213,653 | 214,132 |
+| `core` (26 tools) | 79,684 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,484 | 14,630 |
+| The full brief | 33,791 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -90,6 +90,23 @@ Python 3.13 with the libraries in `uv.lock`:
   is 52 characters longer, in the first sentence of its bullet on the
   review, which now names the part of a paragraph or turn that the
   review shows. The brief in `core` and the opening text do not change.
+- The number of sentences shown around a passage, which the researcher
+  can now choose, and the review in pages add 1,012 characters to each
+  set, all in review_suggestions. Its description grows from 1,575
+  characters to 2,263. Its sentence on the text around a passage now
+  says that `context_sentences`, when given, sets how many sentences
+  either side every passage gets, a sentence says that a long review
+  comes in pages, and three lines give the new optional arguments,
+  `context_sentences`, `limit` and `cursor`. Their entries in the input
+  schema take 313 characters, and the other 11 are the definition's
+  escaping of the description's new line breaks.
+  get_coding_session_info's description, in `full` alone, gains 32
+  characters, 33 in its definition: the text around each passage it
+  gives is the review's with `context_sentences` left out. The full
+  brief is 307 characters longer, in its bullet on the review: the
+  sentence that the researcher can ask to see more or less of the text
+  around a passage, and two that say how to ask and what to pass. The
+  brief in `core` and the opening text do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

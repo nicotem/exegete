@@ -2865,9 +2865,13 @@ or turn holding the passage, with the passage marked, and the code,
 reading and reason. That text is read from the file now, never
 stored. A paragraph or turn longer than both 1,500 characters and
 four times the passage is cut to one sentence either side of the
-passage, from that paragraph or turn, with at most 3,000 characters
-a side; the review says how much is not shown. edit_suggestion edits
-a span in place.
+passage; context_sentences, when given, sets how many sentences
+either side every passage gets. The sentences come from the
+passage's own paragraph or turn, a side cut to sentences is at most
+3,000 characters, and the review says how much is not shown. A long
+review comes in pages: each says which suggestions it shows of how
+many and, until the last, gives the cursor for the next.
+edit_suggestion edits a span in place.
 
 Span alternatives: a pending, unadjusted suggestion may carry
 shorter/longer spans (core sentence; paragraph or speaker turn).
@@ -2882,6 +2886,13 @@ Args:
     suggestion_guids: Optional list of specific suggestion GUIDs to review
     show_context: Include the text around each passage (default:
                   True; pass False for a compact listing)
+    context_sentences: Sentences either side of each passage, a whole
+        number from 1 to 10 (default: left out, the whole paragraph or
+        turn, or one sentence either side in a long one)
+    limit: The most suggestions on a page, 1 to 5,000 (default: left
+        out, as many as fit in one answer)
+    cursor: The cursor a page gave, for the next page (default: left
+        out, from the first suggestion)
 
 Returns:
     Detailed formatted information about the requested suggestions
@@ -2919,6 +2930,42 @@ Example:
         "default": true,
         "title": "Show Context",
         "type": "boolean"
+      },
+      "context_sentences": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Context Sentences"
+      },
+      "limit": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Limit"
+      },
+      "cursor": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Cursor"
       }
     },
     "required": [
@@ -4255,10 +4302,11 @@ Args:
 Get detailed information about a coding session.
 
 Shows a session's suggestions, statistics and metadata. The text
-around each suggestion is what review_suggestions shows, without its
-marks of what is not shown and the speaker label it adds (turn_before,
-context_before, context_after, context_unit), read from the file now;
-context_note says why when there is none.
+around each suggestion is what review_suggestions shows with
+context_sentences left out, without its marks of what is not shown
+and the speaker label it adds (turn_before, context_before,
+context_after, context_unit), read from the file now; context_note
+says why when there is none.
 
 Args:
     coding_session_id: The session ID to query
@@ -8414,7 +8462,11 @@ for a way round it.
   paragraph or speaker turn that holds it, or in the part of it that the
   review shows (in a transcript, with the nearest earlier turn by
   another speaker), then its code, reading and reason, so that the
-  researcher decides on what they can see.
+  researcher decides on what they can see. The researcher can ask to see
+  more or less of the text around a passage. When they do, ask how many
+  sentences either side, from 1 to 10, or whether they want the passages
+  alone. Pass the number as context_sentences, or show_context false for
+  the passages alone, at each review until they change it.
 - A rejected item stays rejected unless the researcher reopens it.
 - Approved codings are not a complete coding of the files: no one has
   judged the passages you did not suggest, and the review leaves out the
@@ -9436,7 +9488,11 @@ for a way round it.
   paragraph or speaker turn that holds it, or in the part of it that the
   review shows (in a transcript, with the nearest earlier turn by
   another speaker), then its code, reading and reason, so that the
-  researcher decides on what they can see.
+  researcher decides on what they can see. The researcher can ask to see
+  more or less of the text around a passage. When they do, ask how many
+  sentences either side, from 1 to 10, or whether they want the passages
+  alone. Pass the number as context_sentences, or show_context false for
+  the passages alone, at each review until they change it.
 - A rejected item stays rejected unless the researcher reopens it.
 - Approved codings are not a complete coding of the files: no one has
   judged the passages you did not suggest, and the review leaves out the

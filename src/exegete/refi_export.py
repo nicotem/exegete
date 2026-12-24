@@ -1276,9 +1276,11 @@ class RefiQdaExporter:
         # comes before it. A project export's rows carry no label of their
         # own (reading is None): an applied AI coding's memo already says
         # it in words. An item recorded as dictated (v0.15.5): the line
-        # that marks it comes after the status, as in its applied memo;
-        # a project export's rows carry no flag, their memos holding the
-        # line already.
+        # that marks it comes after the status, as in the memo its apply
+        # writes (an identical coding already in the project keeps its
+        # own memo, as it keeps its own reading and reason); a project
+        # export's rows carry no flag, their memos holding the line
+        # already.
         memo_text = memo_with_reading(
             suggestion.reasoning or "", suggestion.reading,
             dictated=getattr(suggestion, "dictated", False))

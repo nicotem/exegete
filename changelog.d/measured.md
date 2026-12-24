@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 211,792 | 214,132 |
-| `core` (26 tools) | 78,235 | 78,208 |
+| `full` (78 tools) | 211,987 | 214,132 |
+| `core` (26 tools) | 78,430 | 78,208 |
 | The opening text | 2,044 | 2,047 |
 | The full brief | 33,432 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |

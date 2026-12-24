@@ -579,7 +579,7 @@ reports place the practical minimum for work with many tools around
 **Step 3. Use the small tool set.** A model counts text in tokens,
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 80 tools by default, and the serialised tool definitions
-alone measure about 217,000 characters, roughly 54,000 tokens, against
+alone measure about 220,000 characters, roughly 55,000 tokens, against
 about 83,000 characters, roughly 21,000 tokens, for the 27 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
@@ -597,7 +597,7 @@ is asked to read Exegete's short brief at the start of each
 conversation, about 1,300 tokens. The schema and the short brief leave
 about 10k tokens of 32k for your transcript excerpts and conversation.
 At 16k the schema alone would not fit. For the full tool set, `full`,
-whose schema alone is about 54,000 tokens, 64k is not enough to work in.
+whose schema alone is about 55,000 tokens, 64k is not enough to work in.
 In `full`, the assistant is asked to read Exegete's full brief, on how
 to work with you, at the start of each conversation. It is about 9,000
 tokens. The schema and the brief together take about as much as a 64k
@@ -908,7 +908,7 @@ letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
-full brief that `read_brief` returns is about 36,700 bytes, so with such
+full brief that `read_brief` returns is about 37,500 bytes, so with such
 a model it loses about two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about
@@ -1089,7 +1089,7 @@ too.
   back on). OpenAI's pricing page: "Every MCP server adds more context
   to your messages and uses more of your limit. Disable MCP servers
   when you don’t need them." Exegete's tool descriptions are long
-  (about 217,000 characters with `full`; TOOLS.md says how that
+  (about 220,000 characters with `full`; TOOLS.md says how that
   was measured), so switch it off in chats that do not need it.
 - Problems and results, good or bad, go to
   [GitHub Issues](https://github.com/nicotem/exegete/issues): say which

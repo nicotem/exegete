@@ -4,12 +4,12 @@
   passage.** Ask the assistant for 1 to 10 sentences either side, more
   or fewer than the review shows by default; it passes the number to
   `review_suggestions` as `context_sentences`, at each review until you
-  change it. Every passage then comes with that many sentences either
-  side, taken from its own paragraph or speaker turn, each side still at
-  most 3,000 characters, and the heading says how many. For the passages
-  alone, the assistant asks for the review without the text around
-  them, as before. A number outside 1 to 10 is refused, and so is a
-  number given with the passages alone.
+  change it. Every passage then comes with up to that many sentences
+  either side, as many as its own paragraph or speaker turn holds, each
+  side still at most 3,000 characters. For the passages alone, the
+  assistant asks for the review without the text around them, as
+  before. A number outside 1 to 10 is refused, and so is a number given
+  with the passages alone.
 - **A long review comes in pages.** A page holds as many suggestions
   as fit in 40,000 bytes, as a part of a long file does, and always at
   least one, so a suggestion longer than that has a page of its own. A

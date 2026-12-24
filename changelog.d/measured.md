@@ -109,11 +109,11 @@ Python 3.13 with the libraries in `uv.lock`:
   on reminding the researcher of the rest of the interview and the
   dataset, and of other codes that may apply.
 - The number of sentences shown around a passage, which the researcher
-  can now choose, and the review in pages add 1,012 characters to each
+  can now choose, and the review in pages add 1,010 characters to each
   set, all in review_suggestions. Its description grows from 1,575
-  characters to 2,263. Its sentence on the text around a passage now
-  says that `context_sentences`, when given, sets how many sentences
-  either side every passage gets, a sentence says that a long review
+  characters to 2,261. Its sentence on the text around a passage now
+  says that `context_sentences`, when given, sets the most sentences
+  either side of every passage, a sentence says that a long review
   comes in pages, and three lines give the new optional arguments,
   `context_sentences`, `limit` and `cursor`. Their entries in the input
   schema take 313 characters, and the other 11 are the definition's

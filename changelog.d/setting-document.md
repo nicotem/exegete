@@ -22,10 +22,10 @@
   an entry names a person, the assistant says so first: you can have
   the entry worded without the name, or store it and pseudonymise the
   document afterwards with `pseudonymise_source`. An entry holding a
-  character that QualCoder counts as two, as most emoji are, is refused,
-  and so is an entry identical to the last one under the same kind of
-  heading, which a call whose answer did not come back may already have
-  added.
+  character beyond U+FFFF, such as an emoji, is refused: if the project
+  is opened in QualCoder, codings after it would show shifted there. So
+  is an entry identical to the last one under the same kind of heading,
+  which a call whose answer did not come back may already have added.
 - If you use QualCoder 4.0 on the same project, its text editor (when
   OK is pressed, with or without a change) and its coding window's edit
   mode (when it ends after a change) write back the text they loaded on

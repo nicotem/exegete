@@ -2925,10 +2925,10 @@ SETTING_SURROGATE_REFUSAL = (
 # would set the places of codings apart in this document for good, since
 # the document only grows.
 SETTING_WIDE_CHARACTER_REFUSAL = (
-    "entry holds a character past U+FFFF, as most emoji are, which "
-    "QualCoder's window counts as two characters: from there on, codings "
-    "in the document would have different places in QualCoder and in "
-    "Exegete. Offer the researcher the entry without it." + _NOTHING_ADDED)
+    "entry holds a character beyond U+FFFF, such as an emoji, so if the "
+    "project is opened in QualCoder, codings after it in the document "
+    "would show shifted there. Offer the researcher the entry without it."
+    + _NOTHING_ADDED)
 SETTING_DOCUMENT_FULL_REFUSAL = (
     "The document on the setting would pass 1,000,000 characters with "
     "this entry. Ask the researcher whether to rename it (rename_file): "

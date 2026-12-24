@@ -87,10 +87,12 @@
   that no example becomes the rule in a tool meant for every kind of
   qualitative research. The help's topic on the four answers gives
   worked examples. NOTICE also says how the brief's section on finding
-  your way in the data departs from QualCoder's by design. That section
-  now opens with the choice between reading each file fresh and reading
-  it with your codings in view, worked out with you. QualCoder's opens
-  by exploring the codes already made.
+  your way in the data departs from QualCoder's by design, and why. That
+  section now opens with the choice between reading each file fresh, for
+  an independent reading, and reading it with your codings in view, for
+  consistency with how you use your codes. Both have their merit, so
+  which to use is worked out with you. QualCoder's opens by exploring
+  the codes already made.
 - **The sizes** of the `core` tool set, of the full brief, and of the
   descriptions of `start_coding_session` and `record_suggestions` are
   brought to the measurement. The Terminal guide's advice on a context

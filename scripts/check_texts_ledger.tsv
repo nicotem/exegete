@@ -379,7 +379,7 @@ a39f6178e023c207	TOOLS.md	document	qualcoder	about QualCoder itself: what it doe
 d8173635a066f39b	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	merge_codes: it no longer says that it follows QualCoder's merge exactly, since 
 6bb759dd9455c49e	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	which codings merge_codes loses, and how it differs from QualCoder 4.0's merge;
 284fd62ebef0a7e9	changelog.d/doc-points-2.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Exegete, and QualCoder's own files. PRIVACY.md calls an older copy of Exegete by
-8b114c87f2fcfd2c	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE also says how the brief's section on finding your way in the data departs
+92bbd1b9e1b10a17	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE also says how the brief's section on finding your way in the data departs
 22095400bf9cd7df	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE now says where Exegete departs from QualCoder's own brief, and why.
 1d9f629e5713b730	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	QualCoder's opens by exploring the codes already made.
 f5314d1a5b1ea322	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	QualCoder's prompt gives examples of broad or premature requests.

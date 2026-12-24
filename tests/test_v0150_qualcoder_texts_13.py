@@ -132,10 +132,12 @@ MEMO = ("start_coding_session's answer carries the project memo's public "
         "get_project_summary or exegete://project/info. Ask the researcher "
         "which framework applies before assuming one.")
 
+# (v0.15.5, the session's words: the methods notes' passage on grounding
+# is no longer called rules, since two of its points are indications)
 DESCRIPTION = (
-    "Grounding rules, the four-way methodological vocabulary, and citations "
-    "to method literature on prompting, for researchers who want to bring "
-    "in a method. Static; needs no project.")
+    "The passage on grounding, the four-way methodological vocabulary, and "
+    "citations to method literature on prompting, for researchers who want "
+    "to bring in a method. Static; needs no project.")
 OLD_DESCRIPTION = (
     "Grounding rules, the four-way methodological vocabulary, and citations "
     "to the method literature QualCoder's prompts cite, for researchers who "
@@ -146,9 +148,9 @@ VOCABULARY_PURPOSE = (
     "four-way vocabulary (allow, allow_with_caveat, reframe_and_ask, "
     "refuse)")
 METHODS_NOTE = (
-    "The resource carries the grounding rules, the four-way vocabulary, and "
-    "citations to method literature, for researchers who want to bring in "
-    "a method; it needs no project to be selected")
+    "The resource carries the passage on grounding, the four-way "
+    "vocabulary, and citations to method literature, for researchers who "
+    "want to bring in a method; it needs no project to be selected")
 CONVERTED_STEP_END = (
     "The project keeps the .txt as its original, not the document it came "
     "from; its text is the converter's reading of that document, which can "

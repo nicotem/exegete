@@ -393,7 +393,7 @@ within each description's first 2,048 characters. The few named
 exceptions reach the model through `read_brief` or the tools' answers.
 Four of `full`'s 78 descriptions are longer than 4,096 characters
 (`pseudonymise_source`, about 19,000; `start_coding_session`, about
-7,500; `search_files`, about 4,900; `record_suggestions`, about 4,500).
+7,600; `search_files`, about 4,900; `record_suggestions`, about 4,700).
 [docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
 exact length. `pseudonymise_source` is longer than 16,384, so its last
 part, its sentence on the lock file included, is cut even through tool
@@ -580,7 +580,7 @@ reports place the practical minimum for work with many tools around
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 78 tools by default, and the serialised tool definitions
 alone measure about 210,000 characters, roughly 53,000 tokens, against
-about 78,000 characters, roughly 20,000 tokens, for the 26 tools of
+about 79,000 characters, roughly 20,000 tokens, for the 26 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
 figures). The full set fills LM Studio's default context of 8k several
@@ -592,15 +592,17 @@ step 5, gives only the smaller set.
 20,000 tokens of schema, its tool definitions, exceed the default
 context of 8k. In the model's load settings, or its default settings
 (<https://lmstudio.ai/docs/app/advanced/per-model>), set the context
-length to at least 32k for the core toolset. That leaves about 12k
-tokens for your transcript excerpts and conversation. At 16k the schema
-alone would not fit. For the full tool set, `full`, whose schema alone
-is about 53,000 tokens, you could set 64k. In `full`, the assistant is
-asked to read Exegete's full brief, on how to work with you, at the
-start of each conversation. It is about 8,000 tokens. The schema and the
-brief together leave only a few thousand tokens of 64k for your
-excerpts and conversation. A larger context leaves more, if the model
-and your computer's memory allow it.
+length to at least 32k for the core toolset. In `core`, the assistant
+is asked to read Exegete's short brief at the start of each
+conversation, about 1,200 tokens. The schema and the short brief leave
+about 11k tokens of 32k for your transcript excerpts and conversation.
+At 16k the schema alone would not fit. For the full tool set, `full`,
+whose schema alone is about 53,000 tokens, you could set 64k. In
+`full`, the assistant is asked to read Exegete's full brief, on how to
+work with you, at the start of each conversation. It is about 9,000
+tokens. The schema and the brief together leave only a few thousand
+tokens of 64k for your excerpts and conversation. A larger context
+leaves more, if the model and your computer's memory allow it.
 
 **Step 5. Add Exegete.** Open the Program tab in the right sidebar,
 click Install, then Edit mcp.json, and add these lines (LM Studio
@@ -904,7 +906,7 @@ letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
-full brief that `read_brief` returns is about 33,500 bytes, so with such
+full brief that `read_brief` returns is about 35,200 bytes, so with such
 a model it loses nearly two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about

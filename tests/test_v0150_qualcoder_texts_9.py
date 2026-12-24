@@ -119,17 +119,23 @@ OLD_IN_ROUND_2 = (
 SENTINEL = "Zebedee"
 OPENS = ("The project's names list (pseudonyms.json, a list of {original, "
          "pseudonym} entries in QualCoder's format) could not be read: ")
+# (v0.15.5, the session's words: editing the names list is the
+# researcher's step, so each text that sends someone to the file says to
+# ask the researcher, and the assistant then calls the import again)
 WINDOWS = ("A file written on Windows, by QualCoder or another program, is "
            "usually in the Windows default encoding, which this machine "
-           "cannot read; open it in a text editor and save it as UTF-8.")
-CORRECT = (" Correct the list (open pseudonyms.json in the project folder "
-           "in a text editor; in QualCoder, if you use it, the Pseudonyms "
-           "button in Manage Files can also remove an entry and add it "
-           "again), then ask again. ")
+           "cannot read; ask the researcher to open it in a text editor and "
+           "save it as UTF-8.")
+CORRECT = (" Ask the researcher to correct the list (by opening "
+           "pseudonyms.json in the project folder in a text editor; in "
+           "QualCoder, if they use it, the Pseudonyms button in Manage Files "
+           "can also remove an entry and add it again), then call "
+           "import_documents again. ")
 # Fix round 1: a list the reader cannot read, which QualCoder's dialog
 # cannot open either, is corrected in a text editor alone.
-CORRECT_UNREADABLE = (" Correct the list (open pseudonyms.json in the "
-                      "project folder in a text editor), then ask again. ")
+CORRECT_UNREADABLE = (" Ask the researcher to correct the list (by opening "
+                      "pseudonyms.json in the project folder in a text "
+                      "editor), then call import_documents again. ")
 # The files design, piece 5, leads it with the names file, which every
 # researcher has, then pseudonymise_source; QualCoder's button stays a
 # choice for a researcher who uses it

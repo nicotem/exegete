@@ -559,10 +559,22 @@ class TestThePublishedSchemaBudget:
         assert "not workable" not in install
         tokens = SNAPSHOT_SIZES["core"]["tool_definitions_characters"] / 4
         assert tokens > 16_000
-        left = re.search(r"[Tt]hat leaves about (\d+)k tokens for your "
-                         r"transcript", install)
+        # (v0.15.5, the session's words: in `core` the assistant is asked
+        # to read the short brief at the start of each conversation, so
+        # what 32k leaves is less the schema and that brief, which step 4
+        # gives to the hundred tokens)
+        brief = SNAPSHOT_SIZES["core"]["brief_characters"] / 4
+        assert SNAPSHOT_SIZES["core"]["brief_characters"] == \
+            len(server.BRIEF_SHORT_SMALL_SET)
+        stated = re.search(r"short brief at the start of each\s+"
+                           r"conversation, about ([\d,]+) tokens\.", step)
+        assert stated, "Step 4 no longer gives the short brief's size"
+        assert int(stated.group(1).replace(",", "")) == round(brief, -2)
+        left = re.search(r"leave\s+about (\d+)k tokens of 32k for your\s+"
+                         r"transcript", step)
         assert left, "Step 4 no longer says what 32k leaves"
-        assert abs(int(left.group(1)) * 1000 - (32_000 - tokens)) <= 1000
+        assert abs(int(left.group(1)) * 1000
+                   - (32_000 - tokens - brief)) <= 1000
 
     def test_install_says_what_64k_leaves_once_the_full_brief_is_read(self):
         """v0.15.5, the new brief: in `full`, read_brief returns the full

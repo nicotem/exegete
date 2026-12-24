@@ -372,7 +372,7 @@ a42800bb1496245c	TOOLS.md	document	qualcoder	says where Exegete departs from Qua
 e9337e3a55441222	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_memo(target_type, target_id, memo, allow_hidden_coder) - Writes to the datab
 a6c7336ad51e9f07	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	set_project_ai_coder_name(name, note, allow_hidden_coder) - Set the coder name t
 37813bf68c2a3e44	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_project_coder_name(name, preview_token) - Writes to the database (not in cor
-ac42ae6a51f20a86	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	start_coding_session(file_ids, code_names, instruction) - Start a coding session
+a39f6178e023c207	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	start_coding_session(file_ids, code_names, instruction, model, model_runs, files
 5b3462b6a0b34fe1	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	update_annotation(annotation_id, memo, allow_hidden_coder) - Writes to the datab
 18de36fd0818da2c	changelog.d/audit-wording.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	The sanitize_formulas of export_case_code_matrix_csv no longer says that QualCod
 80f5516a123e5f0b	changelog.d/audit-wording.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	export_frequencies_csv: -- for each level is QualCoder 3.8.2's way of marking on

@@ -112,7 +112,8 @@ NOTE = (
     "other (Mary Ann and Ann Lee, in Mary Ann Lee) can come out "
     "differently, and a pseudonym that contains a name from the list is "
     "rewritten again. The names file stays as the place to change the list: "
-    "edit it, save it, and call save_names_list again.")
+    "ask the researcher to edit it and save it, then call save_names_list "
+    "again.")
 # The token refused in the names file's words (fix round 1)
 TOKEN_CHANGED = (
     "preview_token did not verify for this save. The likeliest reason is "

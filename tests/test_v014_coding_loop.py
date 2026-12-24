@@ -286,7 +286,9 @@ class TestSessionsFromEarlierReleases:
                                          qualcoder_db_path):
         sid, _ = self._old_session(qualcoder_db_path, "pending")
         out = call("review_suggestions", coding_session_id=sid)
-        assert "**Reading:** not given (recorded before v0.14)" in out
+        # (v0.15.5, the session's words: the note also covers a reading
+        # an edit lost before v0.15.5, so it opens with the old case)
+        assert "**Reading:** not given (recorded before v0.14" in out
         assert "0.85" not in out
 
     @pytest.mark.parametrize("clock", [None, CLOCK_HOLDING_THE_OLD_NUMBER],
@@ -1434,7 +1436,11 @@ class TestFixRoundTextsTrue:
         assert "ignoring letter case, spacing and Unicode form" in afc
         cc = self._desc("compare_coders")
         assert "files_coded_by_neither" in cc
-        assert "was also told to read each file" in cc
+        # (v0.15.5, the session's words: the researcher and the assistant
+        # now agree how the files are read, fresh or with their codings,
+        # so the assistant may have read them with the codings in view)
+        assert "may also have read each file" in cc
+        assert "told to read" not in cc
         assert "saw every" not in cc
         readme = " ".join((Path(__file__).parent.parent / "TOOLS.md")
                           .read_text(encoding="utf-8").split())
@@ -1577,19 +1583,37 @@ class TestFixRound2WhatAReadingMayRestOn:
         read = " ".join(server.GROUNDING_READ.split())
         assert "rather than on other files" not in read
         # release preparation: one wording in every place the rule is
-        # given. (v0.15.5: the note given when a file is opened for
-        # reading, and the help's own copy, below, keep ruling 25's words
-        # until a later change in this release brings them into line with
-        # the brief)
-        assert "never on outside facts or assumptions about the person" \
-            in read
+        # given. (v0.15.5, the session's words: the note given when a file
+        # is opened for reading, and the help's own copy, below, now say
+        # what the brief says: neither indication is a rule, and no copy
+        # keeps ruling 25's limit or the rule on interviewer turns)
+        for words in ("That a reading normally rests on the person's own "
+                      "words, and that what is typical of a group is "
+                      "weighed with care, is an indication you weigh, not "
+                      "a rule",
+                      "in interviews the respondent's words are normally "
+                      "what is coded, unless the study treats the "
+                      "exchange as data",
+                      "on an outside source",
+                      "what the researcher reports having witnessed"):
+            assert words in read, words
+        for gone in ("never on outside facts", "interviewer turns are",
+                     "code the respondent's words;"):
+            assert gone not in read, gone
         assert "general knowledge" not in read
         record = " ".join(server.GROUNDING_RECORD.split())
-        assert "any passage elsewhere or framework concept it draws on" \
-            in record
+        assert ("any passage elsewhere, framework concept or outside "
+                "source it draws on, or what the researcher reports having "
+                "witnessed, named as theirs") in record
         help_rules = json.loads(server.explain_ai_coding_tools(
             "grounding_rules"))["rules"]
-        assert any("never on outside facts" in r for r in help_rules)
+        assert not any("never on outside facts" in r for r in help_rules)
+        assert not any("interviewer turns are" in r for r in help_rules)
+        assert any("is an indication you weigh, not a rule" in r
+                   for r in help_rules)
+        assert any("the respondent's words are normally what is coded, "
+                   "unless the study treats the exchange as data" in r
+                   for r in help_rules)
         assert any("say so rather than settle it" in r for r in help_rules)
         methods = " ".join(server.METHODS_GUIDANCE.split())
         assert "naming the concept" in methods
@@ -1689,7 +1713,11 @@ class TestFixRound2StartingASession:
         for words in ("Before calling, ask the researcher three things",
                       "their own codes, topics, people's own words, "
                       "actions, feelings or values, or other",
-                      '"Shall I also point out passages no code fits?"',
+                      # (v0.15.5, the session's words: the owner's
+                      # decision, every session reports them, where the
+                      # assistant asked whether to)
+                      "Every session also reports passages that fit no "
+                      "code, or stretch one",
                       "a phrase (exact, loses context), whole sentences "
                       "(the default), or a whole paragraph or answer",
                       "a second code's reason says why both apply",
@@ -1697,6 +1725,7 @@ class TestFixRound2StartingASession:
                       "again",
                       "a yes permits looking, not applying"):
             assert words in text, words
+        assert "Shall I" not in text
         assert "instruction" in tool.parameters["required"] or \
             tool.parameters["properties"]["instruction"].get("default") \
             is None

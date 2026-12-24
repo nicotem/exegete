@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 212,608 | 214,132 |
-| `core` (26 tools) | 78,672 | 78,208 |
+| `full` (78 tools) | 212,787 | 214,132 |
+| `core` (26 tools) | 79,233 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,484 | 14,630 |
+| The full brief | 35,169 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -90,6 +90,23 @@ Python 3.13 with the libraries in `uv.lock`:
   is 52 characters longer, in the first sentence of its bullet on the
   review, which now names the part of a paragraph or turn that the
   review shows. The brief in `core` and the opening text do not change.
+- The changes of wording that followed the new brief add 800
+  characters to `full` and 803 to `core`, in five tools.
+  read_file_with_codings grows by 404: the note on grounding in its
+  description now says what an interpretive reading may draw on, that
+  a web search sends what goes into it to a third party, and that
+  two indications are weighed, not followed as rules. set_memo grows
+  by 266, with two sentences on what a memo is. record_suggestions
+  grows by 83: a reason now also gives any outside source it draws on,
+  or what the researcher reports having witnessed. start_coding_session
+  grows by 50, to a description of 7,593 characters in `full` and 7,626
+  in `core`: every session reports passages that fit no code, or
+  stretch one, and the files are read fresh or with their codings, as
+  agreed. compare_coders, in `full` alone, is 3 characters shorter. The
+  full brief grows by 1,737 characters: on reading each file with the
+  researcher's codings in view, on the passages that fit no code, and
+  on reminding the researcher of the rest of the interview and the
+  dataset, and of other codes that may apply.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

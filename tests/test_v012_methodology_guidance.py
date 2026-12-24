@@ -265,7 +265,14 @@ class TestPromptTemplates:
         summary = server.summarize_project()
         assert "report" not in summary.lower()
         assert "not its findings" in summary
-        assert "not results of the study" in summary
+        # (v0.15.5, the session's words: the owner's paragraph on counts
+        # says that in a content analysis designed for counting they can
+        # be findings, so the prompt keeps the sentence's first half)
+        assert "Counts describe coding work done so far." in \
+            " ".join(summary.split())
+        assert "not results of the study" not in summary
+        assert "Do not draw analytic conclusions from this overview" in \
+            " ".join(summary.split())
         assert len(asyncio.run(server.mcp.list_prompts())) == 4
 
 

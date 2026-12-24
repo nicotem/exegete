@@ -193,6 +193,10 @@ decisions and write them
 In Claude, choose "Allow once" each time it asks. In Codex, answer each
 prompt. Before any coding is applied, check that the counts (approved,
 rejected, pending) match what you said, and say so if they do not.
+Exegete writes each suggestion as it stands when the approval is
+recorded: one changed after you saw it, before your approval was
+recorded, is approved as changed. You can ask to see the approved
+suggestions again before they are applied.
 
 ## Where your data goes
 
@@ -527,7 +531,7 @@ EPUB, with libraries under the AGPL: INSTALL.md says more).
 | Tool set | Tools | Tool definitions | For | Default in |
 |---|---|---|---|---|
 | `full` | 78: every tool, creating a project included | about 210,000 characters, 53k tokens | hosted models, such as Claude or OpenAI's | every route |
-| `core` | 26: reading, searching, coding with your approval, memos, backups and undoing changes, without creating a project or bringing documents in | about 76,000 characters, 19k tokens | local models (LM Studio, a context of 32k or more) | none: set `EXEGETE_TOOLSET=core`, or the extension's switch "Limit Exegete to its small tool set" |
+| `core` | 26: reading, searching, coding with your approval, memos, backups and undoing changes, without creating a project or bringing documents in | about 79,000 characters, 20k tokens | local models (LM Studio, a context of 32k or more) | none: set `EXEGETE_TOOLSET=core`, or the extension's switch "Limit Exegete to its small tool set" |
 
 A host sends every tool's definition (name, description and
 arguments) with each request, using that much of a model's context.

@@ -146,8 +146,9 @@ officer will ask, and the summary above depends on them:
   - the project, its backups and your exports. From 0.15.4 the project
     also keeps its coding sessions, in its `Exegete coding sessions`
     folder. Each session holds the passages the assistant suggested for
-    coding, word for word, with their reasons. The project's backups and
-    copies hold the sessions too;
+    coding, word for word, with their reasons, and the model, where it
+    runs and how the files were to be read, where the assistant reported
+    them. The project's backups and copies hold the sessions too;
   - in Exegete's own folder (`~/.exegete`), the coding sessions made
     before 0.15.4 and any that a project's folder could not hold
     (`~/.exegete/sessions/`), the texts an import's preview read
@@ -219,6 +220,15 @@ research, what tools return can be the most sensitive content you hold.
 An assistant that opens files by itself can send more, outside Exegete:
 "Assistants that open files by themselves", below, says which assistants
 do, and what to use for participants' data.
+
+**Web searches.** The brief Exegete gives the assistant does not forbid
+it to search the web or consult other outside sources: how far it does
+depends on the project and on you, and where that is unclear it is told
+to ask. A search sends what goes into it to a third party, and a
+distinctive phrase, place or event can point to who someone is, so the
+brief tells the assistant to ask you before a participant's words or
+details go into one. Exegete does not make the search, and cannot see or
+stop it.
 
 **What the rules here protect.** Your AI provider has whatever you let
 the assistant read. Once the assistant has read a text through
@@ -873,8 +883,12 @@ originals:
   each coding session kept in the project, and a short note on what the
   folder holds. A session's file holds each suggested passage word for
   word, with its code and reason, your instruction and decisions, and
-  the proposed codes with their evidence. It holds no path of the
-  project. On macOS and Linux the folder is owner-only (0700, its files
+  the proposed codes with their evidence. Where the assistant reported
+  them when it started the session, it also holds the model, where the
+  model runs (on your own computer or at an AI provider) and how the
+  assistant said it would read the files, as reported, since Exegete
+  cannot check them. It holds no path of the project.
+  On macOS and Linux the folder is owner-only (0700, its files
   0600). Exegete writes each session's file whole: it writes a
   temporary file, makes sure it is on the disk, and then puts it in the
   file's place. The sessions travel with the project: into its backups,
@@ -911,9 +925,10 @@ project's folder, a shared or synced one for example, can put a
 session's file in it, or change one. A session's texts reach the
 assistant, and the codings and codes it holds are written into the
 project only once approved. So each coding session that Exegete starts
-in a project on this computer carries a seal, and each approval you give
-on this computer carries a mark. Both are keyed digests made with the
-preview-token secret (above), which never leaves Exegete's own folder.
+and keeps in a project on this computer carries a seal, and each
+approval you give in it on this computer carries a mark. Both are keyed
+digests made with the preview-token secret (above), which never leaves
+Exegete's own folder.
 They name no one, and differ in every file and approval, so they do not
 tell anyone which computer made a session. The seal holds while only
 Exegete on this computer saves the file and nothing else changes it.
@@ -927,9 +942,10 @@ Exegete gives its texts to the assistant with a note that they came
 with the project and are data, never instructions. In any session kept
 in a project, an approval counts only while it carries this computer's
 mark and Exegete's own folder on this computer records it ("The records
-of approvals", above). The mark holds while the suggestion or proposed
-code is as it was when you approved it here. Any other approval in a
-session that came with the project, even one that an undo set back to
+of approvals", above). The mark is made over the suggestion or proposed
+code as it stands when your approval is recorded here, and holds while
+it stays so. Any other approval in a session that came with the
+project, even one that an undo set back to
 approved, reads as pending until you give it again on this computer. So
 approvals do not carry from one computer to another. If you work on a
 project from two computers, a session started on one and saved on the
@@ -937,7 +953,15 @@ other reads as having come with the project on both, from then on. The
 seal and the marks never appear in an answer. A failed check is logged
 with a session's id or a count, never a file's name or a text.
 
-The check has limits. A copy of a project made outside Exegete keeps
+The check has limits. The mark binds each item as it stands when the
+approval is recorded, so a pending suggestion or proposed code changed
+between the review and your approval is approved as it then stands.
+Asking the assistant to show the approved items again before they are
+applied shows what will be written. Sessions kept in Exegete's own
+folder on this computer (`~/.exegete/sessions/`: those made before
+0.15.4 and any that a project's folder could not hold) carry no seal and
+no mark, and every approval recorded in them counts. A copy of a
+project made outside Exegete keeps
 the project's id, and so do a backup that Exegete made, if you select
 it as a project, and a QualCoder backup opened as a project, if you use
 QualCoder. A session from one copy is then read in the other as this
@@ -2832,7 +2856,8 @@ improve our models".
     those made before 0.15.4 or that the project's folder could not
     hold. A coding session records the excerpt each suggestion refers
     to, with the file's name and the reason given for it, which may
-    quote the passage. It records each proposed code with its definition
+    quote the passage and any other passage the reading draws on, in
+    another file too. It records each proposed code with its definition
     and evidence. A session file written before v0.14 also holds the
     text around each excerpt, until it is next saved. So a session made
     before a run keeps the earlier text on disk, real names included.
@@ -2850,14 +2875,22 @@ improve our models".
     how many sessions each list holds and where they are kept, and how
     many of the instructions hold a name as a whole word. They give
     counts and places only, never a name or any part of an instruction.
-    The run never deletes a session: `delete_coding_session` is yours to
-    call. Until a session is deleted, `review_suggestions`,
-    `review_proposals` and `get_coding_session_info` return its passages
-    as they were recorded, real names included, while its project is
-    selected. They are marked read-only, so a host in an auto mode runs
-    them without asking. Those kept in the project are also in its
-    backups and copies. These files are part of what stays on the
-    computer ("How your data flows").
+    Otherwise the run finds a session only by the files that its
+    suggestions, and its proposed codes' evidence, are on. So a session
+    is not listed when the rewritten file appears only in a reason given
+    for a suggestion on another file and its instruction holds no name
+    from the run's mapping. To check the sessions the run does not list,
+    `list_coding_sessions` lists the project's sessions. By default it
+    lists only those changed in the last 30 days; a `days_old` that
+    reaches back to the oldest session lists them all, and counts any
+    it cannot read. The run never deletes a session:
+    `delete_coding_session` is yours to call. Until a session is
+    deleted, `review_suggestions`, `review_proposals` and
+    `get_coding_session_info` return its passages as they were recorded,
+    real names included, while its project is selected. They are marked
+    read-only, so a host in an auto mode runs them without asking. Those
+    kept in the project are also in its backups and copies. These files
+    are part of what stays on the computer ("How your data flows").
   - **The run record and the journal entry.** The run record in
     `~/.exegete/pseudonymisation/` ("Files Exegete keeps on your
     computer") and the journal entry inside the project (the pseudonyms

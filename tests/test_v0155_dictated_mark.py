@@ -23,14 +23,17 @@ What this file pins, after the design's tests 1 to 12:
    items recorded.
 4. A reason holding the line alone on one of its lines refused at the
    record, and at the apply when planted in a session file.
-5. Twins: refused beside one not recorded as dictated, or rejected;
-   counted when resent; `replace` keeps a pending item recorded as
-   dictated.
+5. Twins: refused beside one not recorded as dictated, or rejected, the
+   refusal naming it; counted when resent; `replace` keeps a pending
+   item recorded as dictated.
 6. The flag changed in a session file: the approval no longer counts.
-7. A file without the key; edits and decisions keep the flag.
+7. A file without the key; the flag read from true alone; edits and
+   decisions keep the flag.
 8. `is_dictated` and `dictated_sql` agree; `has_dictated_mark` is true
    of every text `is_dictated` reads as marked.
-9. The review's line, for an item recorded as dictated only.
+9. The review's line, for an item recorded as dictated only: what its
+   apply will write while it is pending or approved, and how it was
+   recorded alone once it is applied, rejected or removed.
 10. An identical coding already in the project: left as it is, and said
     to be marked as dictated only when it is.
 11. The apply's lines, its closing sentences and the journal entry, with
@@ -68,7 +71,8 @@ from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATED_MARK_AT_APPLY, DICTATED_MARK_IN_REASON,
                            DICTATED_MEMOS_BEGIN, DICTATED_MEMOS_LABELS_OFF,
                            DICTATED_MEMOS_LABELS_ON, DICTATED_NOT_BOOLEAN,
-                           DICTATED_REVIEW_LINE, DICTATED_WRITTEN_LINE)
+                           DICTATED_REVIEW_LINE, DICTATED_REVIEW_RECORDED,
+                           DICTATED_WRITTEN_LINE)
 
 from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED,
                                    approve_and_apply, call, item, jcall,
@@ -320,6 +324,10 @@ class TestTheRecord:
                      dictated(OPENING, "Stress"),
                      dictated(STRESSED, "Coping"), dictated(COPE, "Stress"))
         assert refusals(out) == {i: DICTATED_DUPLICATE for i in range(5)}
+        # each refusal names its twin, for the researcher to be shown it
+        assert {r["index"]: r["suggestion_guids"] for r in out["rejected"]} == {
+            0: [pending], 1: [approved], 2: [rejected], 3: [applied],
+            4: [rejected_dictated]}
         assert out["recorded_count"] == 0 and out["skipped_duplicates"] == 0
         assert {s.guid: s.status for s in loaded(sid).suggestions} == statuses
 
@@ -437,6 +445,16 @@ class TestTheFlagInTheSessionFile:
                                            coding_session_id=sid)
         assert "Codings applied" in approve_and_apply(sid, [guid])
 
+    def test_7_the_flag_is_read_from_true_alone(self, setup_server):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated()))
+        entry = in_its_file(sid, guid)
+        assert sessions.CodingSuggestion.from_dict(entry).dictated is True
+        for value in (1, 1.0, "true", "yes", [1], {"dictated": True}):
+            changed = {**entry, FIELD: value}
+            assert sessions.CodingSuggestion.from_dict(
+                changed).dictated is False, value
+
     def test_7_edits_and_decisions_keep_the_flag(self, project):
         sid = new_session()
         [guid] = guids_of(record(sid, dictated()))
@@ -541,16 +559,56 @@ class TestTheReview:
         line = DICTATED_REVIEW_LINE.format(mark=MARK)
         review = call("review_suggestions", coding_session_id=sid)
         assert review.count(line) == 1
-        [block] = [b for b in review.split("=" * 70) if mine in b]
-        lines = block.splitlines()
-        status = next(n for n, text in enumerate(lines)
-                      if text.startswith("Status: "))
-        assert lines[status + 1] == line
+        assert line_after_status(review, mine) == line
         [theirs] = [b for b in review.split("=" * 70) if other in b]
         assert line not in theirs
         alone = call("review_suggestions", coding_session_id=sid,
                      suggestion_guids=[other])
         assert line not in alone
+
+    def test_9_decided_otherwise_it_says_only_how_it_was_recorded(
+            self, project):
+        """What the apply will write is said only while the item waits:
+        an applied item's coding may be one already in the project, which
+        keeps its own memo, and a rejected or removed one has none."""
+        first = new_session()
+        approve_and_apply(first, guids_of(record(first, item())))
+        sid = new_session()
+        found, written, removed, rejected = guids_of(record(
+            sid, dictated(), dictated(COPE, "Coping"),
+            dictated(OPENING, "Stress"), dictated(OPENING, "Coping")))
+        decide(sid, reject=[rejected])
+        out = approve_and_apply(sid, [found, written, removed])
+        assert the_line_of(out, found).endswith(DICTATED_FOUND_UNMARKED)
+        ctids = applied_ctids(sid)
+        memos = memos_by_ctid(project)
+        assert not is_dictated(memos[ctids[found]])
+        assert is_dictated(memos[ctids[written]])
+        deleted = json.loads(server.delete_coding(coding_id=ctids[removed]))
+        assert "error" not in deleted, deleted
+        approved, pending = guids_of(record(sid, dictated(COPE, "Stress"),
+                                            dictated(STRESSED, "Coping")))
+        decide(sid, approve=[approved])
+        assert {s.guid: s.status for s in loaded(sid).suggestions} == {
+            found: "applied", written: "applied", removed: "removed",
+            rejected: "rejected", approved: "approved", pending: "pending"}
+        review = call("review_suggestions", coding_session_id=sid)
+        will = DICTATED_REVIEW_LINE.format(mark=MARK)
+        assert {guid: line_after_status(review, guid) for guid in (
+            pending, approved, found, written, removed, rejected)} == {
+            pending: will, approved: will, found: DICTATED_REVIEW_RECORDED,
+            written: DICTATED_REVIEW_RECORDED,
+            removed: DICTATED_REVIEW_RECORDED,
+            rejected: DICTATED_REVIEW_RECORDED}
+
+
+def line_after_status(review, guid):
+    """The line after the Status line of a suggestion in a review."""
+    [block] = [b for b in review.split("=" * 70) if guid in b]
+    lines = block.splitlines()
+    status = next(n for n, text in enumerate(lines)
+                  if text.startswith("Status: "))
+    return lines[status + 1]
 
 
 # =============================================================================

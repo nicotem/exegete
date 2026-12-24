@@ -3837,10 +3837,15 @@ DICTATED_DUPLICATE = (
     "suggestion, or delete its coding if it was applied, on their word, "
     "then record this item in a new coding session.")
 # review_suggestions, the line after the Status line of an item recorded
-# as dictated (v0.15.5). {mark} is the line
+# as dictated (v0.15.5): while it is pending or approved, what its apply
+# will write ({mark} is the line); once it is applied, rejected or
+# removed, how it was recorded alone, since an applied item's coding may
+# be one already in the project, which keeps its own memo, and a
+# rejected or removed one has no coding
 DICTATED_REVIEW_LINE = (
     "Recorded as dictated by the researcher: the applied coding's memo "
     "will begin with the line \"{mark}\".")
+DICTATED_REVIEW_RECORDED = "Recorded as dictated by the researcher."
 # apply_codings' answer (v0.15.5): after a coding written, when its item
 # was recorded as dictated; after an item recorded as dictated whose
 # identical coding was already in the project, as that coding's memo was

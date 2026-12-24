@@ -36,8 +36,8 @@
   dictated.
 - An item recorded as dictated is refused beside a suggestion of the
   session with the same file, code and span, a rejected one included,
-  and the answer says how to go on. The same item sent again is counted
-  as a duplicate, as before.
+  and the answer names that suggestion and says how to go on. The same
+  item sent again is counted as a duplicate, as before.
 - A reason that holds the line "Dictated code" alone on one of its lines
   is refused, when it is recorded and when it would be applied: Exegete
   writes that line itself.

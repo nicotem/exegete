@@ -438,6 +438,7 @@ from .texts import (
     DICTATED_MARK_AT_APPLY,
     DICTATED_DUPLICATE,
     DICTATED_REVIEW_LINE,
+    DICTATED_REVIEW_RECORDED,
     DICTATED_WRITTEN_LINE,
     DICTATED_FOUND_MARKED,
     DICTATED_FOUND_UNMARKED,
@@ -9731,14 +9732,16 @@ def record_suggestions(
         # after some items were refused, a call repeated after its answer
         # was lost, or one item twice in a call. An item recorded as
         # dictated is refused beside any other twin (v0.15.5), so a
-        # dictation is never dropped without a word
+        # dictation is never dropped without a word, and the refusal
+        # names the twins, for the researcher to be shown which one it is
         twins = session.duplicates(file_id, code["id"], start_pos, end_pos)
         if twins:
             if dictated and not any(
                     twin.dictated
                     and twin.status in ("pending", "approved", "applied")
                     for twin in twins):
-                rejected.append({"index": idx, "reason": DICTATED_DUPLICATE})
+                rejected.append({"index": idx, "reason": DICTATED_DUPLICATE,
+                                 "suggestion_guids": [t.guid for t in twins]})
                 continue
             skipped_duplicates += 1
             continue
@@ -9893,8 +9896,13 @@ def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
     adjusted = getattr(sugg, "adjusted", False)
     output.append(f"Status: {_status_in_words(session, sugg)}"
                   + (" (adjusted)" if adjusted else ""))
+    # An item recorded as dictated (v0.15.5): what its apply will write
+    # while it waits; once decided otherwise, how it was recorded alone
+    shown = session.shown_status(sugg)
     if getattr(sugg, "dictated", False):
-        output.append(DICTATED_REVIEW_LINE.format(mark=DICTATED_MARKS[0]))
+        output.append(DICTATED_REVIEW_LINE.format(mark=DICTATED_MARKS[0])
+                      if shown in ("pending", "approved")
+                      else DICTATED_REVIEW_RECORDED)
     output.append(f"\n**File:** {sugg.file_name} (ID: {sugg.file_id})"
                   f", position {sugg.start_pos}-{sugg.end_pos}")
     # The order the researcher reads it in (the reading's item 20):
@@ -9921,7 +9929,6 @@ def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
     # No Reading line while the researcher has turned the labels off
     # (v0.15.5); without a label, or approved without seeing it, the line
     # says what the apply refuses, with the way on where there is one
-    shown = session.shown_status(sugg)
     if labels_on:
         label = reading_in_words(sugg.reading)
         if label is None:

@@ -906,7 +906,7 @@ letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
-full brief that `read_brief` returns is about 35,600 bytes, so with such
+full brief that `read_brief` returns is about 35,900 bytes, so with such
 a model it loses about two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about

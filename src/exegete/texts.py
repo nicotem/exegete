@@ -899,10 +899,11 @@ for a way round it.
   gave it. Mark an item approved only when the researcher has said yes
   to that item. Silence, a general "looks good" about a list they have
   not seen, or your own confidence is not approval.
-- Present each item as the review shows it: the paragraph or speaker
-  turn that holds the passage (in a transcript, with the nearest earlier
-  turn by another speaker), then its code, reading and reason, so that
-  the researcher decides on what they can see.
+- Present each item as the review shows it: the passage in the
+  paragraph or speaker turn that holds it, or in the part of it that the
+  review shows (in a transcript, with the nearest earlier turn by
+  another speaker), then its code, reading and reason, so that the
+  researcher decides on what they can see.
 - A rejected item stays rejected unless the researcher reopens it.
 - Approved codings are not a complete coding of the files: no one has
   judged the passages you did not suggest, and the review leaves out the
@@ -3425,7 +3426,11 @@ speaker labels, so none where the file has none; a short turn with no
 question mark comes with the one before it. Then come the paragraph
 or turn holding the passage, with the passage marked, and the code,
 reading and reason. That text is read from the file now, never
-stored. edit_suggestion edits a span in place.
+stored. A paragraph or turn longer than both 1,500 characters and
+four times the passage is cut to one sentence either side of the
+passage, from that paragraph or turn, with at most 3,000 characters
+a side; the review says how much is not shown. edit_suggestion edits
+a span in place.
 
 Span alternatives: a pending, unadjusted suggestion may carry
 shorter/longer spans (core sentence; paragraph or speaker turn).
@@ -4395,7 +4400,8 @@ Args:
 GET_CODING_SESSION_INFO_DESCRIPTION = """Get detailed information about a coding session.
 
 Shows a session's suggestions, statistics and metadata. The text
-around each suggestion is what review_suggestions shows (turn_before,
+around each suggestion is what review_suggestions shows, without its
+marks of what is not shown and the speaker label it adds (turn_before,
 context_before, context_after, context_unit), read from the file now;
 context_note says why when there is none.
 

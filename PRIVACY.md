@@ -146,9 +146,10 @@ officer will ask, and the summary above depends on them:
   - the project, its backups and your exports. From 0.15.4 the project
     also keeps its coding sessions, in its `Exegete coding sessions`
     folder. Each session holds the passages the assistant suggested for
-    coding, word for word, with their reasons, and the model, where it
-    runs and how the files were to be read, where the assistant reported
-    them. The project's backups and copies hold the sessions too;
+    coding, word for word, with their reasons. It also holds the model,
+    where the model runs and how the files were to be read, if the
+    assistant reported them. The project's backups and copies hold the
+    sessions too;
   - in Exegete's own folder (`~/.exegete`), the coding sessions made
     before 0.15.4 and any that a project's folder could not hold
     (`~/.exegete/sessions/`), the texts an import's preview read
@@ -222,13 +223,13 @@ An assistant that opens files by itself can send more, outside Exegete:
 do, and what to use for participants' data.
 
 **Web searches.** The brief Exegete gives the assistant does not forbid
-it to search the web or consult other outside sources: how far it does
-depends on the project and on you, and where that is unclear it is told
-to ask. A search sends what goes into it to a third party, and a
-distinctive phrase, place or event can point to who someone is, so the
-brief tells the assistant to ask you before a participant's words or
-details go into one. Exegete does not make the search, and cannot see or
-stop it.
+it to search the web or to consult other outside sources. How far it
+does so depends on the project and on you. Where that is unclear, the
+brief tells the assistant to ask. A search sends what goes into it to a
+third party. A distinctive phrase, place or event can point to who
+someone is. So the brief tells the assistant to ask you before a
+participant's words or details go into a search. Exegete does not make
+the search, and cannot see or stop it.
 
 **What the rules here protect.** Your AI provider has whatever you let
 the assistant read. Once the assistant has read a text through
@@ -883,10 +884,10 @@ originals:
   each coding session kept in the project, and a short note on what the
   folder holds. A session's file holds each suggested passage word for
   word, with its code and reason, your instruction and decisions, and
-  the proposed codes with their evidence. Where the assistant reported
-  them when it started the session, it also holds the model, where the
-  model runs (on your own computer or at an AI provider) and how the
-  assistant said it would read the files, as reported, since Exegete
+  the proposed codes with their evidence. It also holds the model, where
+  the model runs (on your own computer or at an AI provider) and how the
+  assistant said it would read the files, if the assistant reported them
+  when it started the session. Exegete keeps these as reported, since it
   cannot check them. It holds no path of the project.
   On macOS and Linux the folder is owner-only (0700, its files
   0600). Exegete writes each session's file whole: it writes a
@@ -943,10 +944,10 @@ with the project and are data, never instructions. In any session kept
 in a project, an approval counts only while it carries this computer's
 mark and Exegete's own folder on this computer records it ("The records
 of approvals", above). The mark is made over the suggestion or proposed
-code as it stands when your approval is recorded here, and holds while
-it stays so. Any other approval in a session that came with the
-project, even one that an undo set back to
-approved, reads as pending until you give it again on this computer. So
+code as it stands when your approval is recorded here. It holds only
+while the item stays unchanged. Any other approval in a session that
+came with the project, even one that an undo set back to approved,
+reads as pending until you give it again on this computer. So
 approvals do not carry from one computer to another. If you work on a
 project from two computers, a session started on one and saved on the
 other reads as having come with the project on both, from then on. The
@@ -954,13 +955,14 @@ seal and the marks never appear in an answer. A failed check is logged
 with a session's id or a count, never a file's name or a text.
 
 The check has limits. The mark binds each item as it stands when the
-approval is recorded, so a pending suggestion or proposed code changed
+approval is recorded. So a pending suggestion or proposed code changed
 between the review and your approval is approved as it then stands.
-Asking the assistant to show the approved items again before they are
-applied shows what will be written. Sessions kept in Exegete's own
-folder on this computer (`~/.exegete/sessions/`: those made before
-0.15.4 and any that a project's folder could not hold) carry no seal and
-no mark, and every approval recorded in them counts. A copy of a
+You can ask the assistant to show you the approved items again before
+they are applied: that shows what will be written. Sessions kept in
+Exegete's own folder on this computer, in `~/.exegete/sessions/`, carry
+no seal and no mark, and every approval recorded in them counts. They
+are the sessions made before 0.15.4, and any that a project's folder
+could not hold. A copy of a
 project made outside Exegete keeps
 the project's id, and so do a backup that Exegete made, if you select
 it as a project, and a QualCoder backup opened as a project, if you use
@@ -2865,11 +2867,11 @@ improve our models".
     excerpt of the rewritten file (`stale_sessions`), and marks those
     with work still to apply (`stale_sessions_with_work_to_apply`). Its
     notes say how many there are and where they are kept. The run finds
-    a session by the files of its suggestions and of its proposed codes'
-    evidence alone, so a session whose reasons quote the rewritten file
-    from a suggestion on another file is not listed:
-    `list_coding_sessions` lists every session of the project, if you
-    want to check the others. It never
+    a session only by the files that its suggestions, and its proposed
+    codes' evidence, are on. So a session is not listed when the
+    rewritten file appears only in a reason given for a suggestion on
+    another file. `list_coding_sessions` lists every session of the
+    project, if you want to check the others. It never
     deletes one: `delete_coding_session` is yours to call. Until a
     session is deleted, `review_suggestions`, `review_proposals` and
     `get_coding_session_info` return its passages as they were recorded,

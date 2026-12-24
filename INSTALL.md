@@ -409,9 +409,9 @@ Exegete makes both with a key kept in its own folder (`preview_secret`,
 which also signs its previews). It ties both to the project by a random
 id, which it keeps beside the sessions (`Project id.txt`). Sessions kept
 in `~/.exegete/sessions` carry neither, and every approval recorded in
-them counts. A session whose file
-lacks this computer's seal for this project is read as having come with
-the project. Such a session can be:
+them counts. Among the sessions kept in a project, one whose file lacks
+this computer's seal for that project is read as having come with the
+project. Such a session can be:
 
 - one saved by Exegete on another computer or under another account;
 - one changed outside Exegete;

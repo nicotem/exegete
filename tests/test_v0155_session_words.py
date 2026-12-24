@@ -234,22 +234,29 @@ class TestTheDocuments:
         """Beside the limit on who approved, the limit on what: Exegete
         writes each suggestion as it stands when the approval is
         recorded."""
-        words = ("Exegete writes each suggestion as it stands when the "
-                 "approval is recorded: one changed after you saw it, "
-                 "before your approval was recorded, is approved as "
-                 "changed.")
+        # (the readability reading: the facts, each in a sentence of its
+        # own, not the list writer's one sentence)
         for name in ("TOOLS.md", "AI_CODING_GUIDE.md"):
-            assert words in _doc(name), name
+            doc = _doc(name)
+            assert ("Exegete writes each suggestion as it stands when the "
+                    "approval is recorded.") in doc, name
+            assert ("A suggestion changed after you saw it, but before your "
+                    "approval was recorded, is approved as changed.") in doc
+            assert ("You can ask to see the approved suggestions again "
+                    "before they are applied.") in doc, name
+        readme = _doc("README.md")
         assert ("A suggestion changed after you saw it, before your approval "
-                "is recorded, is approved as changed: you can ask to see the "
-                "approved ones again.") in _doc("README.md")
+                "is recorded, is approved as changed.") in readme
+        assert "You can ask to see the approved ones again." in readme
         privacy = _doc("PRIVACY.md")
-        limits = privacy[privacy.index("The check has limits."):]
+        limits = privacy[privacy.index("The check has limits."):][:700]
         assert limits.startswith(
             "The check has limits. The mark binds each item as it stands "
-            "when the approval is recorded, so a pending suggestion or "
-            "proposed code changed between the review and your approval is "
-            "approved as it then stands.")
+            "when the approval is recorded.")
+        assert ("a pending suggestion or proposed code changed between the "
+                "review and your approval is approved as it then "
+                "stands.") in limits
+        assert "show you the approved items again" in limits
 
     def test_which_sessions_carry_a_mark(self):
         """A session kept in its project carries the seal and the marks;
@@ -286,7 +293,7 @@ class TestTheDocuments:
         searches = searches[:searches.index("**", 20)]
         for words in ("A search sends what goes into it to a third party",
                       "ask you before a participant's words or details go "
-                      "into one",
+                      "into a search",
                       "Exegete does not make the search, and cannot see or "
                       "stop it."):
             assert words in searches, words
@@ -296,16 +303,22 @@ class TestTheDocuments:
             assert ("start_coding_session(file_ids, code_names, instruction, "
                     "model, model_runs, files_read)") in _doc(name), name
         privacy = _doc("PRIVACY.md")
-        assert ("the model, where it runs and how the files were to be read, "
-                "where the assistant reported them") in privacy
-        assert ("it also holds the model, where the model runs (on your own "
+        assert ("It also holds the model, where the model runs and how the "
+                "files were to be read, if the assistant reported "
+                "them.") in privacy
+        assert ("It also holds the model, where the model runs (on your own "
                 "computer or at an AI provider) and how the assistant said "
-                "it would read the files") in privacy
+                "it would read the files, if the assistant reported them "
+                "when it started the session. Exegete keeps these as "
+                "reported, since it cannot check them.") in privacy
 
     def test_the_guide_gives_the_two_indications(self):
         guide = _doc("AI_CODING_GUIDE.md")
-        assert ("weigh two indications, which are not rules: a reading "
-                "normally rests on the person's own words, and what is "
-                "typical of a group is weighed with care; in interviews, the "
-                "respondent's words are normally what is coded, unless the "
-                "study treats the exchange as data") in guide
+        bullet = guide[guide.index("- weigh two indications"):][:400]
+        for words in ("neither of them a rule",
+                      "a reading normally rests on the person's own words, "
+                      "and what is typical of a group is weighed with care",
+                      "in interviews the respondent's words are normally "
+                      "what is coded, unless the study treats the exchange "
+                      "as data"):
+            assert words in bullet, words

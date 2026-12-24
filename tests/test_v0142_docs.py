@@ -829,9 +829,10 @@ def test_the_checklist_asks_about_the_assistant_and_the_copies():
             "From 0.15.4 the project also keeps its coding sessions, in its "
             "`Exegete coding sessions` folder. Each session holds the "
             "passages the assistant suggested for coding, word for word, "
-            "with their reasons, and the model, where it runs and how the "
-            "files were to be read, where the assistant reported them. The "
-            "project's backups and copies hold the sessions too;",
+            "with their reasons. It also holds the model, where the model "
+            "runs and how the files were to be read, if the assistant "
+            "reported them. The project's backups and copies hold the "
+            "sessions too;",
             "in Exegete's own folder (`~/.exegete`), the coding sessions "
             "made before 0.15.4 and any that a project's folder could not "
             "hold (`~/.exegete/sessions/`)",

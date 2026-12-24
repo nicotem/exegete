@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 215,010 | 214,132 |
+| `full` (79 tools) | 217,609 | 214,132 |
 | `core` (26 tools) | 80,562 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 35,900 | 14,630 |
+| The full brief | 36,714 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -145,6 +145,17 @@ Python 3.13 with the libraries in `uv.lock`:
   or in part. The other 2 are the definition's escaping of the
   description's two new line breaks. `core`, the opening text and
   both briefs do not change.
+- The document on the setting adds 2,599 characters to `full`, 814 to
+  the full brief, and nothing to `core`, which leaves the new tool out.
+  add_to_setting_document's definition is 2,459 characters, its
+  description 2,107, and the separator before it in the list takes 2.
+  import_text_file grows by 138, its description by 136, with the
+  sentence that sends what the researcher tells in passing about the
+  setting to the new tool, and 2 more for its line breaks. The full
+  brief grows by 146 in its second principle, where the assistant is to
+  offer to store such remarks in a document of their own, and by 668
+  with a bullet in its section on the project. The brief in `core` and
+  the opening text do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

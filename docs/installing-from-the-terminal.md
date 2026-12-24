@@ -391,7 +391,7 @@ MCP in Claude Code, read on 4 November 2026). Before Claude Code
 2.1.296, it kept 2,048. Exegete puts the rules a model must not miss
 within each description's first 2,048 characters. The few named
 exceptions reach the model through `read_brief` or the tools' answers.
-Four of `full`'s 78 descriptions are longer than 4,096 characters
+Four of `full`'s 79 descriptions are longer than 4,096 characters
 (`pseudonymise_source`, about 19,000; `start_coding_session`, about
 7,600; `search_files`, about 4,900; `record_suggestions`, about 4,700).
 [docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
@@ -578,8 +578,8 @@ reports place the practical minimum for work with many tools around
 
 **Step 3. Use the small tool set.** A model counts text in tokens,
 pieces of words. Its context is the most text it can take in at once.
-Exegete offers 78 tools by default, and the serialised tool definitions
-alone measure about 215,000 characters, roughly 54,000 tokens, against
+Exegete offers 79 tools by default, and the serialised tool definitions
+alone measure about 218,000 characters, roughly 54,000 tokens, against
 about 79,000 characters, roughly 20,000 tokens, for the 26 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
@@ -908,7 +908,7 @@ letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
-full brief that `read_brief` returns is about 35,900 bytes, so with such
+full brief that `read_brief` returns is about 36,700 bytes, so with such
 a model it loses about two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about
@@ -1089,7 +1089,7 @@ too.
   back on). OpenAI's pricing page: "Every MCP server adds more context
   to your messages and uses more of your limit. Disable MCP servers
   when you don’t need them." Exegete's tool descriptions are long
-  (about 215,000 characters with `full`; TOOLS.md says how that
+  (about 218,000 characters with `full`; TOOLS.md says how that
   was measured), so switch it off in chats that do not need it.
 - Problems and results, good or bad, go to
   [GitHub Issues](https://github.com/nicotem/exegete/issues): say which
@@ -1146,7 +1146,7 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   opened by whichever tool comes first (since v0.14; before, the backup
   tools and a few others answered that no project was selected until
   another tool had run). Without it, select a project with the tools.
-- `EXEGETE_TOOLSET`: `full` (default) registers 78 tools, every tool,
+- `EXEGETE_TOOLSET`: `full` (default) registers 79 tools, every tool,
   creating a project included, so that a study can be started from the
   conversation (TOOLS.md, "Starting a project from the conversation").
   `core` registers the 26-tool supervised coding set

@@ -526,7 +526,7 @@ EPUB, with libraries under the AGPL: INSTALL.md says more).
 
 | Tool set | Tools | Tool definitions | For | Default in |
 |---|---|---|---|---|
-| `full` | 78: every tool, creating a project included | about 215,000 characters, 54k tokens | hosted models, such as Claude or OpenAI's | every route |
+| `full` | 79: every tool, creating a project included | about 218,000 characters, 54k tokens | hosted models, such as Claude or OpenAI's | every route |
 | `core` | 26: reading, searching, coding with your approval, memos, backups and undoing changes, without creating a project or bringing documents in | about 79,000 characters, 20k tokens | local models (LM Studio, a context of 32k or more) | none: set `EXEGETE_TOOLSET=core`, or the extension's switch "Limit Exegete to its small tool set" |
 
 A host sends every tool's definition (name, description and

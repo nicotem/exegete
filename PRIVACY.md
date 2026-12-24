@@ -160,7 +160,7 @@ officer will ask, and the summary above depends on them:
     model as the assistant reported it, and the batch's counts, but no
     passage from the files. The journal is in the project's backups,
     copies and REFI-QDA exports, and Exegete cannot change or delete an
-    entry;
+    entry, except by undoing its batch or restoring a backup;
   - the reading folder's pages and copies: pages with a file's whole
     text and its codings, read-only copies of originals, and the pages
     for checking an import's letters and for choosing occurrences

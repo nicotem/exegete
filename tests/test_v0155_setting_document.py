@@ -25,7 +25,7 @@ from exegete import database, undo
 from exegete.database import (SETTING_DOCUMENT_MEMO, SETTING_DOCUMENT_NAME,
                               documents_clash_message)
 
-from test_v014_server_wide import host_session, text_of
+from test_v014_server_wide import host_session, served_texts, text_of
 from test_v0152_undo_record import (answer, make_project, record_files,
                                     receipt_of, server_state)  # noqa: F401
 from test_v0152_undo_tool import (backups, database as project_database,
@@ -394,6 +394,12 @@ class TestRenamedAndUndone:
         linked_before = links(project, file_id)
         second, receipt = added(SECOND)
         assert second["case_links_extended"] == 1
+        # the link grew with the entry, so the undo has a growth to take
+        # back (review, round 1: without this, the test held when an
+        # entry grew no link)
+        assert linked_before == {link: len(earlier) for link in linked_before}
+        assert links(project, file_id) == {
+            link: second["document_length"] for link in linked_before}
         done = undo_run(receipt)
         assert done.get("success") is True, done
         assert text_of_file(project, file_id) == earlier
@@ -512,6 +518,19 @@ class TestAroundTheWrite:
             f"{first['heading']}\n{FIRST}\nAdded in QualCoder.\n\n"
             f"{second['heading']}\n{SECOND}\n")
 
+    def test_a_reading_copy_of_the_earlier_text_is_forgotten(self, project):
+        """Review, round 1: the copy a reading wrote before an entry holds
+        the earlier text, so the entry removes it after its commit, as
+        rename_file and pseudonymise_source remove a file's copies."""
+        from exegete import reading_folder
+        first, _ = added(FIRST)
+        file_id = first["file_id"]
+        server.open_file_for_reading(file_id=file_id)
+        folder = reading_folder.file_folder(project, file_id)
+        assert folder.is_dir() and any(folder.iterdir())
+        added(SECOND)
+        assert not folder.exists()
+
 
 # ---------------------------------------------------------------------------
 # The tool sets, the documents and the served texts (tests 17 and 18)
@@ -591,3 +610,45 @@ def test_18_the_small_set_marks_the_tool_it_leaves_out():
     marked = server._brief()
     assert "add_to_setting_document" + server.NOT_IN_THIS_TOOL_SET in marked
     assert "add_to_setting_document" not in server.read_brief()
+
+
+def _what_the_changelog_says_of_the_small_set():
+    """The sentences on the small tool set in the changelog's bullets
+    that name the tool: in this piece's fragment, or in the CHANGELOG
+    once a release has gathered the fragment."""
+    fragment = REPO / "changelog.d" / "setting-document.md"
+    text = (fragment if fragment.exists()
+            else REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    bullets = [_flat(bullet) for bullet in re.split(r"\n- ", text)
+               if "`add_to_setting_document`" in bullet]
+    return [sentence for bullet in bullets
+            for sentence in re.split(r"(?<=\.)\s+", bullet)
+            if "small set" in sentence or "small tool set" in sentence]
+
+
+def test_18_the_changelog_says_what_the_small_set_does_with_a_remark():
+    """Review, round 1 (its major): the changelog said that in the small
+    set the assistant tells the researcher that such a remark cannot be
+    kept from there. Nothing that set serves asks for it: the opening
+    text, read_brief's short form and the set's descriptions say nothing
+    of the tool or the document, and the brief's bullet that does is
+    served there only in the full brief, as a resource that no text
+    there names. The changelog says what holds: the assistant is not
+    asked to offer, and such a remark stays in the conversation."""
+    texts, registered = served_texts("core")
+    assert "add_to_setting_document" not in registered
+    server._apply_toolset("core")
+    texts["read_brief's answer"] = server.read_brief()
+    full_brief = "resource exegete://guidance/brief"
+    naming = {where for where, text in texts.items()
+              if "add_to_setting_document" in text
+              or "document on the setting" in _flat(text)}
+    assert naming == {full_brief}
+    assert [where for where, text in texts.items()
+            if "guidance/brief" in text] == []
+    said = _what_the_changelog_says_of_the_small_set()
+    assert said
+    for sentence in said:
+        assert "stays in the conversation" in sentence, sentence
+        assert not re.search(r"\bassistant (tells|says)\b", sentence), \
+            sentence

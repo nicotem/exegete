@@ -15,17 +15,18 @@
   case's link to the whole document grows with it. An entry can be
   undone with `undo_changes`, as any change can; an earlier coding in
   the document can then be undone together with the entries after it,
-  or once they are undone. The tool is in the full tool set only: in
-  the small set, the assistant tells you that such a remark cannot be
-  kept from there.
+  or once they are undone. The tool is in the full tool set only. In
+  the small set, the assistant is not asked to offer to keep such a
+  remark, which stays in the conversation.
 - An entry is stored as given. Where the project has a names list and
   an entry names a person, the assistant says so first: you can have
   the entry worded without the name, or store it and pseudonymise the
   document afterwards with `pseudonymise_source`. An entry holding a
   character beyond U+FFFF, such as an emoji, is refused: if the project
   is opened in QualCoder, codings after it would show shifted there. So
-  is an entry identical to the last one under the same kind of heading,
-  which a call whose answer did not come back may already have added.
+  is an entry that repeats the document's last entry under the same
+  kind of heading, which a call whose answer did not come back may
+  already have added.
 - If you use QualCoder 4.0 on the same project, its text editor (when
   OK is pressed, with or without a change) and its coding window's edit
   mode (when it ends after a change) write back the text they loaded on

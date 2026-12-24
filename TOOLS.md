@@ -867,11 +867,13 @@ memo stays, as it describes the file, with its private part left out
 as above. The assistant can read a file the same way: the whole-file
 read with `without_codes=true` gives the text and the file's details,
 and only counts the codings and annotations it leaves out, so it can
-tell you whether the file has any without seeing them. The assistant's
-brief asks it to read this way when you want a fresh reading, and to
-tell you whether it has seen any of your codes. Nothing in the project
-changes: the codings are still there when you ask for the file with
-them.
+tell you whether the file has any without seeing them. The full brief
+asks the assistant to work out with you which reading suits the study.
+When you leave the choice to it, the brief asks it to read the file
+without its codings, still using your codebook, and to tell you so. An
+answer without codes also asks it to tell you that it read the file
+this way. Nothing in the project changes: the codings are still there
+when you ask for the file with them.
 
 Linked originals (QualCoder's `docs:` paths, which point outside the
 project) are not opened: QualCoder's Manage files, if you use it, opens

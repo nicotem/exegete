@@ -17786,8 +17786,8 @@ def _pseudonyms_json_refusal(error: _SaveRefused) -> Dict[str, Any]:
     backup: count-free, and name-free (entry indices only)."""
     return {"error": (
         f"The mapping cannot be saved into this project's pseudonyms.json: "
-        f"{error.detail}. Nothing was written. Fix the file and preview "
-        f"again, or {_SAVE_INSTEAD}"),
+        f"{error.detail}. Nothing was written. Ask the researcher to fix "
+        f"the file, then preview again; or {_SAVE_INSTEAD}"),
         "reason": error.reason, "nothing_changed": True}
 
 
@@ -18600,9 +18600,10 @@ def _pseudonymise_warnings(preview: Dict[str, Any],
     elif if_saved.get("error"):
         warnings.append(
             f"Warning: saving this mapping into pseudonyms.json would be "
-            f"refused: {if_saved['error']} Fix the file and preview again, "
-            f"or preview again without save_mapping_to_project and execute "
-            f"with researcher_keeps_mapping=true.{again}")
+            f"refused: {if_saved['error']} Ask the researcher to fix the "
+            f"file, then preview again; or preview again without "
+            f"save_mapping_to_project and execute with "
+            f"researcher_keeps_mapping=true.{again}")
     # Beside the save's warnings, those on the phrases themselves (v0.15.4)
     warnings.extend(_phrases_warnings(preview, phrases_given, run))
     # Brief 2 fix round 1, QA-B2-1: what QualCoder's own application of
@@ -18617,9 +18618,9 @@ def _pseudonymise_warnings(preview: Dict[str, Any],
             f"at a time, in file order, so the entry already in the file "
             f"replaces that word first and the longer name is never "
             f"matched (an Ann listed before Mary Ann turns Mary Ann into "
-            f"Mary and Ann's pseudonym). For QualCoder's imports, edit "
-            f"pseudonyms.json after the save so that the longer name "
-            f"comes first (see "
+            f"Mary and Ann's pseudonym). For QualCoder's imports, ask the "
+            f"researcher to edit pseudonyms.json after the save so that "
+            f"the longer name comes first (see "
             f"mapping_retention.if_saved.pre_empted_by_existing).")
     if run and retention.get("chosen") in ("save_requested", "both") and \
             preview.get("case_mode") not in (None, "exact"):
@@ -18926,12 +18927,12 @@ def _pseudonymise_mapping_notes(result: Dict[str, Any],
                  f"names, and the journal entry and the run record say the "
                  f"save was requested, not made. Make sure the researcher "
                  f"keeps the mapping now: save it with a run on another "
-                 f"file that still contains one of the names, or write it "
-                 f"into pseudonyms.json in the project folder with a text "
-                 f"editor, as a list of {{original, pseudonym}} entries; "
-                 f"or, if they use QualCoder, enter it in its "
-                 f"Pseudonyms dialog (the button in Manage Files). "
-                 f"{EDITOR_AI_WARNING}")
+                 f"file that still contains one of the names, or ask the "
+                 f"researcher to write it into pseudonyms.json in the "
+                 f"project folder with a text editor, as a list of "
+                 f"{{original, pseudonym}} entries; or, if they use "
+                 f"QualCoder, to enter it in its Pseudonyms dialog (the "
+                 f"button in Manage Files). {EDITOR_AI_WARNING}")
     else:
         note += (" On this run the call attested that the researcher keeps "
                  "their own record. Make sure that is true now.")
@@ -18961,9 +18962,9 @@ def _pseudonymise_mapping_notes(result: Dict[str, Any],
             f"The mapping had alternative spellings; each was written to "
             f"pseudonyms.json as its own entry with the same pseudonym "
             f"({merge['variants_as_separate_entries']} such entr(ies)). "
-            f"To change those entries later, edit the file: QualCoder's "
-            f"Pseudonyms dialog, if the researcher uses it, will not add a "
-            f"second entry with a pseudonym already in use.")
+            f"To change those entries later, ask the researcher to edit "
+            f"the file: QualCoder's Pseudonyms dialog, if they use it, "
+            f"will not add a second entry with a pseudonym already in use.")
     if save and saved and merge["duplicate_pseudonyms"]:
         notes.append(
             f"{len(merge['duplicate_pseudonyms'])} entr(ies) of the mapping "

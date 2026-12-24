@@ -180,7 +180,11 @@ Routines in the package
     project's own words: no run of more than four words is shared with
     QualCoder's file.
     Where Exegete differs by design (the approval of each item, working
-    only through the tools), the brief says so.
+    only through the tools), the brief says so. Section 10 also departs
+    from QualCoder's section by design in how it opens. QualCoder's
+    opens by exploring the codes already made. Exegete's opens with the
+    choice between reading each file fresh and reading it with the
+    researcher's codings in view, worked out with the researcher.
 
 12. QualCoder's journal-name loop (closely ported)
     Here: src/exegete/server.py, _pseudonymise_journal_attempt.

@@ -17,6 +17,7 @@ suggestion as it stands when the approval is recorded. Texts that send
 someone to the names file say that this is the researcher's step.
 """
 
+import ast
 from pathlib import Path
 
 import pytest
@@ -208,6 +209,55 @@ class TestTheToolsTexts:
         assert message.endswith("ask the researcher to open it in a text "
                                 "editor and save it as UTF-8.")
 
+    def test_pseudonymisation_sends_the_researcher_to_the_names_list(self):
+        """Fix round 1: pseudonymise_source's refusal, preview warnings and
+        run notes, and the undo of a save of the names list, give each
+        step on pseudonyms.json or the names file to the researcher; no
+        string in the package gives the assistant the old steps."""
+        refusal = server._pseudonyms_json_refusal(server._SaveRefused(
+            "pseudonyms_json_unreadable",
+            "pseudonyms.json could not be read (OSError)"))
+        assert "Ask the researcher to fix the file, then preview again" \
+            in refusal["error"]
+        preview = {"totals": {"replacements": 1}, "files": [],
+                   "mapping_retention": {
+                       "chosen": "save_requested",
+                       "if_saved": {"error": "The file could not be read.",
+                                    "pre_empted_by_existing": [1]}}}
+        warnings = " ".join(server._pseudonymise_warnings(preview))
+        assert "Ask the researcher to fix the file, then preview again" \
+            in warnings
+        assert ("For QualCoder's imports, ask the researcher to edit "
+                "pseudonyms.json after the save") in warnings
+        merge = {"would_write": 2, "variants_as_separate_entries": 1,
+                 "duplicate_pseudonyms": []}
+        not_made = server._pseudonymise_mapping_notes(
+            {"files": [1], "mapping_saved": False,
+             "mapping_not_saved_because": "PermissionError"}, merge, True)
+        assert ("or ask the researcher to write it into pseudonyms.json in "
+                "the project folder with a text editor") in not_made[0]
+        assert "if they use QualCoder, to enter it in its Pseudonyms " \
+            "dialog" in not_made[0]
+        saved = " ".join(server._pseudonymise_mapping_notes(
+            {"files": [1], "mapping_saved": True}, merge, True))
+        assert ("To change those entries later, ask the researcher to edit "
+                "the file") in saved
+        assert "ask the researcher to correct the names file first" in \
+            _flat(texts.UNDO_NAMES_FILE_NOTE)
+        package = Path(server.__file__).parent
+        strings = [_flat(node.value)
+                   for path in sorted(package.rglob("*.py"))
+                   for node in ast.walk(ast.parse(
+                       path.read_text(encoding="utf-8")))
+                   if isinstance(node, ast.Constant)
+                   and isinstance(node.value, str)]
+        for old in ("Fix the file and preview again",
+                    "For QualCoder's imports, edit pseudonyms.json",
+                    "or write it into pseudonyms.json",
+                    "To change those entries later, edit the file",
+                    "To keep the earlier list, correct the names file"):
+            assert not any(old in text for text in strings), old
+
     def test_an_undo_refusal_says_what_to_do_when_a_later_undo_is_refused(
             self):
         """The later work can be undone first, or in the same call, except
@@ -288,15 +338,85 @@ class TestTheDocuments:
                 "note that says so") in _doc("AI_CODING_GUIDE.md")
 
     def test_privacy_says_what_a_web_search_sends(self):
+        """Fix round 1: who receives a search, and where the request to ask
+        first reaches the assistant in each tool set: the brief in `full`;
+        read_file_with_codings' description in both, since the brief the
+        small set's read_brief returns says nothing of searches."""
         privacy = _doc("PRIVACY.md")
-        searches = privacy[privacy.index("**Web searches.**"):]
+        searches = privacy[privacy.index("**Web searches.** The brief"):]
         searches = searches[:searches.index("**", 20)]
-        for words in ("A search sends what goes into it to a third party",
+        for words in ("A search sends what goes into it to the search service "
+                      "that the assistant's app or its AI provider uses.",
+                      "Opening a web page sends the page's address to the "
+                      "site that holds it.",
                       "ask you before a participant's words or details go "
                       "into a search",
+                      "The description of `read_file_with_codings`, the tool "
+                      "that reads a file for coding, asks the same in every "
+                      "tool set.",
+                      "In the small tool set, meant for local models, the "
+                      "brief the assistant reads is a short one that says "
+                      "nothing of searches.",
                       "Exegete does not make the search, and cannot see or "
                       "stop it."):
             assert words in searches, words
+        assert "web search" in _description("read_file_with_codings")
+        assert "read_file_with_codings" in server.CORE_TOOLSET
+        assert ("A search sends what you put in it to a third party"
+                in BRIEF)
+        assert "web" not in server.BRIEF_SHORT_SMALL_SET.lower()
+        # A line in the summary and one in the checklist (fix round 1)
+        summary = privacy[privacy.index("## Where your data goes, in short"):
+                          privacy.index("## What this means for research")]
+        assert "**A web search the assistant makes** sends what goes into it " \
+            "to a search service as well as to your AI provider." in summary
+        checklist = privacy[privacy.index("## Before you use real participant"):
+                            privacy.index("## How your data flows")]
+        assert "**Web searches.** A search the assistant makes sends what " \
+            "goes into it to a search service, beyond your AI provider." \
+            in checklist
+
+    def test_tools_md_says_what_the_brief_asks_of_reading_without_codes(
+            self):
+        """Fix round 1: TOOLS.md says what the brief serves. The reading is
+        worked out with the researcher; left to the assistant, it reads
+        without the file's codings, still using the codebook, and says so.
+        No served text asks it to say whether it has seen any codes."""
+        tools = _doc("TOOLS.md")
+        paragraph = tools[tools.index("**Reading without codes.**"):]
+        paragraph = paragraph[:paragraph.index("Linked originals")]
+        assert "whether it has seen any of your codes" not in paragraph
+        for words in ("The full brief asks the assistant to work out with you "
+                      "which reading suits the study.",
+                      "When you leave the choice to it, the brief asks it to "
+                      "read the file without its codings, still using your "
+                      "codebook, and to tell you so.",
+                      "An answer without codes also asks it to tell you that "
+                      "it read the file this way."):
+            assert words in paragraph, words
+        section_10 = _section(BRIEF, 10)
+        assert "Work out with the researcher what is best" in section_10
+        assert ("you read the file without the codings already made on it, "
+                "still use the codebook") in section_10
+        assert ("Tell the researcher that you read it this way."
+                in _flat(server.WITHOUT_CODES_NOTE))
+        for text in (BRIEF, _flat(server.WITHOUT_CODES_NOTE),
+                     _description("read_file_with_codings")):
+            assert "whether you have seen any" not in text
+
+    def test_privacy_says_how_far_back_list_coding_sessions_reaches(self):
+        """Fix round 1: the sessions a pseudonymisation run cannot find are
+        checked with list_coding_sessions, which lists by default only
+        those changed in its days_old window; the older sessions are those
+        most likely to keep a real name from before the run."""
+        days = server.mcp._tool_manager._tools["list_coding_sessions"] \
+            .parameters["properties"]["days_old"]["default"]
+        privacy = _doc("PRIVACY.md")
+        assert "`list_coding_sessions` lists every session of the project" \
+            not in privacy
+        assert (f"By default it lists only those changed in the last {days} "
+                f"days; a `days_old` that reaches back to the oldest session "
+                f"lists them all") in privacy
 
     def test_the_session_record_s_arguments(self):
         for name in ("TOOLS.md", "AI_CODING_GUIDE.md"):

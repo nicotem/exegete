@@ -4642,9 +4642,10 @@ class TestSavingTheMappingIntoPseudonymsJson:
         assert variants == [
             "The mapping had alternative spellings; each was written to "
             "pseudonyms.json as its own entry with the same pseudonym (1 "
-            "such entr(ies)). To change those entries later, edit the file: "
-            "QualCoder's Pseudonyms dialog, if the researcher uses it, will "
-            "not add a second entry with a pseudonym already in use."]
+            "such entr(ies)). To change those entries later, ask the "
+            "researcher to edit the file: QualCoder's Pseudonyms dialog, if "
+            "they use it, will not add a second entry with a pseudonym "
+            "already in use."]
         # Fix round 1, QA-B2-1: the claim that QualCoder applies such a
         # file "exactly as this run did" is gone, and what it does is said.
         assert not any("exactly as this run did" in n for n in notes)
@@ -5045,9 +5046,9 @@ class TestSavingTheMappingIntoPseudonymsJson:
             "{original, pseudonym} entries in QualCoder's format) could not "
             "be read")
         assert refused["error"].endswith(
-            "Nothing was written. Fix the file and preview again, or preview "
-            "again without save_mapping_to_project and execute with "
-            "researcher_keeps_mapping=true instead.")
+            "Nothing was written. Ask the researcher to fix the file, then "
+            "preview again; or preview again without save_mapping_to_project "
+            "and execute with researcher_keeps_mapping=true instead.")
         assert "Andr" not in json.dumps(refused) + json.dumps(out)
         assert backups(project) == []
         assert any(w.startswith("Warning: saving this mapping into "
@@ -5195,10 +5196,11 @@ class TestSavingTheMappingIntoPseudonymsJson:
             "the journal entry and the run record say the save was "
             "requested, not made. Make sure the researcher keeps the "
             "mapping now: save it with a run on another file that still "
-            "contains one of the names, or write it into pseudonyms.json in "
-            "the project folder with a text editor, as a list of {original, "
-            "pseudonym} entries; or, if they use QualCoder, enter it in its "
-            "Pseudonyms dialog (the button in Manage Files). "
+            "contains one of the names, or ask the researcher to write it "
+            "into pseudonyms.json in the project folder with a text editor, "
+            "as a list of {original, pseudonym} entries; or, if they use "
+            "QualCoder, to enter it in its Pseudonyms dialog (the button in "
+            "Manage Files). "
             + server.EDITOR_AI_WARNING)
         record = json.loads(Path(result["manifest_path"]).read_text(
             encoding="utf-8"))

@@ -79,10 +79,11 @@ Python 3.13 with the libraries in `uv.lock`:
   by 266, with two sentences on what a memo is. record_suggestions
   grows by 83: a reason now also gives any outside source it draws on,
   or what the researcher reports having witnessed. start_coding_session
-  grows by 50, to a description of 7,593 characters in `full` and 7,626
-  in `core`: every session reports passages that fit no code, or
-  stretch one, and the files are read fresh or with their codings, as
-  agreed. compare_coders, in `full` alone, is 3 characters shorter. The
+  grows by 50, and its description by 51, to 7,593 characters in `full`
+  and 7,626 in `core`: the assistant is told to report, in every
+  session, the passages that fit no code, or stretch one, and to read
+  the files fresh or with their codings, as agreed. compare_coders, in
+  `full` alone, is 3 characters shorter. The
   full brief grows by 1,737 characters: on reading each file with the
   researcher's codings in view, on the passages that fit no code, and
   on reminding the researcher of the rest of the interview and the

@@ -459,9 +459,9 @@ QUALCODER_ONLY = ("pre-empt", "still can", "come out differently",
 VARIANTS_NOTE = (
     "The mapping had alternative spellings; each was written to "
     "pseudonyms.json as its own entry with the same pseudonym (1 such "
-    "entr(ies)). To change those entries later, edit the file: QualCoder's "
-    "Pseudonyms dialog, if the researcher uses it, will not add a second "
-    "entry with a pseudonym already in use.")
+    "entr(ies)). To change those entries later, ask the researcher to edit "
+    "the file: QualCoder's Pseudonyms dialog, if they use it, will not add a "
+    "second entry with a pseudonym already in use.")
 NO_RUN_PREVIEW = (
     " The mapping would not be saved either, because no run would happen. "
     "Pick a file that contains one of the names and preview again. (A "
@@ -475,10 +475,10 @@ NO_RUN_ANSWER = (
 NOT_MADE = (
     "save was requested, not made. Make sure the researcher keeps the "
     "mapping now: save it with a run on another file that still contains "
-    "one of the names, or write it into pseudonyms.json in the project "
-    "folder with a text editor, as a list of {original, pseudonym} entries; "
-    "or, if they use QualCoder, enter it in its Pseudonyms dialog (the "
-    "button in Manage Files).")
+    "one of the names, or ask the researcher to write it into pseudonyms.json "
+    "in the project folder with a text editor, as a list of {original, "
+    "pseudonym} entries; or, if they use QualCoder, to enter it in its "
+    "Pseudonyms dialog (the button in Manage Files).")
 CONFLICT = (
     "The mapping cannot be saved into this project's pseudonyms.json: entry "
     "[1] maps a name the file already maps, and the file holds one "
@@ -717,7 +717,8 @@ class TestThePreviewAndItsRefusals:
         lowered = "t" + OPENS[1:] + tail[:-1]
         out = preview_of(save_mapping_to_project=True)
         assert (f"Warning: saving this mapping into pseudonyms.json would be "
-                f"refused: {lowered}. Fix the file and preview again,") in \
+                f"refused: {lowered}. Ask the researcher to fix the file, then "
+                f"preview again;") in \
             " ".join(out["warnings"])
         refused = execute_strictly(out)
         assert refused["reason"] == "pseudonyms_json_unreadable"

@@ -23,6 +23,10 @@ them. It is not legal advice.
   the private part of every memo included. "Assistants that open files
   by themselves" says which assistant this project suggests for
   participants' data.
+- **A web search the assistant makes** sends what goes into it to a
+  search service as well as to your AI provider. Exegete's texts ask
+  the assistant to ask you before a participant's words or details go
+  into one ("Web searches", under "How your data flows").
 - **What stays on your computer**: your project, its backups and
   copies, Exegete's own folder and its reading folder, and the host's
   own records of the conversation. The host is the app you talk to the
@@ -140,6 +144,13 @@ officer will ask, and the summary above depends on them:
   below, says what narrows the others' reach. A local model keeps the
   data on your computer, unless LM Studio's LM Link loads the model on
   another computer ("Rung 4").
+- **Web searches.** A search the assistant makes sends what goes into
+  it to a search service, beyond your AI provider. Exegete's texts ask
+  the assistant to ask you before a participant's words or details go
+  into one, but Exegete cannot see or stop a search. Your ethics
+  application or data-management plan can say whether the assistant
+  may search the web, and what may go into a search ("Web searches",
+  under "How your data flows").
 - **What stays on the computer, and for how long.** Copies stay on the
   computer you work on, and "Files Exegete keeps on your computer",
   below, says how long each stays:
@@ -225,11 +236,17 @@ do, and what to use for participants' data.
 **Web searches.** The brief Exegete gives the assistant does not forbid
 it to search the web or to consult other outside sources. How far it
 does so depends on the project and on you. Where that is unclear, the
-brief tells the assistant to ask. A search sends what goes into it to a
-third party. A distinctive phrase, place or event can point to who
-someone is. So the brief tells the assistant to ask you before a
-participant's words or details go into a search. Exegete does not make
-the search, and cannot see or stop it.
+brief tells the assistant to ask. A search sends what goes into it to
+the search service that the assistant's app or its AI provider uses.
+Opening a web page sends the page's address to the site that holds it.
+A distinctive phrase, place or event can point to who someone is. So
+the brief tells the assistant to ask you before a participant's words
+or details go into a search. The description of
+`read_file_with_codings`, the tool that reads a file for coding, asks
+the same in every tool set. In the small tool set, meant for local
+models, the brief the assistant reads is a short one that says nothing
+of searches. Exegete does not make the search, and cannot see or stop
+it.
 
 **What the rules here protect.** Your AI provider has whatever you let
 the assistant read. Once the assistant has read a text through
@@ -934,8 +951,9 @@ They name no one, and differ in every file and approval, so they do not
 tell anyone which computer made a session. The seal holds while only
 Exegete on this computer saves the file and nothing else changes it.
 
-A session whose file lacks this computer's seal is read as having come
-with the project. Such a session was saved by Exegete on another
+Among the sessions kept in a project, one whose file lacks this
+computer's seal is read as having come with the project. Such a
+session was saved by Exegete on another
 computer or under another account, changed outside Exegete, brought in
 from another project, carried by a workspace copy of the project, or
 kept from before the secret was replaced or the project's id was lost.
@@ -2870,9 +2888,12 @@ improve our models".
     a session only by the files that its suggestions, and its proposed
     codes' evidence, are on. So a session is not listed when the
     rewritten file appears only in a reason given for a suggestion on
-    another file. `list_coding_sessions` lists every session of the
-    project, if you want to check the others. It never
-    deletes one: `delete_coding_session` is yours to call. Until a
+    another file. To check the sessions the run does not list,
+    `list_coding_sessions` lists the project's sessions. By default it
+    lists only those changed in the
+    last 30 days; a `days_old` that reaches back to the oldest session
+    lists them all, and counts any it cannot read. The run never
+    deletes a session: `delete_coding_session` is yours to call. Until a
     session is deleted, `review_suggestions`, `review_proposals` and
     `get_coding_session_info` return its passages as they were recorded,
     real names included, while its project is selected. They are marked

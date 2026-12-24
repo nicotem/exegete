@@ -3383,7 +3383,10 @@ CONTEXT_NOT_SHOWN_NOTE = (
     "not shown: the text around a passage is read from the file, and the "
     "session's project is not the one open; open it to see the text")
 # review_suggestions' refusals and the last line of a page of a review in
-# pages (v0.15.5); a review that fits one answer has no such line
+# pages (v0.15.5); a review that fits one answer has no such line. The
+# next page is asked for with every argument of the page before, as the
+# JSON tools' next_request gives them, so that the passages alone, or the
+# number of sentences asked for, stay as the researcher chose
 CONTEXT_SENTENCES_REFUSAL = (
     "context_sentences must be a whole number from 1 to 10, or left out.")
 CONTEXT_SENTENCES_WITHOUT_CONTEXT = (
@@ -3395,7 +3398,7 @@ REVIEW_PAGE_SHOWN = "Suggestions {first} to {last} of {total} are shown here"
 REVIEW_PAGE_SHOWN_ONE = "Suggestion {first} of {total} is shown here"
 REVIEW_PAGE_NEXT = (
     "{shown}. For the next ones, call review_suggestions again with the "
-    "same {arguments} and with cursor set to `{cursor}`.")
+    "same arguments and with cursor set to `{cursor}`.")
 REVIEW_PAGE_LAST = "{shown}: the review is complete."
 
 APPROVAL_WITHDRAWN = (

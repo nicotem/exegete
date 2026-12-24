@@ -7,11 +7,11 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 214,863 | 214,132 |
-| `core` (26 tools) | 80,562 | 78,208 |
-| The opening text | 2,044 | 2,047 |
-| The full brief | 35,900 | 14,630 |
-| The brief in `core` | 4,948 | 1,928 |
+| `full` (79 tools) | 217,196 | 214,132 |
+| `core` (27 tools) | 82,895 | 78,208 |
+| The opening text | 2,045 | 2,047 |
+| The full brief | 36,720 | 14,630 |
+| The brief in `core` | 5,275 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
   start_coding_session's definition. Its description carries, word for
@@ -137,6 +137,23 @@ Python 3.13 with the libraries in `uv.lock`:
   sentence that the researcher can ask to see more or less of the text
   around a passage, and two that say how to ask and what to pass. The
   brief in `core` and the opening text do not change.
+- The reading labels, which the researcher can now turn off, add 2,333
+  characters to each set. The new tool, set_project_reading_labels, in
+  both, takes 1,682: its definition of 1,680, with a description of
+  1,371 characters, and the two that separate it from the next. Five
+  tools in both say what happens while the labels are off, 651 in all:
+  record_suggestions 220 (its entry for `reading`, required unless the
+  labels are off and set aside while they are, and its grounding, which
+  says to give no reading then), edit_suggestion 184 (a reading passed
+  while they are off is set aside), start_coding_session 119 (its
+  workflow, and its passage on grounding, the brief's section 7: the
+  label the passage warrants, unless the labels are off), apply_codings
+  71 (a reading is needed unless they are off) and review_suggestions
+  57 (no reading shown while they are off). The full brief is 820
+  characters longer, the brief in `core` 327 and the opening text 1:
+  rule 6 now gives each suggestion its reason and, if labels are on, its
+  label, and the brief's passages on the labels say what holds while
+  they are off.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

@@ -51,7 +51,7 @@ pass on, so the brief reaches the assistant four ways:
 
 - **The opening text**, a short version of the brief. Claude Code shows
   it (and keeps the first 4,096 characters of a server's opening text,
-  2,048 before its version 2.1.296; this one is 2,044). Claude Desktop
+  2,048 before its version 2.1.296; this one is 2,045). Claude Desktop
   does not pass it on (checked on 9 November 2026), and LM Studio does
   not support it.
 - **The tool `read_brief`**, in every tool set. Its description asks the
@@ -391,9 +391,9 @@ MCP in Claude Code, read on 4 November 2026). Before Claude Code
 2.1.296, it kept 2,048. Exegete puts the rules a model must not miss
 within each description's first 2,048 characters. The few named
 exceptions reach the model through `read_brief` or the tools' answers.
-Four of `full`'s 78 descriptions are longer than 4,096 characters
+Four of `full`'s 79 descriptions are longer than 4,096 characters
 (`pseudonymise_source`, about 19,000; `start_coding_session`, about
-7,600; `search_files`, about 4,900; `record_suggestions`, about 4,700).
+7,700; `search_files`, about 4,900; `record_suggestions`, about 4,900).
 [docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
 exact length. `pseudonymise_source` is longer than 16,384, so its last
 part, its sentence on the lock file included, is cut even through tool
@@ -578,9 +578,9 @@ reports place the practical minimum for work with many tools around
 
 **Step 3. Use the small tool set.** A model counts text in tokens,
 pieces of words. Its context is the most text it can take in at once.
-Exegete offers 78 tools by default, and the serialised tool definitions
-alone measure about 210,000 characters, roughly 53,000 tokens, against
-about 79,000 characters, roughly 20,000 tokens, for the 26 tools of
+Exegete offers 79 tools by default, and the serialised tool definitions
+alone measure about 217,000 characters, roughly 54,000 tokens, against
+about 83,000 characters, roughly 21,000 tokens, for the 27 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
 figures). The full set fills LM Studio's default context of 8k several
@@ -589,15 +589,15 @@ long before a count this size. `EXEGETE_TOOLSET=core`, in the entry of
 step 5, gives only the smaller set.
 
 **Step 4. Raise the context length.** Even the core toolset's roughly
-20,000 tokens of schema, its tool definitions, exceed the default
+21,000 tokens of schema, its tool definitions, exceed the default
 context of 8k. In the model's load settings, or its default settings
 (<https://lmstudio.ai/docs/app/advanced/per-model>), set the context
 length to at least 32k for the core toolset. In `core`, the assistant
 is asked to read Exegete's short brief at the start of each
-conversation, about 1,200 tokens. The schema and the short brief leave
-about 11k tokens of 32k for your transcript excerpts and conversation.
+conversation, about 1,300 tokens. The schema and the short brief leave
+about 10k tokens of 32k for your transcript excerpts and conversation.
 At 16k the schema alone would not fit. For the full tool set, `full`,
-whose schema alone is about 53,000 tokens, 64k is not enough to work in.
+whose schema alone is about 54,000 tokens, 64k is not enough to work in.
 In `full`, the assistant is asked to read Exegete's full brief, on how
 to work with you, at the start of each conversation. It is about 9,000
 tokens. The schema and the brief together take about as much as a 64k
@@ -908,11 +908,11 @@ letter of plain English, and other letters take more. Exegete gives a
 file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
-full brief that `read_brief` returns is about 35,900 bytes, so with such
+full brief that `read_brief` returns is about 36,700 bytes, so with such
 a model it loses about two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about
-4,900 bytes, which reach the model whole. Asking for fewer results,
+5,300 bytes, which reach the model whole. Asking for fewer results,
 with a smaller `limit`, shortens other long answers.
 Two settings of Codex, untried here, change these limits:
 `tool_output_token_limit` for every tool and resource (10,000 tokens,
@@ -1089,7 +1089,7 @@ too.
   back on). OpenAI's pricing page: "Every MCP server adds more context
   to your messages and uses more of your limit. Disable MCP servers
   when you don’t need them." Exegete's tool descriptions are long
-  (about 210,000 characters with `full`; TOOLS.md says how that
+  (about 217,000 characters with `full`; TOOLS.md says how that
   was measured), so switch it off in chats that do not need it.
 - Problems and results, good or bad, go to
   [GitHub Issues](https://github.com/nicotem/exegete/issues): say which
@@ -1146,10 +1146,10 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   opened by whichever tool comes first (since v0.14; before, the backup
   tools and a few others answered that no project was selected until
   another tool had run). Without it, select a project with the tools.
-- `EXEGETE_TOOLSET`: `full` (default) registers 78 tools, every tool,
+- `EXEGETE_TOOLSET`: `full` (default) registers 79 tools, every tool,
   creating a project included, so that a study can be started from the
   conversation (TOOLS.md, "Starting a project from the conversation").
-  `core` registers the 26-tool supervised coding set
+  `core` registers the 27-tool supervised coding set
   for local models (see the LM Studio recipe), which cannot create a
   project. `lifecycle`, the earlier name of `full` (the desktop
   extension's default before 0.15.0), is read as `full` until v1.0, and

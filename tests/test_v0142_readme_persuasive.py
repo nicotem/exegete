@@ -415,6 +415,9 @@ def _tools(mode="full"):
 # the coding sessions among what the project's folder still holds after
 # names are replaced. 12 characters, and the paragraph's line more is
 # the drawing's row fewer: 42,117 in 657.
+# The reading labels switch: "By default" before the labels' sentence,
+# 11 characters, and the review list's "each passage, its reason and any
+# label", in the paragraph and the drawing, 8 fewer: 42,117 in 657.
 README_LIMIT = 42_117
 README_LINES = 657
 
@@ -618,10 +621,11 @@ def test_the_path_of_a_coding():
     drawn = _words(block)
     for words in ("reads the file through Exegete and suggests. Exegete "
                   "checks each quote is the file's own words",
-                  # v0.15.5: kept with the project since 0.15.4
+                  # v0.15.5: kept with the project since 0.15.4, and any
+                  # label, as the researcher can turn the labels off
                   "kept in your project's folder, not yet among its "
-                  "codings. The assistant is told to show you each passage "
-                  "with its label and its reason",
+                  "codings. The assistant is told to show you each "
+                  "passage, its reason and any label",
                   "approve, reject or reopen, in the conversation. The "
                   "assistant passes it on: check the counts",
                   "Exegete checks again, takes a backup, then writes every "
@@ -635,8 +639,8 @@ def test_the_path_of_a_coding():
     for words in ("Suggested codings and proposed codes wait in a review "
                   "list, kept in the project's "
                   f"`{private_files.SESSIONS_FOLDER}` folder. The assistant "
-                  "is told to show you each passage with its label and its "
-                  "reason.",
+                  "is told to show you each passage, its reason and any "
+                  "label.",
                   "Once you approve them, Exegete checks them again and takes "
                   "a backup. Then it writes every approved coding, or none, "
                   "under the AI coder name you chose.",
@@ -784,10 +788,11 @@ def test_the_example_shows_the_steps_the_software_takes():
     # the two labels say what they mean where the reader meets the list
     # of features (the definitions of 27 September, the server's own)
     # (v0.15.2, the readability reading: the label in a sentence, in the
-    # server's own words for each)
-    assert ("The assistant labels it explicit, when the passage states what "
-            "the code names, or interpretive, when the code rests on what "
-            "the passage implies.") in _flat(readme)
+    # server's own words for each; v0.15.5: by default, as the researcher
+    # can turn the labels off for a project)
+    assert ("By default the assistant labels it explicit, when the passage "
+            "states what the code names, or interpretive, when the code "
+            "rests on what the passage implies.") in _flat(readme)
     # (v0.15.5: record_suggestions' grounding block is in texts.py)
     grounding = " ".join(inspect.getsource(texts).split())
     assert "where the passage states what the code names" in grounding

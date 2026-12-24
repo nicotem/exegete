@@ -878,7 +878,9 @@ originals:
   project, when each was set, an optional note (one you typed, for
   example the host and model version, or Exegete's own when the name
   came from its settings at creation), and the AI coder name in
-  Exegete's settings at the time. It travels with the project folder,
+  Exegete's settings at the time. Once you turn the reading labels off
+  or on (set_project_reading_labels), it also holds that choice, true or
+  false (`reading_labels`), and nothing else about it. It travels with the project folder,
   its backups and its workspace copies, and a restore rolls it back with
   the rest of the project (all but its `Exegete`, `Exegete coding
   sessions`, `audio` and `video` folders, which a restore keeps). It is

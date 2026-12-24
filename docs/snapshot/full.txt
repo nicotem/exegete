@@ -1260,7 +1260,7 @@ positions. Results come in that order, up to limit; fewer than limit
 means nothing was left out. The text typed on graphs made in
 QualCoder (free text boxes, a graph's description) is not searched. To
 write a memo, use set_memo(target_type, target_id, memo); to add a
-research journal entry, use add_journal_entry(name, entry).
+dated entry to the project's journal, use add_journal_entry(name, entry).
 
 Memo privacy (QualCoder 4.0 convention): memo text from the first
 '#####' marker onward is private to the researcher. The search
@@ -3267,7 +3267,8 @@ Apply approved coding suggestions to the project database.
 
 It writes to the database: this is the step that changes the
 researcher's project. Only approved suggestions are applied. Exegete
-takes a backup of the project first, as before every change.
+takes a backup of the project first, as before every change. It also
+adds an entry for the batch to the project's journal.
 
 Text containing '#####', QualCoder's private-note marker, is refused before anything is written or backed up: what follows it is the researcher's own, not the assistant's to write.
 
@@ -5107,10 +5108,15 @@ Example:
 }
 
 ==== Tool add_journal_entry: its description ====
-Add a research journal entry to the project.
+Add an entry to the project's journal: the assistant's dated record.
 
-It writes to the database. Journals are free-form research notes
-(reflexive memos, decisions, an audit trail) kept alongside the coding.
+It writes to the database. Exegete dates the entry and stores it under
+the project's AI coder name, which shows that it was written through
+the assistant. Use it to record what was done and what the researcher
+decided, when they want it kept. Reflexive notes are the researcher's
+own: if they ask you to keep one here, say that it will carry the AI
+coder name, not theirs. In QualCoder, if they use it, a journal entry
+they write themselves carries their own coder name.
 
 Refused while the project's lock file is active (QualCoder 3.8.2 has
 the project open, or another conversation using Exegete is writing
@@ -5129,8 +5135,7 @@ Returns:
     JSON with the new entry's id, name and date
 
 Example:
-    "Add a journal entry titled 'Week 1 reflections' about the emerging
-     boundary-setting theme"
+    "Note in the journal that we split the code 'Coping' in two, and why"
 
 
 ==== Tool add_journal_entry: the rest of its entry ====
@@ -8393,6 +8398,12 @@ for a way round it.
 - Rows you write carry the project's AI coder name, which the
   researcher chooses, in Exegete's settings or when Exegete asks. Relay
   Exegete's question, and never choose the name yourself.
+- Each coding session records the model and version as you report them,
+  which Exegete cannot check, and how you said you would read the
+  files; if the model or the reading changes, start a new session. Each
+  batch apply_codings writes adds an entry to the project's journal,
+  with the session's instruction as you passed it, which can name
+  codes, files and people.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval
@@ -9414,6 +9425,12 @@ for a way round it.
 - Rows you write carry the project's AI coder name, which the
   researcher chooses, in Exegete's settings or when Exegete asks. Relay
   Exegete's question, and never choose the name yourself.
+- Each coding session records the model and version as you report them,
+  which Exegete cannot check, and how you said you would read the
+  files; if the model or the reading changes, start a new session. Each
+  batch apply_codings writes adds an entry to the project's journal,
+  with the session's instruction as you passed it, which can name
+  codes, files and people.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval

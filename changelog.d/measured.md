@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 212,295 | 214,132 |
-| `core` (26 tools) | 78,430 | 78,208 |
+| `full` (78 tools) | 212,707 | 214,132 |
+| `core` (26 tools) | 78,507 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,432 | 14,630 |
+| The full brief | 33,804 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -76,6 +76,18 @@ Python 3.13 with the libraries in `uv.lock`:
   instruction, of 303 characters in the description and 308 in its
   definition, where each of its five line breaks takes two. The sizes
   of `core`, which has no pseudonymisation tool, do not change.
+- The batch's journal entry adds 412 characters to `full` and 77 to
+  `core`, and 372 to the full brief. In both sets apply_codings grows
+  by 63, its description by 62 (the sentence that it also adds an entry
+  for the batch to the project's journal) and one more in its
+  definition, where the sentence's line break takes two; search_memos
+  grows by 14 ("a dated entry to the project's journal", where it said
+  "a research journal entry"). In `full`, add_journal_entry, now
+  described as the assistant's dated record, grows by 335, 331 in its
+  description and four more line breaks. The full brief gains one
+  bullet in its section on the project, on what a coding session
+  records and the journal entry each batch adds; the brief in `core`
+  does not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

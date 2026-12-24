@@ -1078,7 +1078,7 @@ positions. Results come in that order, up to limit; fewer than limit
 means nothing was left out. The text typed on graphs made in
 QualCoder (free text boxes, a graph's description) is not searched. To
 write a memo, use set_memo(target_type, target_id, memo); to add a
-research journal entry, use add_journal_entry(name, entry) (not available in this tool set).
+dated entry to the project's journal, use add_journal_entry(name, entry) (not available in this tool set).
 
 Memo privacy (QualCoder 4.0 convention): memo text from the first
 '#####' marker onward is private to the researcher. The search
@@ -2160,7 +2160,8 @@ Apply approved coding suggestions to the project database.
 
 It writes to the database: this is the step that changes the
 researcher's project. Only approved suggestions are applied. Exegete
-takes a backup of the project first, as before every change.
+takes a backup of the project first, as before every change. It also
+adds an entry for the batch to the project's journal.
 
 Text containing '#####', QualCoder's private-note marker, is refused before anything is written or backed up: what follows it is the researcher's own, not the assistant's to write.
 
@@ -3721,6 +3722,12 @@ for a way round it.
 - Rows you write carry the project's AI coder name, which the
   researcher chooses, in Exegete's settings or when Exegete asks. Relay
   Exegete's question, and never choose the name yourself.
+- Each coding session records the model and version as you report them,
+  which Exegete cannot check, and how you said you would read the
+  files; if the model or the reading changes, start a new session. Each
+  batch apply_codings writes adds an entry to the project's journal,
+  with the session's instruction as you passed it, which can name
+  codes, files and people.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval

@@ -3,11 +3,11 @@
     "brief_characters": 4948,
     "opening_text_characters": 2044,
     "tool_count": 26,
-    "tool_definitions_characters": 78430,
+    "tool_definitions_characters": 78507,
     "tools": {
       "apply_codings": {
-        "definition_characters": 2587,
-        "description_characters": 2269
+        "definition_characters": 2650,
+        "description_characters": 2331
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,
@@ -82,8 +82,8 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2499,
-        "description_characters": 2142
+        "definition_characters": 2513,
+        "description_characters": 2156
       },
       "select_project": {
         "definition_characters": 2730,
@@ -113,22 +113,22 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 33432,
+    "brief_characters": 33804,
     "opening_text_characters": 2044,
     "tool_count": 78,
-    "tool_definitions_characters": 212295,
+    "tool_definitions_characters": 212707,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
         "description_characters": 1717
       },
       "add_journal_entry": {
-        "definition_characters": 1343,
-        "description_characters": 1025
+        "definition_characters": 1678,
+        "description_characters": 1356
       },
       "apply_codings": {
-        "definition_characters": 2587,
-        "description_characters": 2269
+        "definition_characters": 2650,
+        "description_characters": 2331
       },
       "check_for_updates": {
         "definition_characters": 921,
@@ -383,8 +383,8 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2466,
-        "description_characters": 2109
+        "definition_characters": 2480,
+        "description_characters": 2123
       },
       "select_project": {
         "definition_characters": 2730,

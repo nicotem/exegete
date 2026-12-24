@@ -1344,11 +1344,7 @@ class _Planner:
             self.overlay.setdefault(low, {})[key] = values
         self.check_dependents(change)
         self.check_unique(change)
-        try:
-            self.check_parents(change, backup)
-            self.check_text_shortened(change, backup)
-        except BackupUnreadable:
-            change.refuse(BACKUP_UNREADABLE)
+        self.check_against_backup(change, backup)
         self.check_documents(change)
         self.check_loops(change)
         self.check_sessions(change)
@@ -1541,6 +1537,19 @@ class _Planner:
         if value is None or value.kind != "text" or value.raw is None:
             return ""
         return value.raw.decode(self.text_codec(), "replace")
+
+    def check_against_backup(self, change: ChangePlan,
+                             backup: Optional[Source]) -> None:
+        """The checks that read the change's backup: rows that would point
+        at a row gone since (`check_parents`), and later work in the end
+        of a text the undo would take away (`check_text_shortened`). A
+        backup that cannot be read where they read it refuses the
+        change."""
+        try:
+            self.check_parents(change, backup)
+            self.check_text_shortened(change, backup)
+        except BackupUnreadable:
+            change.refuse(BACKUP_UNREADABLE)
 
     def _texts_set_back(self, change: ChangePlan) -> List[Tuple[Row, int]]:
         """Each file whose text the undo sets back to another one: its row

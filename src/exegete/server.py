@@ -478,6 +478,7 @@ from .texts import (
     UNDO_RUN_NOTES_TOO,
     UNDO_RUN_DONE_NOTE,
     UNDO_RUN_SESSIONS_NOTE,
+    PSEUDONYMISE_INSTRUCTION_NAMES_NOTE,
     UNDO_IMPORT_NOTE,
     UNDO_IMPORT_QUALCODER_BACKUPS,
     UNDO_IMPORT_SEARCH_INDEX,
@@ -18953,11 +18954,25 @@ def _pseudonymise_mapping_notes(result: Dict[str, Any],
 
 
 def _sessions_holding_old_text(file_ids: Sequence[int],
-                               with_places: bool = False):
+                               with_places: bool = False,
+                               compiled=None):
     """The sessions of this project whose files hold an excerpt of a file
     this run rewrote, and those among them with work still to apply; with
     `with_places` (v0.15.4), also where each is kept, by id
     (KEPT_IN_PROJECT or KEPT_ON_THIS_COMPUTER), for `_sessions_note`.
+
+    With `compiled`, the run's compiled mapping (v0.15.5), the places too
+    and a fourth value: the sessions whose instruction holds a name from
+    that mapping, whatever files they cover, each id mapped to whether
+    its instruction holds one as a whole word, with the place of each in
+    `places`. A session's file keeps its instruction as it was given,
+    real names included. The instruction is read as the residue reads
+    each field it counts: first the wide reading,
+    `compiled.carries_a_name`, which answers False for anything but a
+    non-empty string, so an instruction that is not text is passed over;
+    then, only where that found a name, the run's own whole-word rule,
+    `compiled.pattern`. Ids and a truth value alone are kept, and nothing
+    of an instruction is logged.
 
     What PRIVACY.md says the list is for: finding the files on disk that
     still hold the old text, real names included. So every session is
@@ -18981,8 +18996,13 @@ def _sessions_holding_old_text(file_ids: Sequence[int],
     holding: List[str] = []
     to_apply: List[str] = []
     places: Dict[str, str] = {}
+    named: Dict[str, bool] = {}
 
+    # Every return goes through here, so the early ones give as many
+    # values as the last: the run unpacks four after its commit
     def answer():
+        if compiled is not None:
+            return sorted(holding), sorted(to_apply), places, named
         if with_places:
             return sorted(holding), sorted(to_apply), places
         return sorted(holding), sorted(to_apply)
@@ -19007,6 +19027,8 @@ def _sessions_holding_old_text(file_ids: Sequence[int],
             session = session_manager.load_session(session_id)
         except Exception:
             continue
+        place = (session.kept_in or meta.get("kept_in")
+                 or KEPT_ON_THIS_COMPUTER)
         holds = pending = False
         for suggestion in session.suggestions:
             if suggestion.file_id in wanted:
@@ -19022,11 +19044,16 @@ def _sessions_holding_old_text(file_ids: Sequence[int],
                                                          "approved")
         if holds:
             holding.append(session_id)
-            places[session_id] = (session.kept_in
-                                  or meta.get("kept_in")
-                                  or KEPT_ON_THIS_COMPUTER)
+            places[session_id] = place
             if pending:
                 to_apply.append(session_id)
+        # The instruction (v0.15.5), the wide reading first, so that the
+        # whole-word rule only ever reads text
+        if compiled is not None and compiled.carries_a_name(
+                session.instruction):
+            named[session_id] = bool(compiled.pattern.search(
+                session.instruction))
+            places[session_id] = place
     return answer()
 
 
@@ -19040,28 +19067,11 @@ def _sessions_note(holding: List[str], to_apply: List[str],
     computer."""
     if not holding:
         return []
-    places = places or {}
-    in_project = sum(1 for sid in holding
-                     if places.get(sid) == KEPT_IN_PROJECT)
-    on_computer = len(holding) - in_project
-    project_words = (f"the project's {private_files.SESSIONS_FOLDER} "
-                     f"folder (one file per session), which the project's "
-                     f"backups and copies hold too")
-    computer_words = (f"Exegete's sessions folder on this computer "
-                      f"({state_folder.shown()}/sessions/, one file per "
-                      f"session)")
-    if in_project and on_computer:
-        where = (f"They are in two places: {in_project} in {project_words}, "
-                 f"and {on_computer} in {computer_words}. ")
-    elif in_project:
-        where = f"They are in {project_words}. "
-    else:
-        where = f"They are in {computer_words}. "
     note = (f"{len(holding)} coding session file(s) of this project "
             f"(stale_sessions) still hold excerpts of this file's earlier "
             f"text, real names included: a suggestion's passage (and, in a "
             f"file written before v0.14, the text around it) or a proposed "
-            f"code's evidence. " + where)
+            f"code's evidence. " + _sessions_where(holding, places))
     if to_apply:
         note += (f"{len(to_apply)} of them have work still to apply "
                  f"(stale_sessions_with_work_to_apply), which will be "
@@ -19069,6 +19079,45 @@ def _sessions_note(holding: List[str], to_apply: List[str],
                  f"wrong place. ")
     return [note + ("Nothing deletes a session but delete_coding_session, "
                     "which is the researcher's decision.")]
+
+
+def _sessions_where(ids: Sequence[str],
+                    places: Optional[Dict[str, str]] = None) -> str:
+    """Where the files of the sessions `ids` are kept, as the sentence a
+    run's notes on sessions give (v0.15.4, shared by both from v0.15.5),
+    ending in a space: the project's own sessions folder, whose backups
+    and copies hold them too, or Exegete's sessions folder on this
+    computer, or both with their counts. A session `places` does not name
+    is taken as kept on this computer."""
+    places = places or {}
+    in_project = sum(1 for sid in ids if places.get(sid) == KEPT_IN_PROJECT)
+    on_computer = len(ids) - in_project
+    project_words = (f"the project's {private_files.SESSIONS_FOLDER} "
+                     f"folder (one file per session), which the project's "
+                     f"backups and copies hold too")
+    computer_words = (f"Exegete's sessions folder on this computer "
+                      f"({state_folder.shown()}/sessions/, one file per "
+                      f"session)")
+    if in_project and on_computer:
+        return (f"They are in two places: {in_project} in {project_words}, "
+                f"and {on_computer} in {computer_words}. ")
+    if in_project:
+        return f"They are in {project_words}. "
+    return f"They are in {computer_words}. "
+
+
+def _instruction_names_note(named: Dict[str, bool],
+                            places: Dict[str, str]) -> List[str]:
+    """The run's note on the sessions whose instruction holds a name from
+    its mapping (v0.15.5), from `_sessions_holding_old_text`'s fourth
+    value: how many, how many of them as a whole word, and where they are
+    kept, in `_sessions_where`'s words. Counts and places alone: never an
+    id, a name or any part of an instruction."""
+    if not named:
+        return []
+    return [PSEUDONYMISE_INSTRUCTION_NAMES_NOTE.format(
+        count=len(named), whole=sum(1 for whole in named.values() if whole),
+        where=_sessions_where(sorted(named), places))]
 
 
 def _pseudonymise_journal_name(files: Sequence[Dict[str, Any]],
@@ -20259,11 +20308,14 @@ def pseudonymise_source(
             f"unaffected. Check the permissions on that folder.")
     else:
         result["manifest_path"] = str(written_to)
-    holding, to_apply, places = _sessions_holding_old_text(
+    holding, to_apply, places, named = _sessions_holding_old_text(
         [item["file_id"] for item in captured["written"]["files"]],
-        with_places=True)
+        with_places=True, compiled=compiled)
     result["stale_sessions"] = holding
     result["stale_sessions_with_work_to_apply"] = to_apply
+    # The sessions whose instruction holds a name from the mapping
+    # (v0.15.5), by id alone, whatever files they cover
+    result["stale_sessions_with_names_in_instruction"] = sorted(named)
     history = _qualcoder_history()
     project_folder = Path(project_path_at_start).parent
     result["notes"] = _pseudonymise_notes(
@@ -20273,6 +20325,7 @@ def pseudonymise_source(
         search_index=qualcoder_history.search_index_found(project_folder),
         chat_history=qualcoder_history.chat_history_found(project_folder))
     result["notes"].extend(_sessions_note(holding, to_apply, places))
+    result["notes"].extend(_instruction_names_note(named, places))
     memos = captured["written"].get("memos")
     if memos is not None and file_notes:
         # This file's notes alone (memo_scope "file", v0.15.5)

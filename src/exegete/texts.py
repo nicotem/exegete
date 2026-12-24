@@ -5055,6 +5055,26 @@ UNDO_RUN_SESSIONS_NOTE = (
     "passages of this file. Passages recorded after the run hold the "
     "pseudonymised text, which no longer matches the file: applying them "
     "is refused rather than written at the wrong place.")
+# After a pseudonymisation run (v0.15.5): the coding sessions whose
+# instruction holds a name from the run's mapping, read as the residue
+# reads, counted; {where} is the sentence the run's note on the sessions
+# holding old text gives for where they are kept
+PSEUDONYMISE_INSTRUCTION_NAMES_NOTE = (
+    "{count} coding session(s) of this project "
+    "(stale_sessions_with_names_in_instruction) have an instruction in "
+    "which the residue's wide reading finds a name from this run's "
+    "mapping: inside a longer word and in any letter case, so a short name "
+    "can list an instruction that mentions no one. {whole} of them hold one "
+    "as a whole word, as this run's own rule matches it. {where}"
+    "apply_codings copies a session's instruction into the project's "
+    "journal with each batch it writes from that session, and the journal "
+    "is in the project's backups, copies and REFI-QDA exports. Tell the "
+    "researcher: a new session whose instruction uses the pseudonyms keeps "
+    "the name out of the entries its batches add. Entries already written "
+    "keep the name until a run with rewrite_memos rewrites the journal "
+    "entries across the whole project; a preview counts those still "
+    "holding one in residue.memos.journal. Nothing deletes a session but "
+    "delete_coding_session, which is the researcher's decision.")
 # A document import taken back (v0.15.2): what stays on the computer, and
 # the originals the undo leaves in the documents folder
 UNDO_IMPORT_NOTE = (
@@ -5872,6 +5892,11 @@ Under stale_sessions_with_work_to_apply it lists those with
 suggestions or proposals still to apply. Tell the researcher, since
 those session files hold the real names until delete_coding_session
 removes them, and the project's backups and copies keep their copies.
+The result also lists under stale_sessions_with_names_in_instruction
+the sessions whose instruction holds a name from this run's mapping,
+read as the residue reads (inside a longer word and in any case):
+apply_codings copies a session's instruction into the project's
+journal with each batch it writes.
 
 What it is for: it helps manage what the researcher shares with other
 people (a colleague, a second coder, an export). For what an

@@ -1259,7 +1259,7 @@ class TestFixRoundTwoHostsOnOneProject:
             if not fired:            # host A reopens x after B's read
                 fired.append(True)
                 theirs = other_host.load_session(sid)
-                theirs.update_suggestions_by_guid(reopen=[x])
+                theirs.update_suggestions_by_guid(reopen=[x], labels_on=True)
                 other_host.save_session(theirs)
             return original(self, *args, **kwargs)
 

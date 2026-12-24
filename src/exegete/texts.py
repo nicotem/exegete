@@ -126,7 +126,9 @@ than on what it says; then the reason gives the words it rests on, and
 any passage elsewhere, framework concept or outside source it draws on,
 or what the researcher reports having witnessed, named as theirs.
 An interpretive reading is legitimate; label it so rather than present
-it as a statement. There is no score: never give a number.
+it as a statement. While the project's reading labels are off, as
+start_coding_session's answer says, give no reading. There is no score:
+never give a number.
 Recording nothing for a file or for a code is a valid outcome:
 tell the researcher rather than lowering the bar. Never widen, trim or
 reword an excerpt to make it fit a code; the excerpt is checked against
@@ -146,15 +148,32 @@ CONFIDENCE_NOT_TAKEN = (
 REASON_REQUIRED = (
     "reasoning is required: say, in a sentence or two, what in "
     "segment_text supports the code")
-# A suggestion with no label is refused when it would be applied (v0.15.5),
-# which these lines of the review say
-READING_NOT_GIVEN = ("not given (recorded before v0.14, or lost in an edit "
-                     "made with an earlier version); give one with "
-                     "edit_suggestion's reading, or it is refused when "
-                     "applied")
-READING_CLEARED = ("not given (cleared when the code was changed); give one "
-                   "with edit_suggestion's reading, or it is refused when "
-                   "applied")
+# A suggestion with no label is refused when it would be applied while
+# the project's reading labels are on (v0.15.5), which the review's line
+# says where the suggestion can still be labelled: pending, or approved
+# and reopened first (none of it is shown while the labels are off)
+READING_NOT_GIVEN = ("not given (recorded before v0.14, while the project's "
+                     "reading labels were off, or lost in an edit made with "
+                     "an earlier version)")
+READING_CLEARED = "not given (cleared when the code was changed)"
+READING_NOT_GIVEN_ADVICE = {
+    "pending": ("; give one with edit_suggestion's reading, or it is "
+                "refused when applied"),
+    "approved": ("; reopen it (update_suggestion_status reopen=[this guid]) "
+                 "and give one with edit_suggestion's reading, or it is "
+                 "refused when applied")}
+# After the label of a suggestion shown as approved whose approval was
+# given while the labels were off, read with them on (v0.15.5)
+APPROVED_WITHOUT_SEEING_ITS_LABEL = (
+    "; the researcher approved this suggestion while the project's reading "
+    "labels were off, without seeing this label: reopen the suggestion and "
+    "ask them to decide again, or it is refused when applied")
+# The review's Reason line for a suggestion without one, or with one no
+# character of which shows (v0.15.5), and its advice where the suggestion
+# could still be applied
+REASON_NOT_GIVEN = ("not given (recorded by an earlier version of Exegete, "
+                    "when none was required)")
+REASON_NOT_GIVEN_ADVICE = "; it is refused when applied"
 # What get_coding_frequencies' numbers are (owner ruling 26: the count
 # words fixed now)
 FREQUENCIES_COUNT_NOTE = (
@@ -3706,9 +3725,20 @@ REASON_MISSING = (
     "session (this session would skip it as a duplicate), and ask the "
     "researcher to decide on it there")
 READING_MISSING = (
-    "it has no reading (explicit or interpretive): reopen it "
-    "(update_suggestion_status reopen=[this guid]), give it one with "
-    "edit_suggestion's reading, then ask the researcher to decide again")
+    "it has no reading (explicit or interpretive), and the project's "
+    "reading labels are on: reopen it (update_suggestion_status "
+    "reopen=[this guid]), give it one with edit_suggestion's reading, then "
+    "ask the researcher to decide again")
+# An approval given while the project's reading labels were off, applied
+# with them on (v0.15.5): the review showed no label, so none is written
+# until the researcher decides again with the label in view. Checked
+# after the reading, sparing one already in the project as the two
+# checks before it do
+APPROVED_WHILE_LABELS_OFF = (
+    "it was approved while the project's reading labels were off, so the "
+    "researcher decided without seeing its label: reopen it "
+    "(update_suggestion_status reopen=[this guid]), show it with "
+    "review_suggestions, then ask the researcher to decide again")
 
 # A suggestion whose code no longer bears the name the session recorded
 # for it (v0.15.3): the code was deleted or renamed since, and a code

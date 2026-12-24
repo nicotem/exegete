@@ -238,8 +238,11 @@ class TestTheDocuments:
                  "approval is recorded: one changed after you saw it, "
                  "before your approval was recorded, is approved as "
                  "changed.")
-        for name in ("README.md", "TOOLS.md", "AI_CODING_GUIDE.md"):
+        for name in ("TOOLS.md", "AI_CODING_GUIDE.md"):
             assert words in _doc(name), name
+        assert ("A suggestion changed after you saw it, before your approval "
+                "is recorded, is approved as changed: you can ask to see the "
+                "approved ones again.") in _doc("README.md")
         privacy = _doc("PRIVACY.md")
         limits = privacy[privacy.index("The check has limits."):]
         assert limits.startswith(

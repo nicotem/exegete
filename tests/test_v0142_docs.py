@@ -823,12 +823,15 @@ def test_the_checklist_asks_about_the_assistant_and_the_copies():
             # backups and copies; Exegete's own folder keeps the earlier
             # ones and any a project's folder could not hold, as
             # sessions.SessionManager._save_new does; the readability
-            # reading: what a session holds in a sentence of its own)
+            # reading: what a session holds in a sentence of its own;
+            # v0.15.5, the session record's first part: the model, where it
+            # runs and how the files were to be read, as reported)
             "From 0.15.4 the project also keeps its coding sessions, in its "
             "`Exegete coding sessions` folder. Each session holds the "
             "passages the assistant suggested for coding, word for word, "
-            "with their reasons. The project's backups and copies hold the "
-            "sessions too;",
+            "with their reasons, and the model, where it runs and how the "
+            "files were to be read, where the assistant reported them. The "
+            "project's backups and copies hold the sessions too;",
             "in Exegete's own folder (`~/.exegete`), the coding sessions "
             "made before 0.15.4 and any that a project's folder could not "
             "hold (`~/.exegete/sessions/`)",

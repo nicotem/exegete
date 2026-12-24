@@ -24,9 +24,10 @@ them. It is not legal advice.
   by themselves" says which assistant this project suggests for
   participants' data.
 - **A web search the assistant makes** sends what goes into it to a
-  search service as well as to your AI provider. Exegete's texts ask
-  the assistant to ask you before a participant's words or details go
-  into one ("Web searches", under "How your data flows").
+  search service, as well as to any AI provider you use. Even with a
+  fully local model, the search leaves your computer. Exegete's texts
+  ask the assistant to ask you before a participant's words or details
+  go into one ("Web searches", under "How your data flows").
 - **What stays on your computer**: your project, its backups and
   copies, Exegete's own folder and its reading folder, and the host's
   own records of the conversation. The host is the app you talk to the
@@ -144,7 +145,8 @@ officer will ask, and the summary above depends on them:
   below, says what narrows the others' reach. A local model keeps the
   data on your computer, unless LM Studio's LM Link loads the model on
   another computer ("Rung 4"). A web search the assistant makes sends
-  what goes into it to a search service, beyond your AI provider.
+  what goes into it to a search service, as well as to any AI provider
+  you use. Even with a local model, the search leaves your computer.
   Exegete's texts ask the assistant to ask you before a participant's
   words or details go into one, but Exegete cannot see or stop a
   search. Your ethics application or data-management plan can say

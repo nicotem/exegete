@@ -365,18 +365,26 @@ class TestTheDocuments:
         assert "web" not in server.BRIEF_SHORT_SMALL_SET.lower()
         # The summary and the checklist name searches (fix round 1); the
         # checklist in its item on the assistant, so that its ten questions
-        # keep their order (test_v0142_docs)
+        # keep their order (test_v0142_docs). Both hold with a fully local
+        # model, where there is no AI provider and a search still leaves the
+        # computer (fix round 2)
         summary = privacy[privacy.index("## Where your data goes, in short"):
                           privacy.index("## What this means for research")]
-        assert "**A web search the assistant makes** sends what goes into it " \
-            "to a search service as well as to your AI provider." in summary
         checklist = privacy[privacy.index("## Before you use real participant"):
                             privacy.index("## How your data flows")]
         item = checklist[checklist.index("- **Which assistant, and whether "
                                          "it opens files by itself.**"):]
         item = item[:item.index("- **", 4)]
-        assert "A web search the assistant makes sends what goes into it to " \
-            "a search service, beyond your AI provider." in item
+        for text, local in ((summary, "fully local model"),
+                            (item, "local model")):
+            assert "A web search the assistant makes** sends" in text \
+                or "A web search the assistant makes sends" in text
+            assert "sends what goes into it to a search service, as well as " \
+                "to any AI provider you use." in text
+            assert f"Even with a {local}, the search leaves your computer." \
+                in text
+            assert "as well as to your AI provider" not in text
+            assert "beyond your AI provider" not in text
         assert "Exegete cannot see or stop a search" in item
 
     def test_tools_md_says_what_the_brief_asks_of_reading_without_codes(

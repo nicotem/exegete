@@ -116,21 +116,19 @@ class TestTheBrief:
                       OTHER_CODES):
             assert words in topic, words[:40]
 
-    def test_the_held_back_sentences_on_the_labels_switch_are_absent(self):
-        """Turning the reading labels off for a project is not built yet:
-        its sentences are served with the switch (brief-draft-4.md, Part 4
-        (b), item 12), in no text before it."""
-        served = [server.BRIEF_FULL, server.BRIEF_SHORT,
-                  server.BRIEF_SHORT_SMALL_SET, server.METHODS_GUIDANCE,
-                  server.explain_ai_coding_tools()]
-        served += [tool.description for tool in
-                   server.mcp._tool_manager._tools.values()]
-        for text in served:
+    def test_the_sentences_on_the_labels_switch_are_served_with_it(self):
+        """Turning the reading labels off for a project is built
+        (set_project_reading_labels), so its sentences (brief-draft-4.md,
+        Part 4 (b), item 12) are served: in the full brief and its help
+        topic, in the small set's brief, and with the grounding rules
+        wherever they go (tests/test_v0142_brief.py pins each)."""
+        for text in (BRIEF, server.explain_ai_coding_tools("brief"),
+                     server.BRIEF_SHORT_SMALL_SET, server.METHODS_GUIDANCE,
+                     _description("start_coding_session")):
             flat = _flat(text)
-            for words in ("turn the reading labels off",
-                          "turn the labels off", "turned the labels off",
-                          "if labels are on"):
-                assert words not in flat, words
+            assert "turned the labels off" in flat or \
+                "turn the labels off" in flat
+        assert "if labels are on" in _flat(server.BRIEF_SHORT_SMALL_SET)
 
 
 class TestTheToolsTexts:

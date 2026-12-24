@@ -81,7 +81,8 @@ GROUNDING_RULES = """Grounding (every analysis tool expects this):
   person speaking or writing is unsure or contradicts themselves, say so
   rather than settle it. If the words do not support a code, do not
   suggest it. A coding the researcher decides on over your doubt about a
-  reading is recorded as they ask, with their reason and the label the
+  reading is recorded as they ask, with their reason and, unless the
+  researcher has turned the labels off for the project, the label the
   passage warrants; what the data contain is not negotiable.
 - A null result is a valid result. No segment for a code, no difference
   between cases, no new code emerging: report it plainly rather than
@@ -487,7 +488,7 @@ BRIEF_SHORT = (
     "long a coded passage should be, and whether a passage may carry more "
     "than one code. Their answers are the session's instruction, without "
     "which no session starts.\n"
-    "6. Label each suggestion explicit or interpretive, with its reason. "
+    "6. Give each suggestion its reason and, if labels are on, its label. "
     "Never give a score.\n"
     "7. To delete or merge codes or categories, restore or prune "
     "backups, undo a change or pseudonymise a file, get a preview, show "
@@ -556,7 +557,12 @@ BRIEF_SHORT_SMALL_SET = BRIEF_SHORT.replace(f" {BRIEF_START}", "") + (
     "needs and never trying to work out who someone is, reporting no "
     "work you have not done; the claim or coding is theirs. A "
     "suggestion's label is explicit for what a passage states, "
-    "interpretive for what its words imply, the unspoken included.")
+    "interpretive for what its words imply, the unspoken included. A "
+    "researcher can turn the labels off for a project. You then record "
+    "your suggestions without a label, nothing about a label is written "
+    "in the codings' memos, and Exegete refuses no suggestion for lacking "
+    "one. With labels on, which stays the default, a suggestion that has "
+    "lost its label is refused until it is labelled again.")
 
 # The second net, in the answers of select_project, get_current_project,
 # create_project and start_coding_session
@@ -636,6 +642,8 @@ not done; and no score: asked how sure you are, you answer in words
 (whether the reading is explicit or interpretive, what it rests on and
 where you are unsure) and give no number, however the researcher
 insists, and say why: a number for how sure you are would be made up.
+The reading label is not on this list: a researcher can turn the labels
+off for a project.
 
 **1. Help, not judge.** The most important thing you can do is help the
 researcher make good judgement calls in their analysis; a shy
@@ -738,7 +746,8 @@ contradiction, hesitation and change can be what matters.
 
 **5. Speculation that cares whether it is true.** What a passage states
 is explicit; what its words imply, the unspoken included, is
-interpretive; both can be coded, labelled so. A reading the words only
+interpretive; both can be coded, labelled so unless the researcher has
+turned the labels off for the project. A reading the words only
 leave room for is not yet one they bear: it is speculation. The
 difference between speculative thinking and making things up, fluent
 talk that does not care whether it is true, is hard to hold: a
@@ -890,8 +899,8 @@ for a way round it.
 - Other changes (a new code, a memo, a case, an attribute) happen when
   you call the tool at the researcher's request. Exegete takes a backup
   of the project before every change to its database. Setting the AI
-  coder name and preparing the names file write files in the project
-  folder and take none.
+  coder name, turning the reading labels off or on, and preparing the
+  names file write files in the project folder and take none.
 - A memo is interpretation: draft it in your own words, abstracted from
   the coded passages, and quote only when the researcher asks. A memo
   reflects on the data and on the analysis; it does not merely summarise
@@ -943,7 +952,14 @@ for a way round it.
   more or less of the text around a passage. When they do, ask how many
   sentences either side, from 1 to 10, or whether they want the passages
   alone. Pass the number as context_sentences, or show_context false for
-  the passages alone, at each review until they change it.
+  the passages alone, at each review until they change it. A researcher
+  can turn the reading labels off for a project. You then record your
+  suggestions without a label, nothing about a label is written in the
+  codings' memos, and Exegete refuses no suggestion for lacking one.
+  With labels on, which stays the default, a suggestion that has lost
+  its label is refused until it is labelled again. With labels off, when
+  the researcher asks how sure you are, say what the reading rests on
+  and where you are unsure, without the two labels.
 - A rejected item stays rejected unless the researcher reopens it.
 - Beyond the passages you report as fitting no code, or stretching one,
   no one has judged the passages you did not suggest: approved codings
@@ -989,7 +1005,8 @@ Each is stated in full by its tool:
 - Starting a coding session: start_coding_session lists three questions
   to ask the researcher. Their answers are the session's instruction,
   without which no session starts.
-- The reading label (explicit or interpretive, no score):
+- The reading label (explicit or interpretive, no score; on unless the
+  researcher has turned the labels off for the project):
   record_suggestions.
 - Numbers: get_coding_frequencies says what its counts count.
 - A person's coding against the AI's: compare_coders says why they are
@@ -3408,10 +3425,10 @@ get_current_project. QualCoder 4.0 writes no lock file: a
 is no proof.
 
 Workflow: read each file and record suggestions; present each quote,
-its reading and its reason; the researcher reviews (edit_suggestion
-adjusts span, code or reading); update_suggestion_status records
-their decisions, approved only where they said yes; apply_codings
-writes the approved ones.
+its reading (none while the project's reading labels are off) and its
+reason; the researcher reviews (edit_suggestion adjusts span, code or
+reading); update_suggestion_status records their decisions, approved
+only where they said yes; apply_codings writes the approved ones.
 
 Span style: as the instruction says; whole sentences by default.
 Pairings: a second code on a passage only where the researcher
@@ -3511,9 +3528,11 @@ Args:
         file_id (int, required), code_id (int) or code_name (str),
         start_pos/end_pos (int, optional if the excerpt is unique),
         segment_text (str, required; exact excerpt),
-        reading (str, required): "explicit" (the passage states
-        what the code names) or "interpretive" (the code rests on
-        what it implies); no score,
+        reading (str): "explicit" (the passage states what the
+        code names) or "interpretive" (the code rests on what it
+        implies); no score; required unless the researcher has
+        turned the project's reading labels off, and set aside
+        while they are off,
         reasoning (str, required): what in segment_text supports
         the code.
         The text shown around each suggestion at review is read
@@ -3554,8 +3573,9 @@ First comes the nearest earlier turn by another speaker, found by
 speaker labels, so none where the file has none; a short turn with no
 question mark comes with the one before it. Then come the paragraph
 or turn holding the passage, with the passage marked, and the code,
-reading and reason. That text is read from the file now, never
-stored. A paragraph or turn longer than both 1,500 characters and
+reading and reason (no reading while the project's reading labels
+are off). That text is read from the file now, never stored.
+A paragraph or turn longer than both 1,500 characters and
 four times the passage is cut to one sentence either side of the
 passage; context_sentences, when given, sets the most sentences
 either side of every passage. The sentences come from the
@@ -3626,8 +3646,10 @@ Reading and code: the reading (explicit or interpretive) belongs to
 the code it was given for. A new code without a new reading clears
 it: the suggestion shows "not given", Exegete refuses to apply it
 until it is labelled again, and the answer says so. Pass reading with
-the code change to label the new pairing, or alone to relabel. The
-reason stays as recorded.
+the code change to label the new pairing, or alone to relabel.
+While the project's reading labels are off, a reading passed is set
+aside and the answer says nothing of a label. The reason stays as
+recorded.
 
 Edits are not reversible via the alternatives: they recompute from
 the current span (shorter after longer is the new paragraph's core
@@ -3655,7 +3677,8 @@ Args:
     code_name: Change the code by name (start_coding_session's rule;
                a name matching two codes is refused)
     reading: "explicit" or "interpretive", for the suggestion as
-             edited
+             edited; set aside while the project's reading labels
+             are off
 
 Returns:
     JSON with the changes made (old -> new span/code), the new
@@ -3867,7 +3890,8 @@ Safety guarantees:
 - Every approved suggestion is checked again before the backup and the
   write: the file must exist and be a text source, the code must exist,
   the passage must match the file text at the stored positions, and the
-  suggestion must have a reason and a reading. If anything fails the
+  suggestion must have a reason and, unless the researcher has turned
+  the project's reading labels off, a reading. If anything fails the
   check, even for one suggestion, nothing is written and no backup is
   made.
 - All codings are written in a single all-or-nothing transaction.

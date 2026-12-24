@@ -197,6 +197,9 @@ from .project_settings import (
     EARLIER_NOT_MARKED,
     HISTORY_ECHO,
     KNOWN_AI_ASSISTANT_OWNER,
+    LABELS_NEWER_FORMAT,
+    LABELS_READ_ONLY_FOLDER,
+    LABELS_UNREADABLE,
     LEGACY_IMPORT_OWNER,
     OLD_SIDECAR_NAME,
     READ_ONLY_FOLDER_MESSAGE,
@@ -214,6 +217,7 @@ from .project_settings import (
     folder_is_writable,
     host_declaration,
     known_ai_set,
+    labels_message,
     mismatch as ai_coder_name_mismatch,
     newer_format_message,
     normalise_for_case_compare,
@@ -226,6 +230,7 @@ from .project_settings import (
     settle_earlier_file,
     sidecar_path,
     store_ai_coder_name,
+    store_reading_labels,
     unmarked_earlier_file,
     unreadable_message,
 )
@@ -5192,6 +5197,61 @@ def set_project_ai_coder_name(name: str, note: str = "",
             f"was deleted: tell the researcher, in case that file held a history "
             f"they want back."]
     return json.dumps(result, indent=2)
+
+
+@mcp.tool(annotations=TOOL_CHANGES)
+@_tool_guard
+@_with_description(texts.SET_PROJECT_READING_LABELS_DESCRIPTION)
+def set_project_reading_labels(use_labels: bool) -> str:
+    # The researcher's choice whether the assistant labels its
+    # suggestions explicit or interpretive (v0.15.5). Stored with the
+    # project, as the AI coder name is; no backup, preview or change
+    # record, since calling it again is the way back, and no database row
+    _adopt_configured_project()
+    if current_project_path is None:
+        return json.dumps({"error": _no_project_message()})
+    folder = _current_project_folder()
+    state = read_sidecar(folder)
+    if state.status == SIDECAR_NEWER_FORMAT:
+        return json.dumps({"error": labels_message(LABELS_NEWER_FORMAT,
+                                                   state.path)})
+    if state.status == SIDECAR_UNREADABLE:
+        return json.dumps({"error": labels_message(LABELS_UNREADABLE,
+                                                   state.path)})
+    wanted, previous = _on_or_off(use_labels), _on_or_off(state.reading_labels)
+    result: Dict[str, Any] = {"success": True, "reading_labels": wanted,
+                              "previous": previous,
+                              "changed": wanted != previous,
+                              "stored_in": SIDECAR_NAME, "warnings": []}
+    if wanted == previous:
+        result["next"] = texts.READING_LABELS_NEXT["unchanged"].format(
+            state=wanted)
+        return json.dumps(result, indent=2)
+    if not folder_is_writable(folder):
+        return json.dumps({"error": LABELS_READ_ONLY_FOLDER})
+    moving = state.path is not None and state.path.name == OLD_SIDECAR_NAME
+    try:
+        earlier = store_reading_labels(folder, bool(use_labels))
+    except SidecarWriteError as e:
+        return json.dumps({"error": str(e)})
+    logger.info("Project reading labels set")
+    result["warnings"] = _earlier_file_warnings(state, earlier, moving, result)
+    if "earlier_file_not_marked" in result:
+        # The file's name, never its path
+        result["earlier_file_not_marked"] = OLD_SIDECAR_NAME
+    result["next"] = texts.READING_LABELS_NEXT[wanted]
+    return json.dumps(result, indent=2)
+
+
+def _on_or_off(value: bool) -> str:
+    """The reading labels setting as the answers give it."""
+    return "on" if value else "off"
+
+
+def _labels_on() -> bool:
+    """Whether the open project's reading labels are on, read now
+    (v0.15.5): on unless the researcher has turned them off."""
+    return read_sidecar(_current_project_folder()).reading_labels
 
 
 def _ai_names_unchecked_refusal(sidecar, name: str) -> Optional[str]:
@@ -23228,6 +23288,9 @@ CORE_TOOLSET = frozenset({
     # needs an owner refuses until the project's AI coder name is set,
     # so a core-mode host must be able to answer that (ruling 10)
     "set_project_ai_coder_name",
+    # the researcher's choice to turn the reading labels off (v0.15.5),
+    # which the brief offers in every tool set
+    "set_project_reading_labels",
     # the safety tools: a copy of the project, undoing a coding, the
     # backups and the restore (restore_backup since v0.15.1, as decided
     # on 27 September 2026), and undoing a change Exegete made

@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Per-project settings this server keeps beside data.qda (v0.12, D7).
 
-One setting lives here so far: the AI coder name every row this server
-writes into a project is attributed to. It is stored in a small JSON
+Two settings live here: the AI coder name every row this server writes
+into a project is attributed to, and, from v0.15.5, whether the
+assistant labels its suggestions explicit or interpretive (on unless
+the researcher turns the labels off). They are stored in a small JSON
 sidecar, `exegete.json` (until 0.14.0, `qualcoder_mcp.json`), in the
-project folder next to `data.qda`, because the setting belongs to the
-PROJECT and must travel with it:
+project folder next to `data.qda`, because they belong to the PROJECT
+and must travel with it:
 backups, workspace copies, a synced folder and a second machine all carry
 it, and two hosts talking to one project agree on it without a shared
 machine-level store.
@@ -65,7 +67,7 @@ import tempfile
 import unicodedata
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from . import env_settings, names
 from .database import (KNOWN_AI_ASSISTANT_OWNER, validate_coder_name,
@@ -103,6 +105,13 @@ HISTORY_ECHO = 20
 # next write's own growth, so the file does not sit on the boundary
 # (fix round 4).
 SIDECAR_WRITE_MAX_BYTES = SIDECAR_READ_MAX_BYTES - 4096
+# The reading labels setting (v0.15.5): a top-level key, false when the
+# researcher has turned the labels off; the labels are on for any other
+# value, a missing key, no file, an unreadable file and a newer one. The
+# format and its version are unchanged: 0.15.4 and earlier keep the key
+# as an unknown one and ignore it.
+READING_LABELS_KEY = "reading_labels"
+HISTORY_KEY = "ai_coder_name_history"
 
 # The AI coder name in Exegete's settings (v0.11's machine-wide setting,
 # re-purposed by D7; read by `host_declaration`, a name kept from then),
@@ -267,6 +276,51 @@ UNSET_HINT = (
     "The first write will ask which name to store AI rows under; you can "
     "set it now with set_project_ai_coder_name.")
 
+# set_project_reading_labels' refusals (v0.15.5), written for the labels:
+# none of the AI coder name's messages above is used for them, since
+# each of those asks for the name. {file} is the file in use, as
+# `_naming` gives it; {error} the kind of the error, as the name's write
+# gives it.
+LABELS_READ_ONLY_FOLDER = (
+    "The project folder is not writable, so the reading labels setting "
+    "cannot be stored with the project. Make the folder writable, or copy "
+    "the project to the workspace (copy_project_to_workspace) and work on "
+    "the copy. Nothing was written.")
+LABELS_UNREADABLE = (
+    "The project's {file} could not be read, so the reading labels read as "
+    "on, and they were not changed. To mend it without losing what the "
+    "file holds, ask the researcher for the AI coder name and set it again "
+    "with set_project_ai_coder_name, which puts the unreadable file aside "
+    "under another name and writes a new one; then call this tool again. "
+    "Nothing was written.")
+LABELS_NEWER_FORMAT = (
+    "The project's {file} was written by a newer version of Exegete, so "
+    "this version reads the reading labels as on and cannot change them. "
+    "Upgrade Exegete to change them. Nothing was written.")
+LABELS_OVERSIZED = (
+    "The project's {file} is too large to take the reading labels setting, "
+    "so it was not changed. Exegete never writes the file this large, so "
+    "something else has added to it: ask the researcher to look at it. "
+    "Nothing was written.")
+LABELS_WRITE_FAILED = (
+    "The reading labels setting could not be stored with the project "
+    "({error}); another program, such as a sync program, may have {file} "
+    "open. Try again in a moment. Nothing was changed.")
+LABELS_HISTORY_UNREADABLE = (
+    "The project's {file} holds a list of earlier AI coder names that "
+    "could not be read, and changing the reading labels would add names to "
+    "it, which means writing it again, so they were not changed. Ask the "
+    "researcher to repair the list, then call this tool again. Setting the "
+    "AI coder name again with set_project_ai_coder_name also lets the "
+    "labels be changed, but writes a new list without the names only the "
+    "damaged one held. Nothing was written.")
+
+
+def labels_message(template: str, path: Any = None) -> str:
+    """One of the labels' messages, naming the file in use (`path`), or
+    the new file."""
+    return _naming(template, path)
+
 # How many of a marked earlier file's names a message quotes, newest last.
 NAMES_QUOTED = 5
 
@@ -429,22 +483,25 @@ class SidecarState:
     is True when the file holds a list of earlier names that the read
     dropped (not a list, or an entry that fails validation): `history`
     is then empty, and the project's earlier AI coder names are not
-    known (v0.15.0).
+    known (v0.15.0). `reading_labels` is False only when the file read
+    holds the reading labels key as JSON false (v0.15.5); every other
+    state, a newer format's included, reads as on.
     """
 
     __slots__ = ("status", "entry", "history", "path", "earlier_marked",
-                 "history_dropped")
+                 "history_dropped", "reading_labels")
 
     def __init__(self, status: str, entry: Optional[Dict[str, Any]] = None,
                  history: Optional[List[Dict[str, Any]]] = None,
                  path: Optional[Path] = None, earlier_marked: bool = False,
-                 history_dropped: bool = False):
+                 history_dropped: bool = False, reading_labels: bool = True):
         self.status = status
         self.entry = entry
         self.history = list(history or [])
         self.path = path
         self.earlier_marked = earlier_marked
         self.history_dropped = history_dropped
+        self.reading_labels = reading_labels
 
     @property
     def name(self) -> Optional[str]:
@@ -557,6 +614,9 @@ def read_sidecar(project_folder: Any) -> SidecarState:
     if version > newest:
         return SidecarState(SIDECAR_NEWER_FORMAT, entry, history, path,
                             history_dropped=dropped)
+    # Off only for JSON false: a newer format, returned above, reads as
+    # on whatever it holds, and so does any other value (v0.15.5)
+    labels = data.get(READING_LABELS_KEY) is not False
     if path.name == OLD_SIDECAR_NAME and _is_marked(data):
         # A marked earlier file alone: exegete.json, which held every
         # name since the move, was removed or lost. The name here is the
@@ -567,12 +627,12 @@ def read_sidecar(project_folder: Any) -> SidecarState:
         # AI work, and the next set carries them into exegete.json.
         return SidecarState(SIDECAR_UNSET, None, _held_entries(entry, history),
                             path, earlier_marked=True,
-                            history_dropped=dropped)
+                            history_dropped=dropped, reading_labels=labels)
     if entry is None:
         return SidecarState(SIDECAR_UNSET, None, history, path,
-                            history_dropped=dropped)
+                            history_dropped=dropped, reading_labels=labels)
     return SidecarState(SIDECAR_SET, entry, history, path,
-                        history_dropped=dropped)
+                        history_dropped=dropped, reading_labels=labels)
 
 
 def _validated_history(raw: Any) -> List[Dict[str, Any]]:
@@ -691,22 +751,8 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     folder = Path(project_folder)
     path = sidecar_path(folder)
     target = folder / SIDECAR_NAME
-    if os.path.lexists(path):
-        try:
-            st = os.lstat(path)
-        except OSError as e:
-            raise SidecarWriteError(unreadable_message(path)) from e
-        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
-            raise SidecarWriteError(unreadable_message(path))
-    existing = _read_raw(path) if os.path.lexists(path) else {}
-    if existing is None:
-        raise SidecarWriteError(unreadable_message(path))
-
-    state = read_sidecar(folder)
-    if state.status == SIDECAR_NEWER_FORMAT:
-        raise SidecarWriteError(newer_format_message(state.path))
-    if state.status == SIDECAR_UNREADABLE:
-        raise SidecarWriteError(unreadable_message(state.path))
+    existing, state = _existing_for_write(folder, path, unreadable_message,
+                                          newer_format_message)
 
     # Validated HERE as well as at the tool layer, because this writes
     # the string every later AI row is attributed to: one gate on the
@@ -732,6 +778,115 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
         # Oldest first, and never the entry we are writing.
         history = history[len(history) - HISTORY_CAP:]
 
+    payload = _payload_from(existing)
+    payload["updated"] = entry["set_at"]
+    payload["ai_coder_name"] = entry
+    payload["ai_coder_name_history"] = history
+
+    encoded = _trimmed_encoding(payload, path)
+    earlier = _store(folder, target, encoded, lambda e: (
+        f"The AI coder name could not be stored with the project "
+        f"({type(e).__name__}). Nothing was changed."))
+    return NameStored(entry, earlier._replace(names_added=_names(added)))
+
+
+def store_reading_labels(project_folder: Any, on: bool) -> EarlierFile:
+    """Store whether the assistant labels its suggestions (v0.15.5).
+
+    The name writer's steps (`_existing_for_write`, `_payload_from`,
+    `_store`) with the labels' own words: the refusals, the move to
+    `exegete.json` with every other key kept, the atomic replace and the
+    earlier file's mark. The key is written as a JSON boolean both ways.
+    Returns what happened to the earlier file, with `names_added` as the
+    name writer gives it.
+
+    The list of earlier names is never rebuilt or trimmed:
+    `ai_coder_name_history`, `ai_coder_name` and `updated` are written as
+    the file holds them, a list the read could not use included. Names
+    join the list only where they must before a mark, appended to it as
+    read (a missing list starts empty): those an older copy wrote in an
+    unmarked `qualcoder_mcp.json` beside `exegete.json`, and the name a
+    marked `qualcoder_mcp.json` alone holds, which leaves `ai_coder_name`
+    for the list, as at the name writer's move, so that it never comes
+    back as the current name. The move from an unmarked
+    `qualcoder_mcp.json` alone keeps its name current and adds nothing.
+
+    Raises:
+        SidecarWriteError: With a message for the caller to return. The
+            files on disk are unchanged.
+    """
+    folder = Path(project_folder)
+    path = sidecar_path(folder)
+    target = folder / SIDECAR_NAME
+    existing, state = _existing_for_write(
+        folder, path, lambda p: _naming(LABELS_UNREADABLE, p),
+        lambda p: _naming(LABELS_NEWER_FORMAT, p))
+    payload = _payload_from(existing)
+    raw = payload.get(HISTORY_KEY)
+    beside: List[Dict[str, Any]] = []
+    added: List[Dict[str, Any]] = []
+    if path.name == OLD_SIDECAR_NAME:
+        if _is_marked(existing):
+            held = _validated_entry(existing.get("ai_coder_name"))
+            if held is not None:
+                payload.pop("ai_coder_name", None)
+                if held not in _validated_history(raw):
+                    added = [held]
+    else:
+        beside = added = _missing(_entries_beside(folder, state),
+                                  state.history)
+    if added:
+        if raw not in (None, []) and not _validated_history(raw):
+            # The names would join a list the read could not use: writing
+            # it again would lose what the damaged list holds
+            raise SidecarWriteError(_naming(LABELS_HISTORY_UNREADABLE, path))
+        payload[HISTORY_KEY] = (list(raw) if isinstance(raw, list)
+                                else []) + added
+    payload[READING_LABELS_KEY] = bool(on)
+    encoded = _encoded_payload(payload)
+    if len(encoded) > SIDECAR_READ_MAX_BYTES:
+        raise SidecarWriteError(_naming(LABELS_OVERSIZED, path))
+    earlier = _store(folder, target, encoded,
+                     lambda e: LABELS_WRITE_FAILED.format(
+                         error=type(e).__name__, file=SIDECAR_NAME))
+    return earlier._replace(names_added=_names(beside))
+
+
+def _existing_for_write(folder: Path, path: Path,
+                        unreadable: Callable[[Any], str],
+                        newer: Callable[[Any], str]
+                        ) -> Tuple[Dict[str, Any], SidecarState]:
+    """The file in use as a writer finds it, and its state.
+
+    Refused with the writer's own words (each a function of the file's
+    path) for a link or other non-regular file, a file that cannot be
+    read, and one a newer version wrote. `{}` when there is no file.
+
+    Raises:
+        SidecarWriteError: Nothing is written.
+    """
+    if os.path.lexists(path):
+        try:
+            st = os.lstat(path)
+        except OSError as e:
+            raise SidecarWriteError(unreadable(path)) from e
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            raise SidecarWriteError(unreadable(path))
+    existing = _read_raw(path) if os.path.lexists(path) else {}
+    if existing is None:
+        raise SidecarWriteError(unreadable(path))
+
+    state = read_sidecar(folder)
+    if state.status == SIDECAR_NEWER_FORMAT:
+        raise SidecarWriteError(newer(state.path))
+    if state.status == SIDECAR_UNREADABLE:
+        raise SidecarWriteError(unreadable(state.path))
+    return existing, state
+
+
+def _payload_from(existing: Dict[str, Any]) -> Dict[str, Any]:
+    """What a writer writes before its own keys: the file's keys, at this
+    format and version, written by this version."""
     # Unknown top-level keys are preserved: a later feature, or a
     # researcher's own annotation, survives a name change (the
     # "keeping other keys intact" pattern of view_av.py:1369-1376).
@@ -742,19 +897,22 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     payload["format"] = SIDECAR_FORMAT
     payload["format_version"] = SIDECAR_FORMAT_VERSION
     payload["written_by"] = f"{names.DISTRIBUTION} {_package_version()}"
-    payload["updated"] = entry["set_at"]
-    payload["ai_coder_name"] = entry
-    payload["ai_coder_name_history"] = history
+    return payload
 
-    encoded = _trimmed_encoding(payload, path)
+
+def _store(folder: Path, target: Path, encoded: bytes,
+           failed: Callable[[OSError], str]) -> EarlierFile:
+    """Replace `target` with `encoded`, then mark the earlier file.
+
+    Raises:
+        SidecarWriteError: With `failed`'s words for the error; the file
+            is byte-identical to what it was.
+    """
     try:
         _replace_atomically(folder, target, encoded)
     except OSError as e:
-        raise SidecarWriteError(
-            f"The AI coder name could not be stored with the project "
-            f"({type(e).__name__}). Nothing was changed.") from e
-    earlier = _mark_earlier_file(folder)
-    return NameStored(entry, earlier._replace(names_added=_names(added)))
+        raise SidecarWriteError(failed(e)) from e
+    return _mark_earlier_file(folder)
 
 
 def _trimmed_encoding(payload: Dict[str, Any], path: Path) -> bytes:

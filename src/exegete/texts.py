@@ -1785,6 +1785,52 @@ Example:
 """
 
 
+SET_PROJECT_READING_LABELS_DESCRIPTION = """Turn the reading labels, explicit and interpretive, off or on for this project.
+
+Call it only when the researcher asks: the choice is theirs, and Exegete
+cannot tell who asked. The labels are on unless the researcher turns
+them off. While they are off, record your suggestions without a label:
+nothing about a label is written in the codings' memos, the review
+shows none, and Exegete refuses no suggestion for lacking one. While
+they are on, a suggestion that has lost its label is refused when it
+would be applied, until it is labelled again. Labels already recorded
+are kept, and codings already written keep their memos. The setting is
+stored with the project (exegete.json in the project folder), so it
+travels with backups and copies, and restoring a backup sets it back to
+the backup's. It takes no backup: calling it again changes it back. It
+works while another program has the project open, since it writes no
+database row.
+
+Args:
+    use_labels (bool, required): true to label each suggestion explicit
+        or interpretive (every project's default), false to stop.
+
+Returns:
+    JSON with reading_labels ("on" or "off"), previous, changed (false
+    when it was already so, and then nothing is written), stored_in,
+    warnings and next.
+
+Example:
+    "Don't label the suggestions explicit or interpretive in this project"
+    "Label the suggestions again"
+"""
+
+# set_project_reading_labels' next step (v0.15.5): after turning the
+# labels off, after turning them on, and when they already were so
+READING_LABELS_NEXT = {
+    "off": ("From now on, record suggestions without a reading. Tell the "
+            "researcher that labels already recorded are kept but not shown "
+            "or written, and that codings already written keep their "
+            "memos."),
+    "on": ("From now on, give each suggestion a reading. A suggestion "
+           "recorded while the labels were off has none, and one approved "
+           "while they were off was decided without its label: each is "
+           "refused when applied until it is reopened, given a reading if "
+           "it has none, and decided again."),
+    "unchanged": "Nothing was written: the labels were already {state}.",
+}
+
+
 # The researcher's own coder name, corrected while nothing is recorded
 # under it (v0.15.0, ruling 73, item 7): the refusals, the preview's
 # warnings and the notes after the change. The refusals end "Nothing was

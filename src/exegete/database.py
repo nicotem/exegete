@@ -8176,6 +8176,68 @@ class QualcoderDatabase:
         return total
 
     @staticmethod
+    def _span_difference(a_spans: Sequence[Sequence[int]],
+                         b_spans: Sequence[Sequence[int]]
+                         ) -> List[List[int]]:
+        """The runs of `a_spans` that `b_spans` does not cover, both
+        merged disjoint lists, in order (linear, as above)."""
+        runs: List[List[int]] = []
+        j = 0
+        for start, end in a_spans:
+            while j < len(b_spans) and b_spans[j][1] <= start:
+                j += 1
+            k = j
+            while k < len(b_spans) and b_spans[k][0] < end:
+                if b_spans[k][0] > start:
+                    runs.append([start, b_spans[k][0]])
+                start = max(start, b_spans[k][1])
+                k += 1
+            if start < end:
+                runs.append([start, end])
+        return runs
+
+    @staticmethod
+    def _differing_passages(a_spans: Sequence[Sequence[int]],
+                            b_spans: Sequence[Sequence[int]]
+                            ) -> List[Tuple[int, int, List[List[int]],
+                                            List[List[int]]]]:
+        """The passages where two sides' codings of one code in one file
+        differ, in file order.
+
+        A passage is a stretch of the characters either side coded,
+        joined where they overlap or touch, that the two sides did not
+        both code throughout (COMPARISON_METHOD["differing_passages"]).
+        Each is `(start, end, a_only, b_only)`: the stretch, then the
+        runs of it that side a alone coded and those that side b alone
+        coded, each a list of `[start, end]`. Each side is merged
+        first, so a character one side coded twice counts once, as in
+        coded_a, coded_b and both. The two sides are whatever the caller
+        compares: nothing here knows whose codings they are.
+        """
+        merged_a = QualcoderDatabase._merge_spans(a_spans)
+        merged_b = QualcoderDatabase._merge_spans(b_spans)
+        a_only = QualcoderDatabase._span_difference(merged_a, merged_b)
+        b_only = QualcoderDatabase._span_difference(merged_b, merged_a)
+        passages = []
+        i = j = 0
+        # Each run lies inside one stretch of the union, and the union's
+        # stretches are disjoint and in order, so one pass hands each run
+        # to its stretch.
+        for start, end in QualcoderDatabase._merge_spans(merged_a
+                                                         + merged_b):
+            runs_a: List[List[int]] = []
+            while i < len(a_only) and a_only[i][1] <= end:
+                runs_a.append(a_only[i])
+                i += 1
+            runs_b: List[List[int]] = []
+            while j < len(b_only) and b_only[j][1] <= end:
+                runs_b.append(b_only[j])
+                j += 1
+            if runs_a or runs_b:
+                passages.append((start, end, runs_a, runs_b))
+        return passages
+
+    @staticmethod
     def _has_same_coder_overlap(spans: Sequence[Sequence[int]]) -> bool:
         """Whether a coder's own spans of one code overlap in one file.
 

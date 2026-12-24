@@ -9822,9 +9822,12 @@ def review_suggestions(
     if mismatch is not None:
         return json.dumps(mismatch, indent=2)
 
-    # Get suggestions to show; a GUID that names none is said, not dropped.
-    # The session's GUIDs are indexed once, the first of each as
-    # get_suggestion_by_guid finds it, so naming many costs no more a page
+    # Get suggestions to show; a GUID that names none is said on the first
+    # page alone, since that line echoes what was named, whatever its
+    # length: on a later page, one discarded since (replace=True) changes
+    # only the count. The session's GUIDs are indexed once, the first of
+    # each as get_suggestion_by_guid finds it, so naming many costs no more
+    # a page
     not_found = []
     if suggestion_guids:
         by_guid: Dict[str, CodingSuggestion] = {}
@@ -9886,8 +9889,6 @@ def review_suggestions(
             return REVIEW_PAGE_LAST.format(shown=shown)
         return REVIEW_PAGE_NEXT.format(
             shown=shown,
-            arguments=("coding_session_id and suggestion_guids" if named
-                       else "coding_session_id"),
             cursor=encode_cursor(TAG_REVIEW_SUGGESTIONS, fingerprint,
                                  [suggestions[last - 1].guid, last], last,
                                  None))

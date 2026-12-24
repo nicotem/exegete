@@ -2404,6 +2404,16 @@ def _core_reachable_texts():
     marked = set()
     for tree_ in trees.values():
         marked |= marked_nodes(tree_)
+    # v0.15.5: the place a database error is logged under, the second
+    # argument of `_raise_query_error`, goes to the log alone, never to an
+    # answer (apply_codings now reaches add_journal_entry's, for the
+    # batch's journal entry)
+    for tree_ in trees.values():
+        for node in ast.walk(tree_):
+            if isinstance(node, ast.Call) and \
+                    getattr(node.func, "id", "") == "_raise_query_error" \
+                    and len(node.args) > 1:
+                marked |= {id(x) for x in ast.walk(node.args[1])}
     # A constant is marked where it is used when every use is marked
     uses = {}
     for tree_ in trees.values():

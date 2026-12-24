@@ -108,6 +108,23 @@ Python 3.13 with the libraries in `uv.lock`:
   researcher's codings in view, on the passages that fit no code, and
   on reminding the researcher of the rest of the interview and the
   dataset, and of other codes that may apply.
+- The number of sentences shown around a passage, which the researcher
+  can now choose, and the review in pages add 1,012 characters to each
+  set, all in review_suggestions. Its description grows from 1,575
+  characters to 2,263. Its sentence on the text around a passage now
+  says that `context_sentences`, when given, sets how many sentences
+  either side every passage gets, a sentence says that a long review
+  comes in pages, and three lines give the new optional arguments,
+  `context_sentences`, `limit` and `cursor`. Their entries in the input
+  schema take 313 characters, and the other 11 are the definition's
+  escaping of the description's new line breaks.
+  get_coding_session_info's description, in `full` alone, gains 32
+  characters, 33 in its definition: the text around each passage it
+  gives is the review's with `context_sentences` left out. The full
+  brief is 307 characters longer, in its bullet on the review: the
+  sentence that the researcher can ask to see more or less of the text
+  around a passage, and two that say how to ask and what to pass. The
+  brief in `core` and the opening text do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

@@ -355,9 +355,14 @@ workplace stress.
 ```
 
 The review shows each passage in its paragraph, or in its speaker turn
-in a transcript, read from the file. For a compact listing without that
-text, the assistant can pass `show_context=false`. In a transcript, the
-nearest earlier turn by another speaker comes first.
+in a transcript, read from the file. When that paragraph or turn is
+long, the review shows a sentence either side of the passage, or as many
+as you ask for, taken from it alone, and says how much it leaves out.
+You can ask the assistant for more or fewer sentences either side, from
+1 to 10. A long review comes in several answers, one after another. For
+a compact listing without that text, the assistant can pass
+`show_context=false`. In a transcript, the nearest earlier turn by
+another speaker comes first.
 
 Exegete finds speakers by their labels: a name of a few words and a
 colon, at the start of a paragraph. It compares labels by name, so
@@ -709,7 +714,7 @@ Applied 12 codings (ctid 445-456)
 |---|---|
 | `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them |
 | `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason |
-| `review_suggestions(coding_session_id, suggestion_guids, show_context)` | Inspect suggestions in detail |
+| `review_suggestions(coding_session_id, suggestion_guids, show_context, context_sentences, limit, cursor)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
 | `update_suggestion_status(coding_session_id, approve, reject, reopen)` | Approve, reject, or reopen (back to pending, to edit and decide again) by GUID |
 | `apply_codings(coding_session_id)` | **Write** the approved suggestions, all or none, after checking them again, and only to the session's own project. A suggestion without its reason or its reading is refused. An approved suggestion whose identical coding already exists is left alone and reported by its id. That check sees every coding, a hidden coder's included. So on a project that hides the AI coder, the report reveals that one such coding exists (PRIVACY.md) |

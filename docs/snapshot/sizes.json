@@ -70,8 +70,8 @@
         "description_characters": 3685
       },
       "review_suggestions": {
-        "definition_characters": 2118,
-        "description_characters": 1575
+        "definition_characters": 3130,
+        "description_characters": 2263
       },
       "search_coded_text": {
         "definition_characters": 3871,
@@ -243,8 +243,8 @@
         "description_characters": 978
       },
       "get_coding_session_info": {
-        "definition_characters": 882,
-        "description_characters": 574
+        "definition_characters": 915,
+        "description_characters": 606
       },
       "get_current_project": {
         "definition_characters": 2271,
@@ -367,8 +367,8 @@
         "description_characters": 521
       },
       "review_suggestions": {
-        "definition_characters": 2118,
-        "description_characters": 1575
+        "definition_characters": 3130,
+        "description_characters": 2263
       },
       "save_names_list": {
         "definition_characters": 1292,

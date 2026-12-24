@@ -442,11 +442,33 @@ Applied coding ctid=554
 The codings are in the project now: ask to see them, or, if you
 use QualCoder, open the project there.
 
+The batch is recorded in the project's journal as 'Approved codings 2025-10-29 143045'.
+
 undo_receipt: 4f7d2c9a1e8b4d6f9a3c5e7b1d2f4a6c
 ```
 
 The last line is the batch's undo receipt: with it, `undo_changes` can
 take the batch back for a day ("Undoing applied codings", below).
+
+The line before it names the batch's entry in the project's journal.
+Exegete adds one for each batch it writes, in the same step as the
+codings and under the project's AI coder name: a factual record of
+what happened in the project, for you to use as you wish. It gives the
+time; the session and when it started; the model, where it runs and
+how the assistant said it would read the files, each as the assistant
+reported it at the session's start, which Exegete cannot check; the
+batch's counts; and, last, the session's instruction as the assistant
+passed it, which can name codes, files and people. It holds no passage
+from the files. For a session that came with the project ("Sessions",
+below), the entry says so, and that its start, the values reported and
+its instruction are as the session's file holds them. A session
+records one model and one way of reading the files: if either
+changes, ask for a new session. `undo_changes` takes the entry back
+with the batch. Once the entry has been changed, or once QualCoder's
+journal window has given it empty values for the journal's attributes
+(in a project whose journal has attributes), the undo is refused, and
+`restore_backup` takes the batch back instead. Exegete cannot change
+or delete an entry; QualCoder, if you use it, can.
 
 ### Step 6: Read the codings back
 
@@ -1243,6 +1265,18 @@ The whole-word count takes in what the run's own rule matches. A case
 or file label such as `Thomas_P01` is renamed with `rename_case` or
 `rename_file`. The original of each imported file, which the project
 stores, keeps its name and text as they were.
+
+The journal holds an entry for each batch `apply_codings` writes, with
+the model as the assistant reported it and the session's instruction.
+A run with `rewrite_memos` on across the whole project rewrites those
+entries too, their line on the model included, so a model's name that
+is also a participant's (Claude, for one) is rewritten there unless it
+is given in `keep_phrases`, which goes with a mapping typed into the
+call. The wide count finds a short name (Ed, Al, Art) in every such
+entry, inside the entry's own words ("Approved", "Already", "started"):
+read the whole-word count for them. A batch applied after a run, from
+a session started before it, writes that session's instruction into
+the journal again, names included; the run lists those sessions.
 
 The names list and the backup each lead back from the pseudonyms to
 the real names on their own. The list pairs each name with its

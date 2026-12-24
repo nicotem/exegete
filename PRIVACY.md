@@ -154,6 +154,13 @@ officer will ask, and the summary above depends on them:
     (`~/.exegete/import-texts.noindex`), the records of changes kept for
     undo, and the pseudonymisation run records
     (`~/.exegete/pseudonymisation/`);
+  - the project's journal, which from 0.15.5 holds an entry for each
+    batch `apply_codings` writes: the session's instruction as the
+    assistant passed it, which can name codes, files and people, the
+    model as the assistant reported it, and the batch's counts, but no
+    passage from the files. The journal is in the project's backups,
+    copies and REFI-QDA exports, and Exegete cannot change or delete an
+    entry;
   - the reading folder's pages and copies: pages with a file's whole
     text and its codings, read-only copies of originals, and the pages
     for checking an import's letters and for choosing occurrences
@@ -2735,6 +2742,20 @@ improve our models".
     report it. A second run with `rewrite_memos` on across the whole
     project also rewrites the journal entries Exegete wrote for earlier
     runs, which the preview counts and warns about.
+
+    From 0.15.5 the journal also holds an entry for each batch
+    `apply_codings` writes, and a run with `rewrite_memos` on across the
+    whole project rewrites those entries too, their line on the model
+    included. A model's name that is also a participant's (Claude, for
+    one) is then rewritten there, unless it is given in `keep_phrases`,
+    which goes with a mapping typed into the call. The preview's count
+    of names inside a longer word finds a short name (Ed, Al, Art) in
+    every such entry, inside the entry's own words ("Approved",
+    "Already", "started"); the whole-word count beside it is the one to
+    read there. A batch applied after a run, from a session started
+    before it, writes that session's instruction into the journal again,
+    names included; the run lists those sessions
+    (`stale_sessions_with_names_in_instruction`).
 
     **Two people who share a name:** one file per call gives each their
     own pseudonym in the file text. Inside one file, a first run can leave

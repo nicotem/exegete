@@ -84,7 +84,7 @@ participants' data put into one is published with it.
   codes that occur together, see a case-by-code matrix, list cases and
   files by attribute, and read a transcript with its codings in the
   conversation or, keeping its text out of it, in your browser.
-- **Write** memos, annotations and a research journal.
+- **Write** memos, annotations and dated entries in the project's journal.
 - **Compare two coders**, code by code, with Cohen's kappa beside the
   figure QualCoder labels Kappa. Against the AI coder name, the figures
   do not measure agreement between independent coders.

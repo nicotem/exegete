@@ -1275,9 +1275,13 @@ class RefiQdaExporter:
         # memo holding QualCoder's '#####' private marker keeps only what
         # comes before it. A project export's rows carry no label of their
         # own (reading is None): an applied AI coding's memo already says
-        # it in words.
-        memo_text = memo_with_reading(suggestion.reasoning or "",
-                                      suggestion.reading)
+        # it in words. An item recorded as dictated (v0.15.5): the line
+        # that marks it comes after the status, as in its applied memo;
+        # a project export's rows carry no flag, their memos holding the
+        # line already.
+        memo_text = memo_with_reading(
+            suggestion.reasoning or "", suggestion.reading,
+            dictated=getattr(suggestion, "dictated", False))
         if status is not None:
             memo_text = "\n\n".join(
                 part for part in (f"Status: {status}", memo_text) if part)

@@ -3555,13 +3555,26 @@ Args:
         while they are off,
         reasoning (str, required): what in segment_text supports
         the code.
+        dictated (bool, default false): true only for a coding the
+        researcher dictated, naming both the passage and the code
+        with no suggestion first; never for a suggestion of yours.
+        A suggestion the researcher changes at review, however
+        much, is still counted as an approved suggestion; to have
+        it counted as dictated, they reject it and dictate the
+        coding afresh. Its reasoning is the researcher's reason, in
+        their words, or "No reason given.", not the grounds
+        Grounding asks you to give for a suggestion. Exegete cannot
+        check who decided. A wrong flag cannot be changed: reject
+        the item, or delete its applied coding (delete_coding) on
+        the researcher's word, then record it again in a new coding
+        session.
         The text shown around each suggestion at review is read
         from the file; context_before and context_after are not
         taken (a value sent is set aside, and the answer says so)
-    replace: If True, discard previously recorded pending suggestions
-             first (approved/rejected/applied are always kept); if
-             every suggestion in the call is refused, nothing is
-             discarded
+    replace: If True, first discard pending suggestions not
+             recorded as dictated (approved/rejected/applied are
+             always kept); if every suggestion in the call is
+             refused, nothing is discarded
 
 Returns:
     JSON with recorded suggestions (GUIDs for approval), per-item
@@ -3782,6 +3795,62 @@ APPROVED_WHILE_LABELS_OFF = (
     "researcher decided without seeing its label: reopen it "
     "(update_suggestion_status reopen=[this guid]), show it with "
     "review_suggestions, then ask the researcher to decide again")
+# An item's `dictated` (v0.15.5), refused at record when it is neither
+# true nor false: no value is taken as either, so nothing is recorded
+# as dictated by a guess
+DICTATED_NOT_BOOLEAN = (
+    "dictated must be true or false: true only for a coding the "
+    "researcher dictated")
+# A reason holding the line that marks a coding recorded as dictated
+# (v0.15.5), alone on one of its lines: refused at record, and at the
+# apply (a session file written by hand, or a reason recorded before),
+# where it is followed by DICTATED_MARK_AT_APPLY, so that the line
+# reaches a memo through the flag alone. {mark} is the line
+DICTATED_MARK_IN_REASON = (
+    "reasoning must not hold the line \"{mark}\": Exegete writes that "
+    "line itself, at the head of the memo, for an item recorded with "
+    "dictated set to true")
+DICTATED_MARK_AT_APPLY = (
+    " Reject this suggestion and record it again in a new coding "
+    "session.")
+# An item recorded as dictated whose file, code and span are those of a
+# suggestion already in the session, other than one recorded as
+# dictated that is pending, approved or applied (a resend, counted in
+# skipped_duplicates as any resent suggestion is): refused, so a
+# dictation is never dropped without a word
+DICTATED_DUPLICATE = (
+    "not recorded: this session already holds a suggestion with the same "
+    "file, code and span (a rejected one counts), and an item recorded as "
+    "dictated is never added beside it. Tell the researcher which one it "
+    "is; if they want the coding recorded as dictated, reject that "
+    "suggestion, or delete its coding if it was applied, on their word, "
+    "then record this item in a new coding session.")
+# review_suggestions, the line after the Status line of an item recorded
+# as dictated (v0.15.5). {mark} is the line
+DICTATED_REVIEW_LINE = (
+    "Recorded as dictated by the researcher: the applied coding's memo "
+    "will begin with the line \"{mark}\".")
+# apply_codings' answer (v0.15.5): after a coding written, when its item
+# was recorded as dictated; after an item recorded as dictated whose
+# identical coding was already in the project, as that coding's memo was
+# read; and, for a batch that wrote such codings, the sentence on the
+# memos, with the labels on and off, followed by the last, whose {n}
+# counts them. A batch without them keeps the sentences as before
+DICTATED_WRITTEN_LINE = ", recorded as dictated"
+DICTATED_FOUND_MARKED = (
+    " (recorded as dictated; the coding already in the project is marked "
+    "as dictated)")
+DICTATED_FOUND_UNMARKED = (
+    " (recorded as dictated; the coding already in the project keeps its "
+    "own memo, so this batch does not mark it)")
+DICTATED_MEMOS_LABELS_ON = (
+    "Each memo gives the reading (explicit or interpretive), then the "
+    "reason.")
+DICTATED_MEMOS_LABELS_OFF = (
+    "The project's reading labels are off, so no memo gives a reading.")
+DICTATED_MEMOS_BEGIN = (
+    " The memo of the {n} recorded as dictated by the researcher begins "
+    "with the line \"{mark}\".")
 
 # A suggestion whose code no longer bears the name the session recorded
 # for it (v0.15.3): the code was deleted or renamed since, and a code
@@ -3837,10 +3906,10 @@ APPLIED_SESSION_NOT_SAVED = (
 # The entry apply_codings adds to the project's journal for each batch it
 # writes (v0.15.5): a factual record of what happened in the project. Its
 # name, then its lines in order; the line on a session that came with the
-# project, the two lines on approvals not written and the words "among
-# them" only where they apply. Exegete adds no passage, file name, code
-# name or reason of its own: the values are the session's, as its file
-# holds them
+# project, the line on codings recorded as dictated, the two lines on
+# approvals not written and the words "among them" only where they
+# apply. Exegete adds no passage, file name, code name or reason of its
+# own: the values are the session's, as its file holds them
 APPLY_JOURNAL_NAME = "Approved codings {stamp}"
 APPLY_JOURNAL_LINES = {
     "written": "Approved codings written to the project through Exegete, "
@@ -3860,6 +3929,8 @@ APPLY_JOURNAL_LINES = {
                   "read the files: {value}.",
     "batch": "Written in this batch: {codings} coding(s) in {files} "
              "file(s), under {codes} code(s).",
+    "dictated": "Of these, recorded as dictated by the researcher: "
+                "{count}.",
     "already": "Already in the project, so not written again: {count}.",
     "not_here": "Marked approved, but not approved on this computer, so not "
                 "written: {count}.",

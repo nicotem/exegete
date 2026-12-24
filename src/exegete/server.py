@@ -42,6 +42,9 @@ from .standard_output import StandardOutputLines, read_cancel
 from . import database as _database_module
 from .database import (
     QualcoderDatabase,
+    DICTATED_MARKS,
+    has_dictated_mark,
+    is_dictated,
     sqlite_error_label,
     error_label,
     error_text,
@@ -430,6 +433,17 @@ from .texts import (
     REASON_MISSING,
     READING_MISSING,
     APPROVED_WHILE_LABELS_OFF,
+    DICTATED_NOT_BOOLEAN,
+    DICTATED_MARK_IN_REASON,
+    DICTATED_MARK_AT_APPLY,
+    DICTATED_DUPLICATE,
+    DICTATED_REVIEW_LINE,
+    DICTATED_WRITTEN_LINE,
+    DICTATED_FOUND_MARKED,
+    DICTATED_FOUND_UNMARKED,
+    DICTATED_MEMOS_LABELS_ON,
+    DICTATED_MEMOS_LABELS_OFF,
+    DICTATED_MEMOS_BEGIN,
     CODE_NOT_AS_RECORDED,
     NOT_APPROVED_HERE,
     NONE_APPROVED_HERE,
@@ -9621,6 +9635,19 @@ def record_suggestions(
         if marker is not None:
             rejected.append({"index": idx, "reason": marker})
             continue
+        # --- recorded as dictated (v0.15.5): the line that marks such a
+        # coding reaches a memo through the flag alone, so a reason with
+        # it alone on one of its lines is refused; and the flag is true
+        # or false, absent meaning false, any other value refused ---
+        if has_dictated_mark(item.get("reasoning")):
+            rejected.append({"index": idx, "reason":
+                             DICTATED_MARK_IN_REASON.format(
+                                 mark=DICTATED_MARKS[0])})
+            continue
+        dictated = item.get("dictated", False)
+        if dictated is not True and dictated is not False:
+            rejected.append({"index": idx, "reason": DICTATED_NOT_BOOLEAN})
+            continue
 
         # --- file ---
         file_id = item.get("file_id")
@@ -9700,7 +9727,19 @@ def record_suggestions(
             rejected.append({"index": idx, **pos_error})
             continue
 
-        if session.has_duplicate(file_id, code["id"], start_pos, end_pos):
+        # A resent item is counted, not refused: the whole list sent again
+        # after some items were refused, a call repeated after its answer
+        # was lost, or one item twice in a call. An item recorded as
+        # dictated is refused beside any other twin (v0.15.5), so a
+        # dictation is never dropped without a word
+        twins = session.duplicates(file_id, code["id"], start_pos, end_pos)
+        if twins:
+            if dictated and not any(
+                    twin.dictated
+                    and twin.status in ("pending", "approved", "applied")
+                    for twin in twins):
+                rejected.append({"index": idx, "reason": DICTATED_DUPLICATE})
+                continue
             skipped_duplicates += 1
             continue
 
@@ -9739,6 +9778,7 @@ def record_suggestions(
             status="pending",
             span_alternatives=_compute_span_alternatives(
                 fulltext, start_pos, end_pos),
+            dictated=dictated,
         )
         session.add_suggestion(suggestion)
         entry = {
@@ -9760,6 +9800,8 @@ def record_suggestions(
             del entry["reading"]
             if reading_given:
                 reading_ignored += 1
+        if dictated:
+            entry["dictated"] = True
         recorded.append(entry)
 
     # A call that recorded nothing leaves the session file as it was
@@ -9851,6 +9893,8 @@ def _review_entry(session: AICodingSession, sugg: CodingSuggestion,
     adjusted = getattr(sugg, "adjusted", False)
     output.append(f"Status: {_status_in_words(session, sugg)}"
                   + (" (adjusted)" if adjusted else ""))
+    if getattr(sugg, "dictated", False):
+        output.append(DICTATED_REVIEW_LINE.format(mark=DICTATED_MARKS[0]))
     output.append(f"\n**File:** {sugg.file_name} (ID: {sugg.file_id})"
                   f", position {sugg.start_pos}-{sugg.end_pos}")
     # The order the researcher reads it in (the reading's item 20):
@@ -10581,6 +10625,12 @@ def _check_approved_codings(db_, approved, owner: str, *,
             # a session recorded before v0.14 refused the marker
             problem = {"reason": marker + " Reject this suggestion and "
                                           "record it again."}
+        elif has_dictated_mark(sugg.reasoning):
+            # The line reaches a memo through the flag alone (v0.15.5):
+            # a reason recorded before, or a session file written by
+            # hand, is refused, even when its coding is already there
+            problem = {"reason": DICTATED_MARK_IN_REASON.format(
+                mark=DICTATED_MARKS[0]) + DICTATED_MARK_AT_APPLY}
         elif sugg.reasoning is not None and \
                 not isinstance(sugg.reasoning, str):
             problem = {"reason": REASONING_NOT_TEXT}
@@ -10634,9 +10684,11 @@ def _check_approved_codings(db_, approved, owner: str, *,
             # The reading in words, then the reasoning; never a number
             # (owner rulings 21 and 25). The one place an applied
             # suggestion's memo is made: the reason alone while the
-            # researcher has turned the labels off (v0.15.5)
+            # researcher has turned the labels off (v0.15.5), after the
+            # line that marks an item recorded as dictated
             memos[sugg.guid] = memo_with_reading(
-                sugg.reasoning, sugg.reading if labels_on else None)
+                sugg.reasoning, sugg.reading if labels_on else None,
+                dictated=getattr(sugg, "dictated", False))
 
     # Idempotency per suggestion (D5 section 3.3; 4.0's per-coding
     # already_exists, ai_mcp_server.py:1602-1619 at 9bddf17): an approved
@@ -10654,9 +10706,17 @@ def _check_approved_codings(db_, approved, owner: str, *,
             if ctid is None:
                 to_write.append(sugg)
             else:
-                already_existing.append({"guid": sugg.guid, "ctid": ctid,
-                                         "file": sugg.file_name,
-                                         "code": sugg.code_name})
+                found = {"guid": sugg.guid, "ctid": ctid,
+                         "file": sugg.file_name, "code": sugg.code_name}
+                if getattr(sugg, "dictated", False):
+                    # Whether the coding found carries the line: it may
+                    # be the one this item's own apply wrote, when the
+                    # session could not be saved after the commit
+                    # (v0.15.5)
+                    coding = db_.get_coding(ctid) or {}
+                    found["dictated"] = True
+                    found["memo_marked"] = is_dictated(coding.get("memo"))
+                already_existing.append(found)
     return _CodingsChecked(failures, file_cache, memos, to_write,
                            already_existing)
 
@@ -10770,8 +10830,14 @@ def apply_codings(
             f".\n"
         ]
         for r in already_existing:
-            lines.append(f"  - {r['code']} in {r['file']} (ctid={r['ctid']}, "
-                         f"guid={r['guid']})")
+            line = (f"  - {r['code']} in {r['file']} (ctid={r['ctid']}, "
+                    f"guid={r['guid']})")
+            # An item recorded as dictated (v0.15.5): whether the coding
+            # found carries the line, as its memo was read
+            if r.get("dictated"):
+                line += (DICTATED_FOUND_MARKED if r.get("memo_marked")
+                         else DICTATED_FOUND_UNMARKED)
+            lines.append(line)
         return lines
 
     def _not_approved_here_lines() -> List[str]:
@@ -10911,6 +10977,8 @@ def apply_codings(
                         "code": sugg.code_name,
                         "guid": sugg.guid
                     })
+                    if getattr(sugg, "dictated", False):
+                        results[-1]["dictated"] = True
 
                 # The batch's entry in the project's journal (v0.15.5),
                 # inside the change record, so an undo takes it back too
@@ -11032,7 +11100,9 @@ def apply_codings(
     for file_name, file_results in by_file.items():
         output.append(f"\n**{file_name}**: {len(file_results)} codings")
         for r in file_results:
-            output.append(f"  - {r['code']} (ctid={r['ctid']})")
+            output.append(f"  - {r['code']} (ctid={r['ctid']})"
+                          + (DICTATED_WRITTEN_LINE if r.get("dictated")
+                             else ""))
 
     output.extend(_already_existing_lines(marked=not_saved is None))
     output.extend(_not_approved_here_lines())
@@ -11042,15 +11112,22 @@ def apply_codings(
                   "it, shows them highlighted in the text.**")
     # Every suggestion written has its reading and its reason (v0.15.5:
     # the checks refuse one without either), or, while the researcher has
-    # turned the labels off, its reason alone
+    # turned the labels off, its reason alone; the memo of one recorded
+    # as dictated begins with the line, so a batch holding such codings
+    # says so, and any other batch is answered as before
+    dictated_written = sum(1 for r in results if r.get("dictated"))
     if labels_on:
-        output.append(f"All codings are attributed to '{owner}'. Each memo "
-                      f"gives the reading first (explicit or interpretive), "
-                      f"then the reason.")
+        memos_say = (DICTATED_MEMOS_LABELS_ON if dictated_written else
+                     "Each memo gives the reading first (explicit or "
+                     "interpretive), then the reason.")
     else:
-        output.append(f"All codings are attributed to '{owner}'. The "
-                      f"project's reading labels are off, so each memo "
-                      f"holds the reason alone.")
+        memos_say = (DICTATED_MEMOS_LABELS_OFF if dictated_written else
+                     "The project's reading labels are off, so each memo "
+                     "holds the reason alone.")
+    output.append(f"All codings are attributed to '{owner}'. {memos_say}"
+                  + (DICTATED_MEMOS_BEGIN.format(n=dictated_written,
+                                                 mark=DICTATED_MARKS[0])
+                     if dictated_written else ""))
     if not_saved is None:
         output.append(f"If one of these turns out to be wrong, "
                       f"`delete_coding(ctid)` removes it and marks its "
@@ -17898,7 +17975,8 @@ def _apply_journal_counts(to_write: Sequence[Any],
                           statistics: Dict[str, Any]) -> List[str]:
     """The counts lines of a batch's journal entry (v0.15.5), all in this
     one place, where any later count of the batch goes: the codings
-    written and their files and codes; those already in the project and
+    written and their files and codes, and those of them recorded as
+    dictated, only when there are some; those already in the project and
     the approvals not given here, each only when there are some; then the
     session's suggestions as the session tools count them (`statistics`,
     read before the batch is marked applied), where an approval not
@@ -17908,6 +17986,9 @@ def _apply_journal_counts(to_write: Sequence[Any],
         codings=len(to_write),
         files=len({s.file_id for s in to_write}),
         codes=len({s.code_id for s in to_write}))]
+    dictated = sum(1 for s in to_write if getattr(s, "dictated", False))
+    if dictated:
+        lines.append(APPLY_JOURNAL_LINES["dictated"].format(count=dictated))
     if already_existing:
         lines.append(APPLY_JOURNAL_LINES["already"].format(
             count=len(already_existing)))

@@ -217,3 +217,10 @@ class TestTheLongerOffer:
         assert out.get("success") is True, out
         assert out["segment_text"] == f"{PASSAGE} {others[0]}"
 
+
+def test_the_description_gives_the_codes_figures():
+    # the rule and the cap the review's description states are the code's
+    tools = server.mcp._tool_manager._tools
+    review = " ".join(tools["review_suggestions"].description.split())
+    assert f"longer than both {server._PARAGRAPH_CAP:,} characters" in review
+    assert f"{server._CONTEXT_SIDE_CAP:,} characters a side" in review

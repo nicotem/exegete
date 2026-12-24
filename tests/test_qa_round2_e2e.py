@@ -81,6 +81,8 @@ EXPECTED_TOOLS = {
     "delete_coding_session", "explain_ai_coding_tools",
     # memo writing (2)
     "set_memo", "add_journal_entry",
+    # v0.15.5: the project's document on the setting, full toolset only
+    "add_to_setting_document",
     # codebook editing — non-destructive (7)
     "create_code", "rename_code", "recolor_code", "move_code_to_category",
     "create_category", "rename_category", "move_category",

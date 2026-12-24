@@ -463,6 +463,23 @@ class TestAroundTheWrite:
         for word in (planted, *planted.split()):
             assert word.lower() not in kept.lower()
 
+    def test_12_a_database_error_gives_its_kind_and_no_text(self, project,
+                                                           caplog):
+        # SQLite's message can hold a value, as a trigger's message does
+        # here: the answer and the log give the kind of error only
+        planted = "Zebedee Quillfeather"
+        execute(project, "create trigger leak before insert on source begin "
+                f"select raise(abort, '{planted} keeps the keys'); end")
+        caplog.set_level(logging.DEBUG)
+        body = add(f"{planted} keeps the keys to the gate.")
+        assert "error" in body and "success" not in body, body
+        logged = caplog.text + "\n".join(r.getMessage()
+                                         for r in caplog.records)
+        for word in planted.split():
+            assert word not in json.dumps(body), body
+            assert word not in logged, logged
+        assert document(project) is None
+
     def test_13_refused_while_the_project_lock_file_is_active(self, project):
         lock = Path(project) / "project_in_use.lock"
         lock.write_text(f"someone\n{time.time()}\n", encoding="utf-8")

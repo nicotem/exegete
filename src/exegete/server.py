@@ -8949,6 +8949,77 @@ _QUESTION_MARKS = frozenset("?\uff1f\u061f\u037e;\u00bf\u2e2e\u055e"
 _TURN_WALK_LIMIT = 50
 _TURN_SHOWN_CAP = 1200
 _TURN_SHOWN_END = 500
+# The most characters shown on each side of a passage when the text
+# around it is cut to sentences of its paragraph or speaker turn
+# (v0.15.5): a side longer than this is cut to the characters nearest
+# the passage
+_CONTEXT_SIDE_CAP = 3000
+
+
+def _skip_blanks(fulltext: str, i: int, limit: int) -> int:
+    """The first position from `i` that is not white space, or `limit`."""
+    while i < limit and fulltext[i].isspace():
+        i += 1
+    return i
+
+
+def _sentences_around(fulltext: str, unit_start: int, unit_end: int,
+                      t_start: int, t_end: int, n: int) -> Tuple[int, int]:
+    """Where the text around the passage [t_start, t_end) starts and
+    ends when it is cut to `n` sentences either side (v0.15.5).
+
+    Sentence ends are _SENTENCE_END_RE's, read inside the passage's own
+    paragraph or speaker turn [unit_start, unit_end) alone, so the text
+    never reaches a paragraph before or after it (a heading, another
+    speaker's turn), and within _CONTEXT_SIDE_CAP characters of the
+    passage, so no file is split into sentences whole. The side before
+    starts at the n-th sentence that ends at or before the passage's
+    start, and the side after ends with the n-th that starts at or after
+    its end, so a passage that starts or ends inside a sentence brings
+    the rest of that sentence too; a side reaches the paragraph's or
+    turn's edge when it holds fewer. A side longer than the cap is cut
+    to the characters nearest the passage: at a sentence's edge, else at
+    a space, else at the cap itself (a script written without spaces,
+    whose sentence end _SENTENCE_END_RE does not read, as "。")."""
+    cap = _CONTEXT_SIDE_CAP
+    unit_start, unit_end = min(unit_start, t_start), max(unit_end, t_end)
+    # The side before: the sentence ends between the window's start and
+    # the passage, a match ending right at the window's start included
+    low = max(unit_start, t_start - cap)
+    ends = [m.end() for m in _SENTENCE_END_RE.finditer(
+                fulltext, max(unit_start, low - 64), t_start + 1)
+            if low <= m.end() <= t_start]
+    if len(ends) > n:
+        start = _skip_blanks(fulltext, ends[-n - 1], t_start)
+    elif low == unit_start:
+        start = unit_start
+    else:
+        edges = [s for s in (_skip_blanks(fulltext, e, t_start)
+                             for e in ends) if s < t_start]
+        start = edges[0] if edges else next(
+            (i for i in range(low, t_start)
+             if fulltext[i - 1].isspace() and not fulltext[i].isspace()),
+            low)
+    # The side after: the first end found is that of the passage's own
+    # sentence (the passage's end itself, when it ends one)
+    high = min(unit_end, t_end + cap)
+    found = [m.end() for m in _SENTENCE_END_RE.finditer(
+                 fulltext, max(unit_start, t_end - 64),
+                 min(len(fulltext), high + 1))
+             if t_end <= m.end() <= high]
+    if high == unit_end and (not found or found[-1] < unit_end):
+        found.append(unit_end)
+    if len(found) > n:
+        end = found[n]
+    elif high == unit_end:
+        end = unit_end
+    else:
+        edges = [e for e in found if e > t_end]
+        end = edges[-1] if edges else next(
+            (i for i in range(high, t_end, -1)
+             if not fulltext[i - 1].isspace() and fulltext[i].isspace()),
+            high)
+    return start, end
 
 
 def _transcript_units(fulltext: str):
@@ -9005,13 +9076,21 @@ def _passage_context(fulltext: str, start: int, end: int,
     turn by another speaker. Read from the file each time; nothing of it
     is stored.
 
-    Returns {"unit", "before", "after"}, and "turn_before" and
+    Returns {"unit", "before", "after", "of", "left_before",
+    "left_after"}, "turn_label" when given, and "turn_before" and
     "turn_before_count" when there is an earlier turn: before and after
     are the unit's text either side of the passage (the speaker label
     kept, so it says who speaks). The unit is the paragraph (blank lines,
     else lines), a "speaker turn" when it starts with a speaker label
-    (a name that recurs); one longer than max(1500, 4x the passage) gives
-    way to one sentence either side. The earlier turn is the nearest
+    (a name that recurs); "of" names it. One longer than max(1500, 4x
+    the passage) gives way to one sentence either side, from that
+    paragraph or turn alone, each side at most _CONTEXT_SIDE_CAP
+    characters (_sentences_around, v0.15.5): left_before and left_after
+    count the characters of it not shown, a cut turn's label, given as
+    turn_label when the side before does not reach it, not counted, and
+    "unit" is "one sentence either side" when either count is not 0. Only
+    the review reads these four keys: before and after stay the file's
+    own text, without a mark or the label. The earlier turn is the nearest
     earlier labelled paragraph whose label is not the passage's, whatever
     it says; when it is short and has no question mark (at most three
     words, no question mark in any script) the nearest earlier one with
@@ -9036,18 +9115,33 @@ def _passage_context(fulltext: str, start: int, end: int,
     speaker = (units[index][2] if index is not None and is_transcript
                else None)
     unit = "speaker turn" if speaker is not None else "paragraph"
+    context: Dict[str, Any] = {"of": unit, "left_before": 0,
+                               "left_after": 0}
     if (para_end - para_start) > max(_PARAGRAPH_CAP, 4 * (t_end - t_start)):
-        sentences = _sentence_spans_global(fulltext)
-        before = [sp for sp in sentences if sp[1] <= t_start]
-        after = [sp for sp in sentences if sp[0] >= t_end]
-        para_start = before[-1][0] if before else t_start
-        para_end = after[0][1] if after else t_end
-        unit = "one sentence either side"
-    context: Dict[str, Any] = {
+        # One sentence either side, from this paragraph or turn alone;
+        # what is left out of it is counted, and a cut turn's label is
+        # given apart, so that the review shows who speaks
+        side_start, side_end = _sentences_around(
+            fulltext, para_start, para_end, t_start, t_end, 1)
+        shown_from = para_start
+        if speaker is not None and side_start > para_start:
+            label = _TURN_LABEL_RE.match(fulltext, para_start, para_end)
+            if label is not None and label.end() <= t_start:
+                context["turn_label"] = fulltext[para_start:label.end()]
+                shown_from = label.end()
+                if side_start < shown_from:
+                    side_start = _skip_blanks(fulltext, shown_from, t_start)
+        hidden = fulltext[shown_from:side_start]
+        context["left_before"] = len(hidden) if hidden.strip() else 0
+        context["left_after"] = para_end - side_end
+        para_start, para_end = side_start, side_end
+        if context["left_before"] or context["left_after"]:
+            unit = "one sentence either side"
+    context.update({
         "unit": unit,
         "before": fulltext[min(para_start, t_start):t_start],
         "after": fulltext[t_end:max(para_end, t_end)],
-    }
+    })
     if speaker is None:
         return context
 
@@ -9091,6 +9185,24 @@ def _passage_context(fulltext: str, start: int, end: int,
     context["turn_before"] = "\n".join(shown)
     context["turn_before_count"] = count
     return context
+
+
+def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str]:
+    """The text the review shows either side of a passage: the file's
+    own, with a mark where part of the paragraph or turn is not shown,
+    in the form of the earlier turn's cut, and a cut turn's speaker label
+    first (v0.15.5). get_coding_session_info gives the file's own text
+    alone."""
+    before, after, of = context["before"], context["after"], context["of"]
+    if context.get("left_before"):
+        before = (f"[… {context['left_before']:,} characters of this {of} "
+                  f"not shown …] {before}")
+    if context.get("turn_label"):
+        before = f"{context['turn_label']} {before}"
+    if context.get("left_after"):
+        after = (f"{after} [… {context['left_after']:,} characters of this "
+                 f"{of} not shown …]")
+    return before, after
 
 
 def _contexts_for_display(session: AICodingSession,
@@ -9587,10 +9699,16 @@ def review_suggestions(
                 "one before it is shown too):")
             output.append(f"```\n{context['turn_before']}\n```")
         if context is not None and (context["before"] or context["after"]):
-            output.append(f"\n**Passage, in its {context['unit']}** "
-                          f"(the coded words between ⟦ and ⟧):")
-            output.append(f"```\n{context['before']}⟦{sugg.segment_text}⟧"
-                          f"{context['after']}\n```")
+            before, after = _context_as_shown(context)
+            if context.get("left_before") or context.get("left_after"):
+                output.append(f"\n**Passage, in part of its "
+                              f"{context['of']}** (the coded words between "
+                              f"⟦ and ⟧, with up to one sentence either "
+                              f"side):")
+            else:
+                output.append(f"\n**Passage, in its {context['unit']}** "
+                              f"(the coded words between ⟦ and ⟧):")
+            output.append(f"```\n{before}⟦{sugg.segment_text}⟧{after}\n```")
         else:
             output.append(f"\n**Passage:**")
             output.append(f"```\n{sugg.segment_text}\n```")

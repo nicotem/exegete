@@ -338,6 +338,7 @@ from .texts import (
     NO_SIGN_WARNING_COMPUTER,
     RESEARCHER_CODER_NAME_UNKNOWN,
     VISIBILITY_UNREADABLE_SUFFIX,
+    READING_LABELS_NEXT,
     CODER_NAME_IS_AI_REFUSAL,
     CODER_NAME_SPEAKER_REFUSAL,
     CODER_NAME_UNCHANGED,
@@ -5229,7 +5230,7 @@ def set_project_reading_labels(use_labels: bool) -> str:
                               "changed": wanted != previous,
                               "stored_in": SIDECAR_NAME, "warnings": []}
     if wanted == previous:
-        result["next"] = texts.READING_LABELS_NEXT["unchanged"].format(
+        result["next"] = READING_LABELS_NEXT["unchanged"].format(
             state=wanted)
         return json.dumps(result, indent=2)
     if not folder_is_writable(folder):
@@ -5244,7 +5245,7 @@ def set_project_reading_labels(use_labels: bool) -> str:
     if "earlier_file_not_marked" in result:
         # The file's name, never its path
         result["earlier_file_not_marked"] = OLD_SIDECAR_NAME
-    result["next"] = texts.READING_LABELS_NEXT[wanted]
+    result["next"] = READING_LABELS_NEXT[wanted]
     return json.dumps(result, indent=2)
 
 

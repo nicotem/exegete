@@ -489,18 +489,58 @@ HELD_BACK = (
 # Notes meant for the owner, never for the assistant
 OWNER_MARKS = ("Owner's note", "Note for the owner", "[Provisional",
                "held back", "open to your statement")
-# v0.15.5, the new brief: sentences of the brief he decided that wait for
-# the build they describe, turning the reading labels off for a project.
-# Until then every suggestion carries its label (record_suggestions
-# refuses one without: tests/test_v014_coding_loop.py), so no served text
-# says it; the build serves its sentences with its change, as the review's
-# context_sentences serves section 6's on asking to see more or less of
-# the text around a passage (tests/test_v0155_review_context.py)
-HELD_FOR_THEIR_BUILDS = (
-    "labels off",       # principle 5, sections 6, 7 and 9, what holds,
-                        # the short form
-    "labels are on",    # rule 6's later form
-    "With labels on",   # section 6 and the short form
+# v0.15.5: the sentences of the brief he decided on turning the reading
+# labels off for a project (brief-draft-4.md, Part 4 (b), item 12) waited
+# for the build they describe, and are served with it
+# (set_project_reading_labels, tests/test_v0155_labels_switch.py), each
+# in the place the fourth draft gives it, the lead's three beside them
+# (the build's report). The option he chose, in section 6 and the short
+# form, "the labels" in the short form where section 6 says "the reading
+# labels"
+LABELS_OPTION = (
+    "A researcher can turn the {labels} off for a project. You then "
+    "record your suggestions without a label, nothing about a label is "
+    "written in the codings' memos, and Exegete refuses no suggestion for "
+    "lacking one. With labels on, which stays the default, a suggestion "
+    "that has lost its label is refused until it is labelled again.")
+# Each passage, in the section that serves it, where the forms they
+# replaced said that every suggestion carries its label
+LABELS_PASSAGES = {
+    "what holds": (
+        "a number for how sure you are would be made up. The reading label "
+        "is not on this list: a researcher can turn the labels off for a "
+        "project."),
+    "principle 5": (
+        "both can be coded, labelled so unless the researcher has turned "
+        "the labels off for the project. A reading the words only"),
+    "section 5": (
+        "Setting the AI coder name, turning the reading labels off or on, "
+        "and preparing the names file write files in the project folder "
+        "and take none."),
+    "section 6": (
+        "at each review until they change it. "
+        + LABELS_OPTION.format(labels="reading labels")
+        + " With labels off, when the researcher asks how sure you are, "
+        "say what the reading rests on and where you are unsure, without "
+        "the two labels."),
+    "section 7": (
+        "is recorded as they ask, with their reason and, unless the "
+        "researcher has turned the labels off for the project, the label "
+        "the passage warrants; what the data contain is not negotiable."),
+    "section 9": (
+        "- The reading label (explicit or interpretive, no score; on "
+        "unless the researcher has turned the labels off for the "
+        "project): record_suggestions."),
+}
+LABELS_RULE_6 = ("6. Give each suggestion its reason and, if labels are "
+                 "on, its label. Never give a score.")
+# The forms they replaced, served in no text now
+LABELS_REPLACED = (
+    "6. Label each suggestion explicit or interpretive",
+    "labelled so. A reading",
+    "with their reason and the label the passage warrants",
+    "(explicit or interpretive, no score): record_suggestions",
+    "Setting the AI coder name and preparing the names file",
 )
 
 
@@ -541,20 +581,35 @@ class TestProvisionalAndHeldBack:
                 for words in HELD_BACK + OWNER_MARKS:
                     assert words not in flat, (mode, where, words)
 
-    def test_no_served_text_says_what_is_not_built_yet(self):
+    def test_the_sentences_on_the_labels_switch_are_served(self):
+        full = _flat(server.BRIEF_FULL)
+        for where, words in LABELS_PASSAGES.items():
+            assert full.count(words) == 1, where
+        # Section 6's at the end of the bullet on presenting each item,
+        # after its sentences on seeing more or less of the text
+        bullet = full[full.index("- Present each item as the review shows"):]
+        bullet = bullet[:bullet.index(" - ")]
+        assert bullet.endswith(LABELS_PASSAGES["section 6"])
+        # The short form, at its end, after the lead's sentence naming the
+        # two labels; rule 6 in the opening text of every set
+        small = _flat(server.BRIEF_SHORT_SMALL_SET)
+        assert small.endswith(
+            "interpretive for what its words imply, the unspoken included. "
+            + LABELS_OPTION.format(labels="labels"))
         for mode in TOOL_SETS:
             with _in_set(mode):
                 served = _served_now()
-            assert "read_brief's answer" in served, mode
+            assert LABELS_RULE_6 in _flat(served["instructions"]), mode
             for where, text in served.items():
                 flat = _flat(text)
-                for words in HELD_FOR_THEIR_BUILDS:
+                for words in LABELS_REPLACED:
                     assert words not in flat, (mode, where, words)
-        # What is served in their place: every suggestion is labelled
-        assert "6. Label each suggestion explicit or interpretive" in \
-            _flat(server.BRIEF_SHORT)
-        assert ("- The reading label (explicit or interpretive, no score): "
-                "record_suggestions.") in _flat(server.BRIEF_FULL)
+                # Section 7's sentence is in the grounding rules, and so
+                # in every text that carries them
+                if "over your doubt about a reading" in flat:
+                    assert LABELS_PASSAGES["section 7"] in flat, where
+        # The opening text keeps its margin
+        assert len(server.BRIEF_SHORT) <= 2048
 
     def test_the_documents_say_it_is_provisional(self):
         tools = _flat((REPO / "TOOLS.md").read_text(encoding="utf-8"))

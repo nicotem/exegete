@@ -129,6 +129,9 @@ EXPECTED_HINTS = {
     "delete_category": C, "delete_coding": C, "delete_annotation": C,
     # the same name again adds an entry to the name's history
     "set_project_ai_coder_name": C,
+    # v0.15.5: turns the reading labels off or on in the project's
+    # exegete.json, taking no backup
+    "set_project_reading_labels": C,
     # v0.15.0: renames or removes the old name's row in the coder list
     "set_project_coder_name": C,
     "set_attribute": C, "update_annotation": C,
@@ -891,6 +894,9 @@ async def call_every_tool(client, root, lock_check=False):
     # connecting to anything (the owner's ruling of 5 October 2026)
     await run("check_for_updates", {})
     await run("set_project_ai_coder_name", {"name": "AI-Test"})
+    # v0.15.5: off, as its example asks, then on again for the calls after
+    await run("set_project_reading_labels", {"use_labels": False})
+    await run("set_project_reading_labels", {"use_labels": True})
     await run("import_text_file", {"filename": "int1.txt",
                                    "content": TEXT_1,
                                    "memo": "First interview"})
@@ -2162,6 +2168,8 @@ NOT_PROJECT_WRITES = {
     "create_project": "makes a new project, never an open one",
     "set_project_ai_coder_name": "writes its settings file beside the "
                                  "database, as its description says",
+    "set_project_reading_labels": "writes the same settings file, as its "
+                                  "description says",
     "copy_project_to_workspace": "reads the project, writes a copy",
     "prune_backups": "removes backups, never the project",
     "start_coding_session": "session file", "record_suggestions": "session",

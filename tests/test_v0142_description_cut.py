@@ -135,6 +135,10 @@ RULES = {
         "approval", "Covers codings, annotations, journal entries", None),
     "researchers_coder_name": ("approval", "The researcher's coder name:",
                                None),
+    # v0.15.5: turning the reading labels off or on is the researcher's
+    # choice
+    "labels_on_the_researchers_word": (
+        "approval", "Call it only when the researcher asks", "."),
     # Writes, destructive tools and QualCoder being open
     "qualcoder_open_stop": ("safety", "In use: if `qualcoder_open` is true",
                             None),
@@ -236,6 +240,7 @@ CARRIERS = {
     "proposal_workflow_approval": {"propose_codes"},
     "ask_for_the_coder_name": {"set_project_ai_coder_name"},
     "researchers_coder_name": {"create_project"},
+    "labels_on_the_researchers_word": {"set_project_reading_labels"},
     "qualcoder_open_stop": {"start_coding_session"},
     "apply_other_project_refused": {"apply_codings"},
     "relay_open_warning": {"select_project"},

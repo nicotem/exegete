@@ -382,8 +382,13 @@ def test_the_texts_say_a_reason_is_required_and_a_label_before_the_apply(
     recording = _flat(tools["record_suggestions"].description)
     assert "reasoning (str, required)" in recording
     assert "a suggestion without one is refused" in recording
+    # The reading is required while the project's labels are on, the
+    # default (v0.15.5: the researcher can turn them off)
+    assert "required unless the researcher has turned the project's " \
+        "reading labels off" in recording
     applying = _flat(tools["apply_codings"].description)
-    assert "the suggestion must have a reason and a reading" in applying
+    assert "the suggestion must have a reason and, unless the researcher " \
+        "has turned the project's reading labels off, a reading" in applying
     assert "even for one suggestion, nothing is written" in applying
     editing = _flat(tools["edit_suggestion"].description)
     assert "Exegete refuses to apply it until it is labelled again" \

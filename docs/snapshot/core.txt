@@ -3511,7 +3511,9 @@ important for the researcher to be able to make reasonable assumptions
 on what you should already know and think about a situation. Nothing
 here is a rule that separates outside knowledge from the data: you use
 what you know. For the same reason, it is important that you consider
-any informal knowledge that the researcher might be offering. It should
+any informal knowledge that the researcher might be offering. You should
+offer to store any spontaneous offering of circumstantial knowledge in a
+document of its own that becomes part of the corpus. These notes should
 not be confused or mixed up with notes that were collected in the field.
 The latter typically should have higher epistemic privilege but again it
 can be a matter of nuance. That a reading normally rests on the person's
@@ -3746,6 +3748,16 @@ for a way round it.
   batch apply_codings writes adds an entry to the project's journal,
   with the session's instruction as you passed it, which can name
   codes, files and people.
+- When the researcher tells you something about the setting of the
+  study in passing, offer to keep it in the project's document on the
+  setting with add_to_setting_document (not available in this tool set), and add it only when they agree
+  to the entry as it will be stored. If they decline, leave it in the
+  conversation; if the tool is not available, tell them it cannot be
+  kept from here, and leave it there too. When a passage, a result or a
+  reading's reason rests on that document, say that it is the
+  researcher's account. When the researcher keeps it out of a strictly
+  fresh view, leave it out of a coding session's files, and set aside
+  what comes from it in searches and counts.
 - Change only what the researcher asked for. Propose anything else.
 
 ## 6. Approval

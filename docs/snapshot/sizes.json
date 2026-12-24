@@ -113,10 +113,10 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 35593,
+    "brief_characters": 36407,
     "opening_text_characters": 2044,
-    "tool_count": 78,
-    "tool_definitions_characters": 213820,
+    "tool_count": 79,
+    "tool_definitions_characters": 216419,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -125,6 +125,10 @@
       "add_journal_entry": {
         "definition_characters": 1678,
         "description_characters": 1356
+      },
+      "add_to_setting_document": {
+        "definition_characters": 2459,
+        "description_characters": 2107
       },
       "apply_codings": {
         "definition_characters": 2650,
@@ -263,8 +267,8 @@
         "description_characters": 1986
       },
       "import_text_file": {
-        "definition_characters": 4456,
-        "description_characters": 3802
+        "definition_characters": 4594,
+        "description_characters": 3938
       },
       "link_file_to_case": {
         "definition_characters": 2168,

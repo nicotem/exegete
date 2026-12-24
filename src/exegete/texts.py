@@ -5517,7 +5517,7 @@ UNDO_NAMES_FILE_NOTE = (
     "The names file in the project's Exegete folder is as it was: it still "
     "holds the list this undo took back, so saving the list again "
     "(save_names_list) saves that list again. To keep the earlier list, "
-    "correct the names file first.")
+    "ask the researcher to correct the names file first.")
 UNDO_NAMES_LIST_NOT_WRITTEN = (
     "The names list could not be put back ({kind}), and it is as it was: "
     "nothing was undone. The backup this undo took first is {backup}.")

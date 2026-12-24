@@ -260,8 +260,8 @@ Before it starts, Exegete tells the assistant to ask you three things:
 - whether a passage may carry more than one code. If it may, the
   reason for a second code says why both apply.
 
-In every session, the assistant also reports the passages that fit no
-code, or stretch one.
+Exegete also tells the assistant to report, in every session, the
+passages that fit no code, or stretch one.
 
 Your answers become the session's instruction. There is no default
 instruction: Exegete refuses to start a session without one. It cannot
@@ -481,7 +481,9 @@ AI coder name as its owner, such as `AI Coding Assistant` if you chose
 that name. A coding's memo begins "Reading: explicit" or
 "Reading: interpretive", then gives the reasoning. The memo of a coding
 applied by an earlier version of Exegete may give the reasoning alone
-or the reading alone, or be empty.
+or the reading alone, or be empty. One applied before 0.14 gives the
+reasoning, then a line such as "[AI Confidence: 0.85]", which Exegete
+leaves as it is.
 
 ## Example conversations
 

@@ -156,9 +156,9 @@ def pre_empted(entries):
         f"apply the file one entry at a time, in file order, so the entry "
         f"already in the file replaces that word first and the longer name "
         f"is never matched (an Ann listed before Mary Ann turns Mary Ann "
-        f"into Mary and Ann's pseudonym). For QualCoder's imports, edit "
-        f"pseudonyms.json after the save so that the longer name comes "
-        f"first (see "
+        f"into Mary and Ann's pseudonym). For QualCoder's imports, ask the "
+        f"researcher to edit pseudonyms.json after the save so that the "
+        f"longer name comes first (see "
         f"mapping_retention.if_saved.pre_empted_by_existing).")
 
 

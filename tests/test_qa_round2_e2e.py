@@ -49,6 +49,8 @@ EXPECTED_TOOLS = {
     # v0.15.0: the researcher's own coder name, corrected while nothing
     # is recorded under it
     "set_project_coder_name",
+    # v0.15.5: the reading labels, turned off or on for the project
+    "set_project_reading_labels",
     # v0.15.0: the names file, filled in on the researcher's computer,
     # and its save as the project's names list
     "prepare_names_list", "save_names_list",

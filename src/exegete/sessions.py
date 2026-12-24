@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Callable, List, Dict, NamedTuple, Optional, Any, Tuple
 
 from . import private_files
-from .database import error_label, validate_coder_note
+from .database import DICTATED_MARKS, error_label, validate_coder_note
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +266,11 @@ APPROVAL_MARK_FIELD = "approval_mark"
 # again. Written only when true; covered by the approval's mark only
 # when set, so that every mark given before still verifies
 APPROVED_WHILE_LABELS_OFF_FIELD = "approved_while_labels_off"
+# An item recorded as dictated by the researcher (v0.15.5): applied, its
+# memo begins with the line DICTATED_MARKS[0]. Written only when true;
+# covered by the approval's mark only when set, as the field above is,
+# so a flag added or removed after the approval voids it
+DICTATED_FIELD = "dictated"
 _SEAL_LABEL = "exegete coding session seal"
 _SUGGESTION_MARK_LABEL = "exegete coding session approval of a suggestion"
 _PROPOSAL_MARK_LABEL = "exegete coding session approval of a proposal"
@@ -299,7 +304,8 @@ def suggestion_mark(key: str, session_id: str, project_id: str,
     it (its file, its code and the code's recorded name, its span, passage,
     reason and reading), its project, its session and its own id, and the
     decision, and whether it was given while the reading labels were off,
-    only when it was."""
+    only when it was, and whether the item is recorded as dictated, only
+    when it is."""
     marked = {
         "project_id": project_id,
         "session_id": session_id, "guid": suggestion.guid,
@@ -311,6 +317,8 @@ def suggestion_mark(key: str, session_id: str, project_id: str,
         "decision": "approved"}
     if getattr(suggestion, "approved_while_labels_off", False):
         marked[APPROVED_WHILE_LABELS_OFF_FIELD] = True
+    if getattr(suggestion, "dictated", False) is True:
+        marked[DICTATED_FIELD] = True
     return _keyed_digest(key, _SUGGESTION_MARK_LABEL, marked)
 
 
@@ -667,7 +675,8 @@ def unique_in_order(values: Optional[List[Any]]) -> List[Any]:
     return out
 
 
-def memo_with_reading(reasoning: str, reading: Optional[str]) -> str:
+def memo_with_reading(reasoning: str, reading: Optional[str],
+                      dictated: bool = False) -> str:
     """The text an applied suggestion carries in its coding memo, and in a
     REFI-QDA export's selection description: the reading in words
     FIRST, then the reason. First, because a reason holding QualCoder's
@@ -675,12 +684,18 @@ def memo_with_reading(reasoning: str, reading: Optional[str]) -> str:
     must survive that. No label (a pre-v0.14 suggestion, or a coding read
     back from the project for an export): the text exactly as given, not
     trimmed, since a project export carries every memo as QualCoder
-    stores it. Never a number (owner ruling 21)."""
+    stores it. Never a number (owner ruling 21). An item recorded as
+    dictated (v0.15.5): the line DICTATED_MARKS[0], a blank line, then
+    the same text, an empty part left out."""
     label = reading_in_words(reading)
     if label is None:
-        return reasoning or ""
-    parts = [f"Reading: {label}", (reasoning or "").strip()]
-    return "\n\n".join(part for part in parts if part)
+        memo = reasoning or ""
+    else:
+        parts = [f"Reading: {label}", (reasoning or "").strip()]
+        memo = "\n\n".join(part for part in parts if part)
+    if dictated is not True:
+        return memo
+    return "\n\n".join(part for part in (DICTATED_MARKS[0], memo) if part)
 
 
 class CodingSuggestion:
@@ -705,6 +720,7 @@ class CodingSuggestion:
         reading_cleared: bool = False,
         approval_mark: Optional[str] = None,
         approved_while_labels_off: bool = False,
+        dictated: bool = False,
     ):
         self.file_id = file_id
         self.file_name = file_name
@@ -758,6 +774,11 @@ class CodingSuggestion:
         # taken off by a reopen or a reject, and kept by an edit, the
         # apply and an undo, so that an undone apply comes back with it
         self.approved_while_labels_off = bool(approved_while_labels_off)
+        # True when the item was recorded as dictated by the researcher
+        # (v0.15.5), and only for True: fixed once recorded, covered by
+        # the approval's mark, kept by an edit, a decision, the apply and
+        # an undo
+        self.dictated = dictated is True
         # Whether this installation gave the approval: its mark verified
         # when the session was read, or it was given or set back here.
         # Never written; the save marks such an approval
@@ -790,6 +811,8 @@ class CodingSuggestion:
             data[APPROVAL_MARK_FIELD] = self.approval_mark
         if self.approved_while_labels_off:
             data[APPROVED_WHILE_LABELS_OFF_FIELD] = True
+        if self.dictated:
+            data[DICTATED_FIELD] = True
         return data
 
     _REQUIRED_FIELDS = {
@@ -842,6 +865,10 @@ class CodingSuggestion:
             approved_while_labels_off=(
                 data.get(APPROVED_WHILE_LABELS_OFF_FIELD) is not None
                 and data.get(APPROVED_WHILE_LABELS_OFF_FIELD) is not False),
+            # Only true itself: anything else is an item not recorded as
+            # dictated, whose approval, if the flag was in its mark, no
+            # longer verifies
+            dictated=data.get(DICTATED_FIELD) is True,
         )
 
 
@@ -1300,30 +1327,38 @@ class AICodingSession:
             "by_code": by_code
         }
 
-    def has_duplicate(self, file_id: int, code_id: int,
-                      start_pos: int, end_pos: int) -> bool:
-        """Check whether an equivalent suggestion is already in the session.
+    def duplicates(self, file_id: int, code_id: int,
+                   start_pos: int, end_pos: int) -> List[CodingSuggestion]:
+        """The suggestions already in the session with this file, code and
+        span.
 
         A suggestion whose coding was deleted (status "removed") does not
         count: the same passage can be recorded again after the undo."""
-        for s in self.suggestions:
-            if s.status == "removed":
-                continue
-            if (s.file_id == file_id and s.code_id == code_id
-                    and s.start_pos == start_pos and s.end_pos == end_pos):
-                return True
-        return False
+        return [s for s in self.suggestions
+                if s.status != "removed"
+                and s.file_id == file_id and s.code_id == code_id
+                and s.start_pos == start_pos and s.end_pos == end_pos]
+
+    def has_duplicate(self, file_id: int, code_id: int,
+                      start_pos: int, end_pos: int) -> bool:
+        """Check whether an equivalent suggestion is already in the session
+        (see duplicates)."""
+        return bool(self.duplicates(file_id, code_id, start_pos, end_pos))
 
     def remove_pending_suggestions(self) -> int:
-        """Remove all pending suggestions (used by record_suggestions replace).
+        """Remove the pending suggestions (used by record_suggestions replace).
 
-        Approved, rejected, and applied suggestions are never removed.
+        Approved, rejected, and applied suggestions are never removed, nor
+        is a pending item recorded as dictated: it holds the researcher's
+        judgement and reason, which a call replacing the assistant's
+        suggestions must not take away (v0.15.5).
 
         Returns:
             Number of suggestions removed
         """
         before = len(self.suggestions)
-        self.suggestions = [s for s in self.suggestions if s.status != "pending"]
+        self.suggestions = [s for s in self.suggestions
+                            if s.status != "pending" or s.dictated]
         removed = before - len(self.suggestions)
         if removed:
             self.last_modified = datetime.now().isoformat()

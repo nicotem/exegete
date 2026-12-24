@@ -2391,6 +2391,66 @@ def validate_string(value: str, param_name: str = "value",
 # constant describes that assistant (H3) without a circular import.
 KNOWN_AI_ASSISTANT_OWNER = "AI Agent"
 
+# The line that marks a coding the researcher dictated: the first line
+# of its memo, which apply_codings writes for an item recorded with
+# dictated set to true (the owner's wording, 24 December 2026). The
+# current wording comes first. A wording that has reached any build
+# given to anyone is never removed, and a new one goes first, so the
+# codings marked before keep counting. Defined here, with the three
+# helpers below, so the apply, the counts and the comparison of codings
+# read one definition.
+DICTATED_MARKS = ("Dictated code",)
+
+
+def is_dictated(memo: Any) -> bool:
+    """Whether a coding's memo is marked as dictated.
+
+    True when the memo, as text, equals one of DICTATED_MARKS, or begins
+    with one followed by a line break ("\\n" or "\\r"), letter case as
+    written. Anything that is not text is not marked. dictated_sql is
+    the same test in SQL.
+    """
+    if not isinstance(memo, str):
+        return False
+    return any(memo == mark or memo.startswith((mark + "\n", mark + "\r"))
+               for mark in DICTATED_MARKS)
+
+
+def has_dictated_mark(text: Any) -> bool:
+    """Whether one of a text's own lines is the line that marks a coding.
+
+    True when a line, as str.splitlines finds them (a lone "\\r"
+    included), is one of DICTATED_MARKS alone once the white space
+    around it is stripped, letter case ignored. The two words inside a
+    sentence pass. It is true of every text is_dictated reads as marked,
+    so a reason it passes cannot give a memo read as marked.
+    """
+    if not isinstance(text, str):
+        return False
+    marks = {mark.casefold() for mark in DICTATED_MARKS}
+    return any(line.strip().casefold() in marks
+               for line in text.splitlines())
+
+
+def dictated_sql(alias: str = "ct") -> Tuple[str, List[Any]]:
+    """is_dictated in SQL, for a query on code_text under ``alias``.
+
+    Returns the condition and its parameters: one
+    ``(COALESCE(memo,'') = ? OR substr(COALESCE(memo,''),1,?) IN (?,?))``
+    per wording, joined by OR. NULL is not marked; a BLOB or a number
+    never equals text, so neither is marked, as in is_dictated.
+    """
+    if not isinstance(alias, str) or not alias.isidentifier():
+        raise ValueError("alias must be an SQL identifier")
+    memo = f"COALESCE({alias}.memo, '')"
+    clauses: List[str] = []
+    params: List[Any] = []
+    for mark in DICTATED_MARKS:
+        clauses.append(f"({memo} = ? OR substr({memo}, 1, ?) IN (?, ?))")
+        params.extend([mark, len(mark) + 1, mark + "\n", mark + "\r"])
+    return "(" + " OR ".join(clauses) + ")", params
+
+
 # Coder names appear in every coding row and in QualCoder's coder lists;
 # 80 characters is generous for a display name and short enough to keep
 # those lists readable (P1-2).
@@ -5690,6 +5750,9 @@ def table_content(secret: str, table: CaptureTable, digests) -> str:
 
 class QualcoderDatabase:
     """Interface to read data from a Qualcoder SQLite database."""
+
+    # The module's one definition, also reachable from a database.
+    dictated_sql = staticmethod(dictated_sql)
 
     def __init__(self, db_path: str, read_only: bool = True):
         """Initialise connection to Qualcoder database.

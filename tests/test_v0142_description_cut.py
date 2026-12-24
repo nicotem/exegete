@@ -190,7 +190,8 @@ RULES = {
 # Which tools carry each rule, in the full set (every tool)
 CARRIERS = {
     "qualcoder_open_refusal": {
-        "add_annotation", "add_journal_entry", "apply_codings",
+        "add_annotation", "add_journal_entry", "add_to_setting_document",
+        "apply_codings",
         "create_attribute_type",
         "create_case", "create_category", "create_code",
         "create_proposed_codes", "delete_annotation", "delete_category",

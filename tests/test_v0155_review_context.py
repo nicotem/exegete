@@ -603,6 +603,46 @@ class TestPages:
         assert jcall("review_suggestions", coding_session_id=sid,
                      cursor=cursor) == refused
 
+    def test_the_changelog_says_when_replace_refuses_a_cursor(
+            self, setup_server, qualcoder_db_path):
+        # (the review's major, fix round 1) replace=True discards pending
+        # suggestions alone: when every suggestion already shown was
+        # decided, the cursor's place still holds its GUID and the walk
+        # goes on to the new ones; when one shown is discarded, the cursor
+        # is refused. The changelog fragment claims the refusal for that
+        # case alone
+        sid, guids = many(qualcoder_db_path, count=30)
+        cursor = next_cursor(call("review_suggestions", coding_session_id=sid,
+                                  limit=10))
+        call("update_suggestion_status", coding_session_id=sid,
+             approve=guids[:10])
+        new = [r["guid"] for r in record(
+            sid, *[item(f"Sentence number {i} goes on about the week.",
+                        file_id=41) for i in range(11, 16)],
+            replace=True)["recorded"]]
+        page = call("review_suggestions", coding_session_id=sid,
+                    cursor=cursor)
+        assert places(page) == list(range(11, 16))
+        for place, guid in zip(range(11, 16), new):
+            assert f"**Suggestion {place}** (GUID: `{guid}`)" in page
+        assert complete(11, 15) in page
+        call("update_suggestion_status", coding_session_id=sid,
+             reopen=[guids[4]])
+        record(sid, item("Sentence number 16 goes on about the week.",
+                         file_id=41), replace=True)
+        assert jcall("review_suggestions", coding_session_id=sid,
+                     cursor=cursor) == {"error": server.cursor_invalid_message(
+                         "review_suggestions")}
+        path = (Path(__file__).resolve().parent.parent / "changelog.d"
+                / "review-context-2.md")
+        if not path.is_file():
+            pytest.skip("assembled into CHANGELOG.md when the release is "
+                        "prepared")
+        fragment = " ".join(path.read_text(encoding="utf-8").split())
+        (claim,) = [sentence for sentence in fragment.split(". ")
+                    if "a cursor given before" in sentence]
+        assert "already shown" in claim, claim
+
     def test_m_a_passage_over_the_bound_comes_alone(self, setup_server,
                                                     qualcoder_db_path):
         # (m) a passage has no length cap: one over the bound alone is a

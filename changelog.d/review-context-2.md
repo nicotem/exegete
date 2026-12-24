@@ -20,10 +20,12 @@
   5,000, sets the most suggestions on a page. Between pages you can ask
   for more or less text around the passages. The cursor holds no text
   of your project, only the place reached, the GUID of the suggestion
-  there and a check that it belongs to the same review. Once the
+  there and a check that it belongs to the same review. If the
   assistant records its suggestions again with `replace=True`, which
-  discards the pending ones, a cursor given before is refused, and the
-  review starts again from its first page.
+  discards the pending ones, a cursor given before is refused when a
+  suggestion already shown was among them, and the review starts again
+  from its first page; when none was, the review goes on, with the new
+  suggestions last.
 
 ### Fixed
 
@@ -52,11 +54,12 @@
   refusal; the heading where no sentence end is read and over a
   paragraph break; and the pages: 1,200 suggestions walked with the
   cursor, with the text around passages and without, every page within
-  the bound; the cursor refused after `replace=True`, with other
-  suggestion_guids or another session's, and taken with more or less
-  text asked; a suggestion over the bound alone on its page; the offers'
-  previews decided by the suggestions named, never by the page; and ten
-  long paragraphs of unpunctuated English or of Chinese, which no page
-  takes past the bound. Its test that the text around a passage is
-  found without splitting the whole file into sentences no longer counts
-  the splits the span offers make.
+  the bound; the cursor refused after `replace=True` discarded a
+  suggestion already shown, with other suggestion_guids or another
+  session's, and taken with more or less text asked or after
+  `replace=True` discarded none shown; a suggestion over the bound alone
+  on its page; the offers' previews decided by the suggestions named,
+  never by the page; and ten long paragraphs of unpunctuated English or
+  of Chinese, which no page takes past the bound. Its test that the
+  text around a passage is found without splitting the whole file into
+  sentences no longer counts the splits the span offers make.

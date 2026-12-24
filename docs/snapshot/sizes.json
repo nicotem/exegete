@@ -3,7 +3,7 @@
     "brief_characters": 4948,
     "opening_text_characters": 2044,
     "tool_count": 26,
-    "tool_definitions_characters": 78430,
+    "tool_definitions_characters": 79233,
     "tools": {
       "apply_codings": {
         "definition_characters": 2587,
@@ -58,12 +58,12 @@
         "description_characters": 294
       },
       "read_file_with_codings": {
-        "definition_characters": 2778,
-        "description_characters": 2328
+        "definition_characters": 3182,
+        "description_characters": 2726
       },
       "record_suggestions": {
-        "definition_characters": 5180,
-        "description_characters": 4579
+        "definition_characters": 5263,
+        "description_characters": 4661
       },
       "restore_backup": {
         "definition_characters": 4119,
@@ -90,16 +90,16 @@
         "description_characters": 2422
       },
       "set_memo": {
-        "definition_characters": 3007,
-        "description_characters": 2462
+        "definition_characters": 3273,
+        "description_characters": 2723
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
         "description_characters": 2199
       },
       "start_coding_session": {
-        "definition_characters": 8551,
-        "description_characters": 7575
+        "definition_characters": 8601,
+        "description_characters": 7626
       },
       "undo_changes": {
         "definition_characters": 1990,
@@ -113,10 +113,10 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 33432,
+    "brief_characters": 35169,
     "opening_text_characters": 2044,
     "tool_count": 78,
-    "tool_definitions_characters": 211987,
+    "tool_definitions_characters": 212787,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -135,8 +135,8 @@
         "description_characters": 750
       },
       "compare_coders": {
-        "definition_characters": 4108,
-        "description_characters": 3039
+        "definition_characters": 4105,
+        "description_characters": 3036
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,
@@ -331,16 +331,16 @@
         "description_characters": 294
       },
       "read_file_with_codings": {
-        "definition_characters": 2778,
-        "description_characters": 2328
+        "definition_characters": 3182,
+        "description_characters": 2726
       },
       "recolor_code": {
         "definition_characters": 1524,
         "description_characters": 1209
       },
       "record_suggestions": {
-        "definition_characters": 5180,
-        "description_characters": 4579
+        "definition_characters": 5263,
+        "description_characters": 4661
       },
       "rename_case": {
         "definition_characters": 2474,
@@ -395,8 +395,8 @@
         "description_characters": 1389
       },
       "set_memo": {
-        "definition_characters": 3007,
-        "description_characters": 2462
+        "definition_characters": 3273,
+        "description_characters": 2723
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
@@ -407,8 +407,8 @@
         "description_characters": 1104
       },
       "start_coding_session": {
-        "definition_characters": 8518,
-        "description_characters": 7542
+        "definition_characters": 8568,
+        "description_characters": 7593
       },
       "undo_changes": {
         "definition_characters": 1990,

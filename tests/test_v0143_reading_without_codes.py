@@ -188,10 +188,28 @@ class TestTheBriefNamesTheOption:
         return brief[start:brief.index("## 11.", start)]
 
     def test_the_line_names_the_whole_file_read_without_codes(self):
-        assert ("When the researcher wants a fresh reading, read the file "
-                "with read_file_with_codings(without_codes=true), which "
-                "leaves their codings out, and tell them whether you have "
-                "seen any.") in self._section_10()
+        # v0.15.5, the session's words: section 10's first bullet is now
+        # the owner's paragraph on which reading to use (brief-draft-4,
+        # Part 4 (b), item 3, "in place of its first bullet"), and the
+        # reading tool's description names the option, whose answer tells
+        # the assistant to say that it read the file so
+        section = self._section_10()
+        assert ("Reading each file with the researcher's existing codings "
+                "in view, for consistency with how they use their codes, "
+                "and reading it fresh, for an independent reading: both "
+                "options have their merit.") in section
+        assert ("When the researcher has left the choice to you, reading "
+                "fresh means the least: you read the file without the "
+                "codings already made on it, still use the codebook and "
+                "what you know of the other interviews, and say this is "
+                "what you did.") in section
+        assert "When the researcher wants a fresh reading" not in section
+        described = " ".join(server.mcp._tool_manager._tools[
+            "read_file_with_codings"].description.split())
+        assert "without_codes: true for the text alone, for a fresh " \
+            "reading" in described
+        assert "Tell the researcher that you read it this way." in \
+            server.WITHOUT_CODES_NOTE
 
     def test_the_line_that_could_not_be_followed_is_gone(self):
         brief = " ".join(server.BRIEF_FULL.split())

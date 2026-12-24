@@ -4975,8 +4975,8 @@ def read_project_pseudonyms_with_raw(project_folder: Union[str, Path]
                 f"machine's default encoding ({encoding}). A file written "
                 f"on Windows, by QualCoder or another program, is usually "
                 f"in the Windows default encoding, which this machine "
-                f"cannot read; open it in a text editor and save it as "
-                f"UTF-8.") from None
+                f"cannot read; ask the researcher to open it in a text "
+                f"editor and save it as UTF-8.") from None
     try:
         data = json.loads(text)
     except json.JSONDecodeError as e:

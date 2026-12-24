@@ -82,6 +82,10 @@ give in two ways. The app you use with the assistant, called its host,
 can ask you before each tool call. For the tools that record your
 decisions and write to the project, choose "allow once". You can also
 check the counts that the approval step reports against what you said.
+Exegete writes each suggestion as it stands when the approval is
+recorded: one changed after you saw it, before your approval was
+recorded, is approved as changed. You can ask to see the approved
+suggestions again before they are applied.
 
 What the assistant reads through Exegete, such as the text of a file,
 passes through the conversation. The app you use with the assistant
@@ -157,6 +161,10 @@ Exegete's analysis tools tell the assistant how to treat evidence:
 
 - base claims about the data, and every code, on text read through the
   tools;
+- weigh two indications, which are not rules: a reading normally rests
+  on the person's own words, and what is typical of a group is weighed
+  with care; in interviews, the respondent's words are normally what is
+  coded, unless the study treats the exchange as data;
 - quote that text word for word. Exegete rejects an excerpt the
   assistant records unless it matches the file's text exactly;
 - report an empty result as a result;
@@ -243,8 +251,8 @@ Only suggest a code where the participant states it outright
 Before it starts, Exegete tells the assistant to ask you three things:
 
 - what to look for: your own codes, topics, people's own words,
-  actions, feelings or values, or something else, and whether to point
-  out passages that no code fits;
+  actions, feelings or values, or something else. Every session also
+  reports passages that fit no code, or stretch one;
 - how long a coded passage should be: a phrase, whole sentences (the
   default), or a whole paragraph or answer. A phrase is exact but loses
   its context. A paragraph or an answer keeps the context, but codes
@@ -384,11 +392,13 @@ Reject guid-003, guid-005
 
 The assistant records your decisions with `update_suggestion_status`.
 Its answer gives the session's counts of approved, rejected and pending
-suggestions. Exegete cannot tell whether you gave an approval, so check
-that the approved count is the number you said yes to ("How it works",
-above). To change a decision, ask the assistant to reopen the
-suggestion. It goes back to pending, can be edited, and waits for your
-decision again.
+suggestions. For a session that came with the project, it opens with a
+note that says so ("A session that came with the project", under
+"Sessions and backups"). Exegete cannot tell whether you gave an
+approval, so check that the approved count is the number you said yes
+to ("How it works", above). To change a decision, ask the assistant to
+reopen the suggestion. It goes back to pending, can be edited, and
+waits for your decision again.
 
 ### Step 5: Apply the approved codings
 
@@ -467,7 +477,8 @@ files you analysed. Each of the assistant's codings has the project's
 AI coder name as its owner, such as `AI Coding Assistant` if you chose
 that name. A coding's memo begins "Reading: explicit" or
 "Reading: interpretive", then gives the reasoning. A coding applied by
-an earlier version of Exegete may have the reasoning alone.
+an earlier version of Exegete may have the reasoning alone, the reading
+alone, or an empty memo.
 
 ## Example conversations
 
@@ -492,10 +503,10 @@ Analyse file 3 for "Participant Motivation" and "Barriers" codes
 
 **Assistant:**
 ```
-Before I start: should I look only for your two codes, or also point
-out passages no code fits? How long should a coded passage be: a
-phrase, whole sentences or a whole answer? May one passage carry both
-codes?
+Before I start: should I look only for your two codes, or for
+something else too? I will also point out passages that fit no code, or
+stretch one. How long should a coded passage be: a phrase, whole
+sentences or a whole answer? May one passage carry both codes?
 ```
 
 **You:**
@@ -515,6 +526,8 @@ Found 5 suggestions:
 3. Participant Motivation at 780-920 (interpretive), guid-03
 4. Barriers at 1100-1250 (explicit), guid-04
 5. Participant Motivation at 1500-1680 (interpretive), guid-05
+
+One passage, at 1900-2040, fits neither code.
 ```
 
 **You:**
@@ -592,9 +605,10 @@ Tell me which suggestions are interpretive
 **Assistant:**
 ```
 Project copied to the workspace.
-Before I start: should I look only for your three codes, or also point
-out passages no code fits? How long should a coded passage be? May one
-passage carry more than one code?
+Before I start: should I look only for your three codes, or for
+something else too? I will also point out passages that fit no code, or
+stretch one. How long should a coded passage be? May one passage carry
+more than one code?
 ```
 
 **You:**
@@ -688,7 +702,7 @@ Applied 12 codings (ctid 445-456)
 
 | Tool | Purpose |
 |---|---|
-| `start_coding_session(file_ids, code_names, instruction)` | Start a coding session |
+| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three are optional: the model, where it runs and how the files will be read, kept as the assistant reports them, which Exegete cannot check |
 | `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason |
 | `review_suggestions(coding_session_id, suggestion_guids, show_context)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
@@ -776,7 +790,10 @@ Applied 12 codings (ctid 445-456)
    their memos and the passages already coded, on what you report
    having witnessed, and on outside sources. How far it goes depends on
    what you ask, and where that is unclear, the assistant is told to
-   ask you. In the reason, the assistant is told to identify and quote
+   ask you. A web search sends what goes into it to a third party, so
+   the assistant is told to ask you before a participant's words or
+   details go into one ([PRIVACY.md](PRIVACY.md), "How your data
+   flows"). In the reason, the assistant is told to identify and quote
    the passages and project material the reading draws on. The reason
    also gives any framework concept and outside source, and says when
    the reading rests on your account of what you witnessed.
@@ -870,9 +887,12 @@ session records. If the project has moved since,
 gives the way back.
 
 **A session that came with the project.** Each session Exegete starts
-in a project carries a seal, and each approval you give a mark, made
-with a key Exegete keeps on this computer and tied to the project by a
-random id beside the sessions (`Project id.txt`). A session without
+and keeps in a project carries a seal, and each approval you give in it
+on this computer a mark, made with a key Exegete keeps on this computer
+and tied to the project by a random id beside the sessions
+(`Project id.txt`). A session kept on this computer, in
+`~/.exegete/sessions/`, carries neither, and every approval recorded in
+it counts. A session without
 this computer's seal for this project is read as having come with the
 project: saved by Exegete on another computer, changed outside Exegete,
 part of a project someone else gave you, copied in from another of your

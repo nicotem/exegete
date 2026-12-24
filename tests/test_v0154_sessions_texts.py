@@ -260,8 +260,10 @@ class TestTheDocuments:
         and create write in a session that came with the project, and
         what an undo sets back there."""
         tools = _doc("TOOLS.md")
+        # (v0.15.5, the session's words: the signature gives the three
+        # optional arguments of the session record)
         start = _entry(tools, "start_coding_session(file_ids, code_names, "
-                              "instruction)")
+                              "instruction, model, model_runs, files_read)")
         assert "`kept_in`" in start and FOLDER in start
         listing = _entry(tools, "list_coding_sessions(project_path, "
                                 "days_old)")

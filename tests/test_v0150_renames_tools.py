@@ -257,8 +257,10 @@ def walked_project(long_file):
 # word for word: these, with the earlier name put back, are what the walk
 # must find (fix round 1).
 REACHED_IN_A_STATE = {
+    # (v0.15.5, the session's words: the files are read fresh or with
+    # their codings, as agreed, so the assistant may have read them so)
     "compare_coders, one coder the AI": (
-        "the assistant is told to read each file with "
+        "the assistant may have read each file with "
         "read_file_with_codings before suggesting"),
     "get_project_summary": "read_file_with_codings says more for each.",
     "record_suggestions, a scope that cannot be read": (
@@ -682,9 +684,11 @@ class TestTheDocuments:
             assert "analysis session" not in _read(name).lower(), name
         assert "- Starts a coding session (`start_coding_session`)" in \
             _read("TOOLS.md")
+        # (v0.15.5, the session's words: the row gives the three optional
+        # arguments of the session record)
         assert ("| `start_coding_session(file_ids, code_names, "
-                "instruction)` | Start a coding session |") in \
-            _read("AI_CODING_GUIDE.md")
+                "instruction, model, model_runs, files_read)` | Start a "
+                "coding session.") in _read("AI_CODING_GUIDE.md")
         guide = _read("AI_CODING_GUIDE.md")
         # (v0.15.2: the heading in sentence case; v0.15.3: the workflow
         # guide's steps, in the one coding guide)

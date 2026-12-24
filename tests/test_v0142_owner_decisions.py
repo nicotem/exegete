@@ -885,16 +885,21 @@ def test_the_fresh_reading_line_waits_for_its_option_and_honesty_kept():
     # words); the short versions never carried it.
     assert "without_codes" in inspect.signature(
         server.read_file_with_codings).parameters
+    # (v0.15.5, the session's words: the owner's paragraph on which
+    # reading to use takes the line's place in section 10; the reading
+    # tool's description names the option)
     for where, text in served.items():
         flat = " ".join(text.split())
-        line = ("When the researcher wants a fresh reading, read the file "
-                "with read_file_with_codings(without_codes=true), which "
-                "leaves their codings out, and tell them whether you have "
-                "seen any.")
+        line = ("Reading each file with the researcher's existing codings "
+                "in view, for consistency with how they use their codes, "
+                "and reading it fresh, for an independent reading: both "
+                "options have their merit.")
         if where in ("full", "help topic"):
             assert line in flat, where
+            assert "When the researcher wants a fresh reading" not in flat
         else:
             assert "fresh reading" not in flat, where
+            assert "reading it fresh" not in flat, where
     # (v0.15.5, the new brief: the owner's principle of honest agreement
     # and honest disagreement in place of the line "Do not agree to
     # please. ... Which reading to adopt is theirs.")
@@ -904,10 +909,13 @@ def test_the_fresh_reading_line_waits_for_its_option_and_honesty_kept():
                 in flat), where
         assert "Never disagree to seem independent." in flat, where
         assert "The claim or coding is theirs." in flat, where
-    # what section 10 keeps
-    assert ("When the task concerns the researcher's existing codes, start "
-            "from them and their coded passages, which may be incomplete.") \
-        in " ".join(server.BRIEF_FULL.split())
+    # what section 10 keeps: its search bullet (v0.15.5, the session's
+    # words: its first bullet, on the researcher's existing codes, gave
+    # way to the owner's paragraph on which reading to use)
+    assert ("When the task concerns the researcher's existing codes") \
+        not in " ".join(server.BRIEF_FULL.split())
+    assert "A search match is a lead, not a reading" in \
+        " ".join(server.BRIEF_FULL.split())
 
 
 def test_the_opening_text_stays_within_the_cut():

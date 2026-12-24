@@ -46,9 +46,14 @@ def test_the_help_asks_for_the_three_questions_first():
             "and Unicode form") in described
 
 
-def test_the_refusal_asks_whether_to_point_out():
+def test_the_refusal_says_every_session_reports_what_no_code_fits():
+    # (v0.15.5, the session's words: the owner's decision, every session
+    # reports passages that fit no code, or stretch one, where the
+    # refusal had the assistant ask whether to point them out)
     text = _flat(server.INSTRUCTION_REQUIRED)
-    assert "and whether to point out passages no code fits." in text
+    assert ("Every session also reports passages that fit no code, or "
+            "stretch one.") in text
+    assert "whether to point out" not in text
     assert "shall you" not in text
 
 
@@ -70,7 +75,10 @@ def test_the_help_rules_are_exegetes_own():
         encoding="utf-8"))
     assert "ai_prompts/_agent.md" in notice
     first = _flat(rules["rules"][0])
-    assert first.startswith("Base every claim and code on the text")
+    # (v0.15.5, the session's words: the help's copy narrowed as the
+    # brief's passage on grounding is, to claims about the data)
+    assert first.startswith("Base claims about the data, and every code, "
+                            "on the text")
     assert "quoting a few of those words in the reason" in first
 
 

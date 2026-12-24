@@ -1,0 +1,721 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+"""v0.15.5: a coding the researcher dictates is recorded as dictated, and
+the memo of its coding begins with the line "Dictated code" (part 1 of
+qc40-ai-study/v015/DESIGN_0155_dictated-mark.md).
+
+The owner's choices of 24 December 2026: the mark is the first line of
+the coding's memo, exactly the two words "Dictated code"; a suggestion
+changed at review stays a suggestion; a coding recorded as dictated
+keeps the AI coder name. record_suggestions takes `dictated`, true or
+false, absent meaning false; it refuses a reason holding the line alone
+on one of its lines, and an item recorded as dictated beside a twin that
+is not one, or is rejected. The approval's mark covers the flag;
+apply_codings writes the line first; the review, the apply's answer, the
+batch's journal entry and a session's REFI-QDA export say so.
+
+What this file pins, after the design's tests 1 to 12:
+
+1. The memo of an item recorded as dictated: the line, a blank line,
+   then the memo as merged, with the labels on and off.
+2. An item not recorded as dictated: its memo, its session file and its
+   approval's mark as the merged code made them.
+3. `dictated` as anything but true or false refused, the call's other
+   items recorded.
+4. A reason holding the line alone on one of its lines refused at the
+   record, and at the apply when planted in a session file.
+5. Twins: refused beside one not recorded as dictated, or rejected;
+   counted when resent; `replace` keeps a pending item recorded as
+   dictated.
+6. The flag changed in a session file: the approval no longer counts.
+7. A file without the key; edits and decisions keep the flag.
+8. `is_dictated` and `dictated_sql` agree; `has_dictated_mark` is true
+   of every text `is_dictated` reads as marked.
+9. The review's line, for an item recorded as dictated only.
+10. An identical coding already in the project: left as it is, and said
+    to be marked as dictated only when it is.
+11. The apply's lines, its closing sentences and the journal entry, with
+    the labels on and off, with and without codings recorded as
+    dictated: without them, as merged, byte for byte.
+12. A project export's Description begins with the line; a session
+    export puts it after the status.
+
+The tests pin facts and refusals; the served sentences are read from
+texts.py, except the apply's sentences for a batch without codings
+recorded as dictated, which are pinned as merged. Calls go through
+FastMCP's own call path, on the conftest's fixture project (file 1:
+"This is interview text. I feel stressed about deadlines. I cope by
+exercising."; codes 1 Stress and 2 Coping), with the labels on unless a
+test says otherwise; test 8 reads its SQL on a project in QualCoder
+4.0's format.
+"""
+
+import json
+import sqlite3
+import xml.etree.ElementTree as ET
+import zipfile
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+
+import exegete.server as server
+from exegete import new_project, preview_tokens, private_files, sessions
+from exegete.database import (DICTATED_MARKS, dictated_sql,
+                              has_dictated_mark, is_dictated)
+from exegete.refi_export import NAMESPACE
+from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
+                           DICTATED_FOUND_MARKED, DICTATED_FOUND_UNMARKED,
+                           DICTATED_MARK_AT_APPLY, DICTATED_MARK_IN_REASON,
+                           DICTATED_MEMOS_BEGIN, DICTATED_MEMOS_LABELS_OFF,
+                           DICTATED_MEMOS_LABELS_ON, DICTATED_NOT_BOOLEAN,
+                           DICTATED_REVIEW_LINE, DICTATED_WRITTEN_LINE)
+
+from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED,
+                                   approve_and_apply, call, item, jcall,
+                                   new_session, record, rows, session_file)
+from test_v0155_labels_switch import in_its_file, labels, written_memos
+from test_v0155_reading_required import (AI_CODER, OPENING, apply, as_json,
+                                         backups, codings, decide,
+                                         refused_for)
+from tests.conftest import seal_session_file
+
+MARK = DICTATED_MARKS[0]
+FIELD = sessions.DICTATED_FIELD
+MARK_IN_REASON = DICTATED_MARK_IN_REASON.format(mark=MARK)
+LINES = APPLY_JOURNAL_LINES
+# The apply's closing sentence for a batch without codings recorded as
+# dictated, as merged at 01840569, with the labels on and off
+MERGED_CLOSING = {
+    True: "All codings are attributed to '{owner}'. Each memo gives the "
+          "reading first (explicit or interpretive), then the reason.",
+    False: "All codings are attributed to '{owner}'. The project's reading "
+           "labels are off, so each memo holds the reason alone."}
+
+
+@pytest.fixture
+def project(setup_server, qualcoder_db_path):
+    """The fixture project, selected, its AI coder name set."""
+    return Path(qualcoder_db_path)
+
+
+def dictated(text=STRESSED, code="Stress", **extra):
+    """An item recorded as dictated, unless `dictated` is given."""
+    extra.setdefault("dictated", True)
+    return item(text, code, **extra)
+
+
+def guids_of(answer):
+    return [r["guid"] for r in answer["recorded"]]
+
+
+def refusals(answer):
+    """Each refusal's reason by the item's index."""
+    return {r["index"]: r["reason"] for r in answer["rejected"]}
+
+
+def loaded(sid):
+    return server.session_manager.load_session(sid)
+
+
+def merged_mark(sid, project, entry):
+    """An approval's mark as the merged code made it (01840569), from the
+    item as its session file holds it."""
+    marked = {
+        "project_id": private_files.read_project_id(project),
+        "session_id": sid, "guid": entry["guid"],
+        "file_id": entry["file_id"], "code_id": entry["code_id"],
+        "code_name": entry["code_name"],
+        "start_pos": entry["start_pos"], "end_pos": entry["end_pos"],
+        "segment_text": entry["segment_text"],
+        "reasoning": entry["reasoning"], "reading": entry["reading"],
+        "decision": "approved"}
+    if entry.get(sessions.APPROVED_WHILE_LABELS_OFF_FIELD):
+        marked[sessions.APPROVED_WHILE_LABELS_OFF_FIELD] = True
+    return sessions._keyed_digest(preview_tokens.load_secret(),
+                                  sessions._SUGGESTION_MARK_LABEL, marked)
+
+
+def changed_in_its_file(sid, guid, change, *, approvals_marked_again):
+    """One item changed in the session's file and the file sealed again
+    with this installation's key, as only a hand with that key could:
+    with each approval marked again, so that it counts as given here, or
+    with the seal alone, so that each mark stays as it was."""
+    path = Path(session_file(sid))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    [entry] = [s for s in data["suggestions"] if s["guid"] == guid]
+    change(entry)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    if approvals_marked_again:
+        seal_session_file(path)
+    else:
+        data[sessions.SEAL_FIELD] = sessions.seal_of(
+            preview_tokens.load_secret(),
+            private_files.read_project_id(path.parent.parent), data)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    assert loaded(sid).came_with_project is False
+
+
+def failing(session):
+    raise sessions.SessionFileError(
+        "unwritable", "Exegete could not write in the project's Exegete "
+                      "coding sessions folder (Injected failure).")
+
+
+def applied_ctids(sid):
+    """The coding each applied item wrote, by its guid."""
+    return {s.guid: s.applied_ctid for s in loaded(sid).suggestions
+            if s.status == "applied"}
+
+
+def memos_by_ctid(project):
+    return {r["ctid"]: r["memo"] for r in rows(
+        project, "SELECT ctid, memo FROM code_text WHERE owner = ?",
+        (AI_CODER,))}
+
+
+def batch_entries():
+    """The journal entries apply_codings added, oldest first."""
+    return sorted((e for e in json.loads(server.get_journal_entries())
+                   if e["name"].startswith("Approved codings ")),
+                  key=lambda entry: entry["id"])
+
+
+def descriptions_of(qdpx):
+    """Each text selection's Description in a REFI-QDA export."""
+    with zipfile.ZipFile(qdpx) as z:
+        root = ET.fromstring(z.read("project.qde"))
+    found = []
+    for selection in root.iter(f"{{{NAMESPACE}}}PlainTextSelection"):
+        description = selection.find(f"{{{NAMESPACE}}}Description")
+        if description is not None:
+            found.append(description.text)
+    return found
+
+
+# =============================================================================
+# 1 and 2. THE MEMO
+# =============================================================================
+
+class TestTheMemo:
+
+    def test_1_an_item_recorded_as_dictated_has_the_line_first(
+            self, project):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated()))
+        assert "Codings applied" in approve_and_apply(sid, [guid])
+        assert list(written_memos(project).values()) == [
+            MARK + "\n\n" + EXPLICIT + "\n\nreason for Stress"]
+
+    def test_1_with_the_labels_off_the_line_then_the_reason_as_given(
+            self, project):
+        assert labels(False)["reading_labels"] == "off"
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated(reading=None,
+                                               reasoning=" she said so ")))
+        assert "Codings applied" in approve_and_apply(sid, [guid])
+        assert list(written_memos(project).values()) == [
+            MARK + "\n\n she said so "]
+
+    @pytest.mark.parametrize("use", [True, False],
+                             ids=["labels-on", "labels-off"])
+    def test_2_an_item_not_recorded_as_dictated_is_as_merged(self, project,
+                                                             use):
+        if not use:
+            assert labels(False)["reading_labels"] == "off"
+        sid = new_session()
+        [guid] = guids_of(record(sid, item(reading="explicit" if use
+                                           else None)))
+        decide(sid, approve=[guid])
+        entry = in_its_file(sid, guid)
+        assert FIELD not in entry
+        assert entry[sessions.APPROVAL_MARK_FIELD] == merged_mark(
+            sid, project, entry)
+        assert "Codings applied" in apply(sid)
+        assert FIELD not in in_its_file(sid, guid)
+        assert list(written_memos(project).values()) == [
+            EXPLICIT + "\n\nreason for Stress" if use
+            else "reason for Stress"]
+
+
+# =============================================================================
+# 3 to 5. THE RECORD
+# =============================================================================
+
+class TestTheRecord:
+
+    def test_3_dictated_is_true_or_false_and_nothing_else(self,
+                                                          setup_server):
+        sid = new_session()
+        out = record(sid,
+                     item(dictated="true"),                   # 0
+                     item(dictated=1),                        # 1
+                     item(dictated=None),                     # 2
+                     item(dictated=[]),                       # 3
+                     item(dictated=0),                        # 4
+                     item(),                                  # 5
+                     item(COPE, "Coping", dictated=False),    # 6
+                     dictated(OPENING, "Stress"))             # 7
+        assert refusals(out) == {i: DICTATED_NOT_BOOLEAN for i in range(5)}
+        assert [r.get("dictated") for r in out["recorded"]] == [
+            None, None, True]
+        kept = {s.guid: s.dictated for s in loaded(sid).suggestions}
+        assert [kept[g] for g in guids_of(out)] == [False, False, True]
+        assert [in_its_file(sid, g).get(FIELD) for g in guids_of(out)] == [
+            None, None, True]
+
+    def test_4_a_reason_holding_the_line_alone_on_a_line_is_refused(
+            self, setup_server):
+        sid = new_session()
+        held = [MARK,
+                MARK + "\nshe said so",
+                "she said so\n\n" + MARK,
+                "she said so\ndictated CODE\nand more",
+                "  " + MARK + " \t\nshe said so",
+                "she said so\r\n" + MARK,
+                MARK + "\rshe said so",
+                "she said\r" + MARK]
+        out = record(sid, *[item(reasoning=r) for r in held],
+                     dictated(reasoning=MARK + "\nshe said so"))
+        assert refusals(out) == {i: MARK_IN_REASON
+                                 for i in range(len(held) + 1)}
+        assert out["recorded_count"] == 0
+        passed = record(sid, item(reasoning="a dictated code, as she said"),
+                        item(COPE, "Coping", reasoning="Dictated codes"),
+                        dictated(OPENING, "Stress",
+                                 reasoning="Dictated code."))
+        assert passed["rejected"] == [] and passed["recorded_count"] == 3
+
+    @pytest.mark.parametrize("flag", [False, True],
+                             ids=["not-recorded-as-dictated",
+                                  "recorded-as-dictated"])
+    def test_4_planted_in_a_session_file_it_is_refused_at_apply(
+            self, project, flag):
+        sid = new_session()
+        [guid] = guids_of(record(sid, item(dictated=flag)))
+        decide(sid, approve=[guid])
+
+        def plant(entry):
+            entry["reasoning"] = MARK + "\nreason for Stress"
+        changed_in_its_file(sid, guid, plant, approvals_marked_again=True)
+        session = loaded(sid)
+        assert session.shown_status(
+            session.get_suggestion_by_guid(guid)) == "approved"
+        before, kept = codings(project), backups(project)
+        [reason] = refused_for(apply(sid), guid)
+        assert reason == MARK_IN_REASON + DICTATED_MARK_AT_APPLY
+        assert reason.endswith("record it again in a new coding session.")
+        assert codings(project) == before and backups(project) == kept
+
+    def test_5_beside_a_twin_not_recorded_as_dictated_or_rejected_it_is_refused(
+            self, project):
+        sid = new_session()
+        [applied] = guids_of(record(sid, item(STRESSED, "Coping")))
+        approve_and_apply(sid, [applied])
+        pending, approved, rejected, rejected_dictated = guids_of(record(
+            sid, item(), item(COPE, "Coping"), item(OPENING, "Stress"),
+            dictated(COPE, "Stress")))
+        decide(sid, approve=[approved], reject=[rejected, rejected_dictated])
+        statuses = {s.guid: s.status for s in loaded(sid).suggestions}
+        out = record(sid, dictated(), dictated(COPE, "Coping"),
+                     dictated(OPENING, "Stress"),
+                     dictated(STRESSED, "Coping"), dictated(COPE, "Stress"))
+        assert refusals(out) == {i: DICTATED_DUPLICATE for i in range(5)}
+        assert out["recorded_count"] == 0 and out["skipped_duplicates"] == 0
+        assert {s.guid: s.status for s in loaded(sid).suggestions} == statuses
+
+    def test_5_a_resent_item_is_counted_not_refused(self, project):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated()))
+        for step in ("pending", "approved", "applied"):
+            if step == "approved":
+                decide(sid, approve=[guid])
+            elif step == "applied":
+                assert "Codings applied" in apply(sid)
+            again = record(sid, dictated())
+            assert again["rejected"] == [], step
+            assert again["skipped_duplicates"] == 1, step
+        twice = record(sid, dictated(COPE, "Coping"),
+                       dictated(COPE, "Coping"))
+        assert twice["rejected"] == []
+        assert twice["recorded_count"] == 1
+        assert twice["skipped_duplicates"] == 1
+        # the whole call sent again after a partial refusal
+        whole = [dictated(OPENING, "Stress"), dictated(OPENING, "Coping"),
+                 dictated(COPE, "Stress", dictated="true")]
+        first = record(sid, *whole)
+        assert first["recorded_count"] == 2
+        assert refusals(first) == {2: DICTATED_NOT_BOOLEAN}
+        resent = record(sid, *whole)
+        assert resent["recorded_count"] == 0
+        assert resent["skipped_duplicates"] == 2
+        assert refusals(resent) == {2: DICTATED_NOT_BOOLEAN}
+        assert len(loaded(sid).suggestions) == 4
+
+    def test_5_after_its_twins_coding_is_deleted_it_is_recorded(self,
+                                                                project):
+        sid = new_session()
+        [guid] = guids_of(record(sid, item()))
+        approve_and_apply(sid, [guid])
+        assert refusals(record(sid, dictated())) == {0: DICTATED_DUPLICATE}
+        deleted = json.loads(server.delete_coding(
+            coding_id=applied_ctids(sid)[guid]))
+        assert "error" not in deleted, deleted
+        assert loaded(sid).get_suggestion_by_guid(guid).status == "removed"
+        out = record(sid, dictated())
+        assert out["recorded_count"] == 1
+        assert out["recorded"][0]["dictated"] is True
+
+    def test_5_an_item_not_recorded_as_dictated_is_counted_whatever_its_twin(
+            self, project):
+        sid = new_session()
+        [applied] = guids_of(record(sid, item(STRESSED, "Coping")))
+        approve_and_apply(sid, [applied])
+        (pending, approved, rejected, pending_dictated,
+         rejected_dictated) = guids_of(record(
+             sid, item(), item(COPE, "Coping"), item(OPENING, "Stress"),
+             dictated(COPE, "Stress"), dictated(OPENING, "Coping")))
+        decide(sid, approve=[approved], reject=[rejected, rejected_dictated])
+        out = record(sid, item(), item(COPE, "Coping"),
+                     item(OPENING, "Stress", dictated=False),
+                     item(STRESSED, "Coping"), item(COPE, "Stress"),
+                     item(OPENING, "Coping"))
+        assert out["rejected"] == [] and out["recorded_count"] == 0
+        assert out["skipped_duplicates"] == 6
+
+    def test_5_replace_keeps_a_pending_item_recorded_as_dictated(self,
+                                                                 project):
+        sid = new_session()
+        kept, discarded = guids_of(record(sid, dictated(),
+                                          item(COPE, "Coping")))
+        out = record(sid, item(OPENING, "Stress"), replace=True)
+        assert out["replaced_pending"] == 1
+        statuses = {s.guid: s.status for s in loaded(sid).suggestions}
+        assert statuses[kept] == "pending" and discarded not in statuses
+        again = record(sid, dictated(), replace=True)
+        assert again["rejected"] == [] and again["recorded_count"] == 0
+        assert again["skipped_duplicates"] == 1
+        assert [s.guid for s in loaded(sid).suggestions
+                if s.dictated] == [kept]
+
+
+# =============================================================================
+# 6 and 7. THE APPROVAL'S MARK, AND THE FLAG KEPT
+# =============================================================================
+
+class TestTheFlagInTheSessionFile:
+
+    @pytest.mark.parametrize("flag", [True, False],
+                             ids=["flag-removed", "flag-added"])
+    def test_6_the_flag_changed_in_the_file_the_approval_no_longer_counts(
+            self, project, flag):
+        sid = new_session()
+        [guid] = guids_of(record(sid, item(dictated=flag)))
+        decide(sid, approve=[guid])
+
+        def change(entry):
+            if flag:
+                del entry[FIELD]
+            else:
+                entry[FIELD] = True
+        changed_in_its_file(sid, guid, change, approvals_marked_again=False)
+        session = loaded(sid)
+        assert session.get_suggestion_by_guid(guid).dictated is (not flag)
+        assert session.shown_status(
+            session.get_suggestion_by_guid(guid)) == "pending"
+        before, kept = codings(project), backups(project)
+        here = as_json(apply(sid))
+        assert [r["guid"] for r in here["not_approved_here"]] == [guid]
+        assert codings(project) == before and backups(project) == kept
+
+    def test_7_a_file_without_the_key_loads_reviews_and_applies(self,
+                                                                project):
+        sid = new_session()
+        [guid] = guids_of(record(sid, item()))
+        assert FIELD not in in_its_file(sid, guid)
+        assert loaded(sid).get_suggestion_by_guid(guid).dictated is False
+        assert f"(GUID: `{guid}`)" in call("review_suggestions",
+                                           coding_session_id=sid)
+        assert "Codings applied" in approve_and_apply(sid, [guid])
+
+    def test_7_edits_and_decisions_keep_the_flag(self, project):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated()))
+        edited = jcall("edit_suggestion", coding_session_id=sid,
+                       suggestion_guid=guid, segment_text="I feel stressed")
+        assert "error" not in edited, edited
+        assert in_its_file(sid, guid)[FIELD] is True
+        for decision in ({"approve": [guid]}, {"reopen": [guid]},
+                         {"reject": [guid]}, {"reopen": [guid]}):
+            decide(sid, **decision)
+            assert in_its_file(sid, guid)[FIELD] is True, decision
+        moved = jcall("edit_suggestion", coding_session_id=sid,
+                      suggestion_guid=guid, code_name="Coping",
+                      reading="interpretive")
+        assert "error" not in moved, moved
+        assert in_its_file(sid, guid)[FIELD] is True
+        assert "Codings applied" in approve_and_apply(sid, [guid])
+        [memo] = written_memos(project).values()
+        assert is_dictated(memo)
+        assert in_its_file(sid, guid)[FIELD] is True
+
+
+# =============================================================================
+# 8. THE READINGS AGREE
+# =============================================================================
+
+def readings_values():
+    """Memos to read: none, empty, the wording alone and followed by each
+    line end, in other letter case, with spaces, after the private
+    marker, beyond the first line, and values that are not text."""
+    values = [None, "", "x", "\n" + MARK, "x\n" + MARK, "#####" + MARK,
+              MARK + "#####private", MARK + ".", MARK + "s",
+              MARK + "\u2028x", MARK + "\x85x", MARK + "\tx",
+              b"", b"x", 42, 4.5]
+    for wording in DICTATED_MARKS:
+        values += [wording, wording.lower(), wording.upper(),
+                   " " + wording, wording + " ", wording + " \nx",
+                   wording.encode("utf-8"),
+                   (wording + "\nx").encode("utf-8")]
+        for end in ("\n", "\r\n", "\r"):
+            values += [wording + end, wording + end + "reason",
+                       wording + end + end + "Reading: explicit",
+                       wording.lower() + end + "x"]
+    return values
+
+
+class TestTheReadingsAgree:
+
+    def test_8_is_dictated_and_dictated_sql_agree_on_a_value(self):
+        sql, params = dictated_sql("ct")
+        with closing(sqlite3.connect(":memory:")) as conn:
+            for value in readings_values():
+                # the expression's parameters come first in the statement
+                [(found,)] = conn.execute(
+                    f"SELECT {sql} FROM (SELECT ? AS memo) AS ct",
+                    [*params, value]).fetchall()
+                assert bool(found) is is_dictated(value), repr(value)
+
+    def test_8_and_on_a_project_in_qualcoder_4_0s_format(self, tmp_path):
+        folder = tmp_path / "Study.qda"
+        new_project.write_project(folder, new_project.creation_statements(
+            "carol", new_project.about_line("0.15.5"),
+            new_project.creation_date()))
+        values = readings_values()
+        sql, params = dictated_sql("ct")
+        with closing(sqlite3.connect(str(folder / "data.qda"))) as conn:
+            conn.executemany(
+                "INSERT INTO code_text (cid, fid, pos0, pos1, owner, memo) "
+                "VALUES (1, 1, ?, ?, 'carol', ?)",
+                [(n, n + 1, value) for n, value in enumerate(values)])
+            conn.commit()
+            stored = dict(conn.execute("SELECT ctid, memo FROM code_text"))
+            marked = {ctid for (ctid,) in conn.execute(
+                f"SELECT ctid FROM code_text ct WHERE {sql}", params)}
+        assert len(stored) == len(values)
+        assert marked == {ctid for ctid, memo in stored.items()
+                          if is_dictated(memo)}
+        assert marked, "no value read as marked"
+
+    def test_8_has_dictated_mark_is_true_of_every_marked_text(self):
+        marked = [v for v in readings_values() if is_dictated(v)]
+        assert marked
+        for value in marked:
+            assert has_dictated_mark(value), repr(value)
+        for value in ("a dictated code, as she said", MARK + "s",
+                      MARK + ".", "#####" + MARK, None, 42):
+            assert not is_dictated(value) and not has_dictated_mark(
+                value), repr(value)
+
+
+# =============================================================================
+# 9. THE REVIEW
+# =============================================================================
+
+class TestTheReview:
+
+    def test_9_the_line_shows_for_an_item_recorded_as_dictated_only(
+            self, setup_server):
+        sid = new_session()
+        mine, other = guids_of(record(sid, dictated(),
+                                      item(COPE, "Coping")))
+        line = DICTATED_REVIEW_LINE.format(mark=MARK)
+        review = call("review_suggestions", coding_session_id=sid)
+        assert review.count(line) == 1
+        [block] = [b for b in review.split("=" * 70) if mine in b]
+        lines = block.splitlines()
+        status = next(n for n, text in enumerate(lines)
+                      if text.startswith("Status: "))
+        assert lines[status + 1] == line
+        [theirs] = [b for b in review.split("=" * 70) if other in b]
+        assert line not in theirs
+        alone = call("review_suggestions", coding_session_id=sid,
+                     suggestion_guids=[other])
+        assert line not in alone
+
+
+# =============================================================================
+# 10 and 11. THE APPLY'S ANSWER AND THE JOURNAL ENTRY
+# =============================================================================
+
+def the_line_of(answer, guid):
+    [line] = [text for text in answer.splitlines()
+              if f"guid={guid})" in text]
+    return line
+
+
+class TestAlreadyInTheProject:
+
+    def test_10_a_coding_not_marked_keeps_its_memo_and_is_said_so(
+            self, project):
+        first = new_session()
+        approve_and_apply(first, guids_of(record(first, item())))
+        memos, before, kept = (written_memos(project), codings(project),
+                               backups(project))
+        second = new_session()
+        [guid] = guids_of(record(second, dictated()))
+        out = approve_and_apply(second, [guid])
+        assert "Nothing to write" in out, out
+        assert the_line_of(out, guid).endswith(DICTATED_FOUND_UNMARKED)
+        assert DICTATED_FOUND_MARKED not in out
+        assert codings(project) == before and backups(project) == kept
+        assert written_memos(project) == memos
+        assert loaded(second).get_suggestion_by_guid(
+            guid).status == "applied"
+
+    def test_10_a_coding_its_own_apply_wrote_is_said_to_be_marked(
+            self, project, monkeypatch):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated()))
+        decide(sid, approve=[guid])
+        with monkeypatch.context() as patch:
+            patch.setattr(server.session_manager, "save_session", failing)
+            out = apply(sid)
+        assert server.APPLIED_SESSION_NOT_SAVED.split("{reason}")[0] in out
+        memos = written_memos(project)
+        assert list(memos.values()) == [
+            MARK + "\n\n" + EXPLICIT + "\n\nreason for Stress"]
+        assert in_its_file(sid, guid)["status"] == "approved"
+        before, kept = codings(project), backups(project)
+        again = apply(sid)
+        assert "Nothing to write" in again, again
+        assert the_line_of(again, guid).endswith(DICTATED_FOUND_MARKED)
+        assert DICTATED_FOUND_UNMARKED not in again
+        assert codings(project) == before and backups(project) == kept
+        assert written_memos(project) == memos
+
+    def test_10_beside_a_coding_written_in_the_same_batch(self, project):
+        first = new_session()
+        approve_and_apply(first, guids_of(record(first, item())))
+        second = new_session()
+        found, written = guids_of(record(second, dictated(),
+                                         dictated(COPE, "Coping")))
+        out = approve_and_apply(second, [found, written])
+        assert "Successfully Applied: 1 codings" in out, out
+        assert the_line_of(out, found).endswith(DICTATED_FOUND_UNMARKED)
+        # the closing sentence counts the codings this batch wrote
+        assert DICTATED_MEMOS_BEGIN.format(n=1, mark=MARK) in out
+
+
+class TestTheApplysAnswerAndTheJournal:
+
+    @pytest.mark.parametrize("use", [True, False],
+                             ids=["labels-on", "labels-off"])
+    def test_11_a_batch_without_codings_recorded_as_dictated_as_merged(
+            self, project, use):
+        if not use:
+            assert labels(False)["reading_labels"] == "off"
+        sid = new_session()
+        reading = "explicit" if use else None
+        guids = guids_of(record(sid, item(reading=reading),
+                                item(COPE, "Coping", reading=reading)))
+        out = approve_and_apply(sid, guids)
+        ctids = applied_ctids(sid)
+        lines = out.splitlines()
+        for guid, code in zip(guids, ("Stress", "Coping")):
+            assert f"  - {code} (ctid={ctids[guid]})" in lines, out
+        assert MERGED_CLOSING[use].format(owner=AI_CODER) in lines, out
+        for words in (DICTATED_WRITTEN_LINE, DICTATED_MEMOS_LABELS_ON,
+                      DICTATED_MEMOS_LABELS_OFF,
+                      DICTATED_MEMOS_BEGIN.split("{n}")[0]):
+            assert words not in out, words
+        [entry] = batch_entries()
+        entry_lines = entry["content"].split("\n")
+        batch = entry_lines.index(LINES["batch"].format(codings=2, files=1,
+                                                        codes=2))
+        assert not any(text.startswith(LINES["dictated"].split("{")[0])
+                       for text in entry_lines)
+        assert batch + 1 < len(entry_lines)
+
+    @pytest.mark.parametrize("use", [True, False],
+                             ids=["labels-on", "labels-off"])
+    def test_11_a_batch_with_codings_recorded_as_dictated_says_so(
+            self, project, use):
+        if not use:
+            assert labels(False)["reading_labels"] == "off"
+        sid = new_session()
+        reading = "explicit" if use else None
+        mine, other = guids_of(record(sid, dictated(reading=reading),
+                                      item(COPE, "Coping",
+                                           reading=reading)))
+        out = approve_and_apply(sid, [mine, other])
+        ctids = applied_ctids(sid)
+        lines = out.splitlines()
+        assert (f"  - Stress (ctid={ctids[mine]})"
+                + DICTATED_WRITTEN_LINE) in lines, out
+        assert f"  - Coping (ctid={ctids[other]})" in lines, out
+        closing_sentence = (
+            f"All codings are attributed to '{AI_CODER}'. "
+            + (DICTATED_MEMOS_LABELS_ON if use else DICTATED_MEMOS_LABELS_OFF)
+            + DICTATED_MEMOS_BEGIN.format(n=1, mark=MARK))
+        assert closing_sentence in lines, out
+        # what the sentences say is true of the batch
+        memos = memos_by_ctid(project)
+        assert is_dictated(memos[ctids[mine]])
+        assert not is_dictated(memos[ctids[other]])
+        after_the_line = memos[ctids[mine]].split("\n\n", 1)[1]
+        for memo in (after_the_line, memos[ctids[other]]):
+            assert memo.startswith("Reading: ") is use, memo
+        [entry] = batch_entries()
+        entry_lines = entry["content"].split("\n")
+        batch = entry_lines.index(LINES["batch"].format(codings=2, files=1,
+                                                        codes=2))
+        assert entry_lines[batch + 1] == LINES["dictated"].format(count=1)
+
+
+# =============================================================================
+# 12. THE REFI-QDA EXPORTS
+# =============================================================================
+
+class TestTheExports:
+
+    def test_12_a_project_export_begins_with_the_line(self, project,
+                                                       tmp_path):
+        sid = new_session()
+        [guid] = guids_of(record(sid, dictated(
+            reasoning="she said <yes> & left")))
+        approve_and_apply(sid, [guid])
+        target = tmp_path / "p.qdpx"
+        assert jcall("export_refi_qda", output_path=str(target))[
+            "success"] is True
+        assert (MARK + "\n\n" + EXPLICIT + "\n\nshe said <yes> & left"
+                in descriptions_of(target))
+        with zipfile.ZipFile(target) as z:
+            assert b"she said &lt;yes&gt; &amp; left" in z.read(
+                "project.qde")
+
+    def test_12_a_session_export_puts_it_after_the_status(self,
+                                                          setup_server,
+                                                          tmp_path):
+        sid = new_session()
+        record(sid, dictated(), item(COPE, "Coping"))
+        target = tmp_path / "s.qdpx"
+        assert jcall("export_refi_qda", output_path=str(target),
+                     coding_session_id=sid)["success"] is True
+        descriptions = descriptions_of(target)
+        [mine] = [d for d in descriptions if "reason for Stress" in d]
+        status, line, reading, reason = mine.split("\n\n")
+        assert status.startswith("Status: ")
+        assert (line, reading, reason) == (MARK, EXPLICIT,
+                                           "reason for Stress")
+        [theirs] = [d for d in descriptions if "reason for Coping" in d]
+        assert not any(is_dictated(part) for part in theirs.split("\n\n"))

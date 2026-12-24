@@ -27,8 +27,9 @@
   stays inside that paragraph.** In a file without speaker labels, the
   offer for a passage opening a paragraph took in the last sentence of
   the paragraph before, in the review's preview of the offer and in the
-  passage `edit_suggestion` coded when the offer was taken. A passage
-  that is a whole paragraph is no longer offered a longer span that
-  reaches into the paragraphs either side.
-- A review of a long file takes less time: Exegete no longer splits the
-  whole file into sentences for each passage it shows.
+  suggestion's passage when the offer was taken with `edit_suggestion`.
+  A passage that is a whole paragraph is no longer offered a longer
+  span that reaches into the paragraphs either side.
+- A review of a long file takes less time: to find the text around a
+  passage in a long paragraph or turn, Exegete no longer splits the
+  whole file into sentences.

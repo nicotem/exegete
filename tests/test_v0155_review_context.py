@@ -22,6 +22,10 @@ Calls go through FastMCP's own call path, on the conftest's fixture
 project, with files of each test's own added to it.
 """
 
+from pathlib import Path
+
+import pytest
+
 import exegete.server as server
 from exegete import parts
 
@@ -190,6 +194,38 @@ class TestEachSideAtMost3000Characters:
         assert whole == []
         assert "**Passage, in part of its paragraph**" in review
         assert info["suggestions"][0]["context_before"] == "They pile up. "
+
+    def test_the_changelog_claims_it_for_the_text_around_alone(
+            self, setup_server, qualcoder_db_path, monkeypatch):
+        # (the review's major, fix round 1) a review naming five
+        # suggestions or fewer still splits the whole file into sentences,
+        # once for each passage, to work out its span offers: only the
+        # text around a passage no longer needs it, and the changelog
+        # fragment claims no more than that
+        others = [f"Sentence number {i} goes on about the week."
+                  for i in (1, 2)]
+        text = f"{FILLER}{PASSAGE} {' '.join(others)} {LONG}"
+        sid, guids, _, _ = reviewed(qualcoder_db_path, text, PASSAGE,
+                                    *others)
+        whole = []
+        real = server._sentence_spans_global
+        monkeypatch.setattr(server, "_sentence_spans_global",
+                            lambda fulltext: whole.append(1) or real(fulltext))
+        call("review_suggestions", coding_session_id=sid)
+        assert whole == []
+        named = call("review_suggestions", coding_session_id=sid,
+                     suggestion_guids=guids)
+        assert len(whole) == len(guids) == 3
+        assert named.count("**Passage, in part of its paragraph**") == 3
+        path = (Path(__file__).resolve().parent.parent / "changelog.d"
+                / "review-context-1.md")
+        if not path.is_file():
+            pytest.skip("assembled into CHANGELOG.md when the release is "
+                        "prepared")
+        fragment = " ".join(path.read_text(encoding="utf-8").split())
+        (claim,) = [sentence for sentence in fragment.split(". ")
+                    if "no longer splits the whole file" in sentence]
+        assert "the text around" in claim, claim
 
 
 class TestTheLongerOffer:

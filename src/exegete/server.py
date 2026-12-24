@@ -1082,7 +1082,11 @@ def _stop_after_interrupt():
     it was started in, during its start (`main`) or its run
     (`_ExegeteMCP.run`): one line, then status 130, the number a shell
     gives for Ctrl+C, through the interpreter's normal exit. It never
-    returns."""
+    returns. One case is Python's own: started with `python -m`, an
+    interrupt that landed in code Python ran from a string, such as the
+    classes anyio defines as the run begins, has Python end the process
+    by the signal once that exit is done. A shell shows 130 all the
+    same; the program that started Exegete sees the signal."""
     logger.info("Stopped by Ctrl+C")
     sys.exit(130)
 
@@ -1218,15 +1222,15 @@ class _ExegeteMCP(FastMCP):
         started in, makes asyncio's runner cancel the main task; a call
         that is running finishes first, since tools run on the loop. The
         KeyboardInterrupt that asyncio then raises ends Exegete here with
-        one line and status 130 (`_stop_after_interrupt`, which also ends
-        an interrupt during the start), through the interpreter's normal
-        exit. That exit waits for the
-        worker of an asked check for new versions, for up to about 18
-        seconds, but not for the weekly check, a daemon thread: cut as it
-        writes its record, that check leaves a temporary file of its own
-        in the state folder. No signal handler of Exegete's own, so a
-        second interrupt stays asyncio's: a KeyboardInterrupt wherever
-        the main thread is.
+        one line and status 130 through the interpreter's normal exit
+        (`_stop_after_interrupt`, which also ends an interrupt during the
+        start, and says when Python ends the process by the signal
+        instead). That exit waits for the worker of an asked check for
+        new versions, for up to about 18 seconds, but not for the weekly
+        check, a daemon thread: cut as it writes its record, that check
+        leaves a temporary file of its own in the state folder. No
+        signal handler of Exegete's own, so a second interrupt stays
+        asyncio's: a KeyboardInterrupt wherever the main thread is.
         """
         try:
             super().run(*args, **kwargs)

@@ -155,11 +155,12 @@ def test_how_it_works_explains_before_it_instructs():
             # marks, and the assistant writes in a step of its own
             # (the readability reading: one idea to a sentence; the
             # label is the one What you can do defines; v0.15.5: the
-            # review list kept in the project's folder, as from 0.15.4)
+            # review list kept in the project's folder, as from 0.15.4;
+            # any label, as the researcher can turn the labels off)
             "Suggested codings and proposed codes wait in a review list, "
             f"kept in the project's `{private_files.SESSIONS_FOLDER}` "
-            "folder. The assistant is told to show you each passage with "
-            "its label and its reason.",
+            "folder. The assistant is told to show you each passage, its "
+            "reason and any label.",
             "Other changes, such as making a code or writing a memo, are "
             "made at once.",
             # the approval, with its reason and its limit
@@ -411,7 +412,7 @@ def test_the_approval_steps_are_named_where_the_readme_points():
         "against what they said" in status
     # what the assistant is told to bring, said as an instruction (the
     # diagram of a coding's path)
-    assert "The assistant is told to show you each passage with" in readme
+    assert "The assistant is told to show you each passage," in readme
     install = _between(_flat("INSTALL.md"), "### Approving the AI's "
                        "suggestions", "## PDF and EPUB: the optional part")
     server._apply_toolset("full")

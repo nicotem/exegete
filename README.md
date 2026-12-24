@@ -73,9 +73,9 @@ participants' data put into one is published with it.
   passing their text through the conversation. You can also paste text
   in. Sort them into cases with attributes such as age, role or site.
 - **Code the documents you choose, with suggestions you approve.** Each
-  quotes the text word for word, which Exegete checks. The assistant
-  labels it explicit, when the passage states what the code names, or
-  interpretive, when the code rests on what the passage implies.
+  quotes the text word for word, which Exegete checks. By default the
+  assistant labels it explicit, when the passage states what the code
+  names, or interpretive, when the code rests on what the passage implies.
   Whether a code fits, and what a coding means, stays your judgement.
 - **Grow the codebook** with codes the assistant proposes, which
   Exegete creates once you approve them. Rename, recolour, move, merge
@@ -153,7 +153,7 @@ and the backups, does not depend on it.
 **When anything is written.** Reading changes nothing in your project.
 Suggested codings and proposed codes wait in a review list, kept in the
 project's `Exegete coding sessions` folder. The assistant is told to
-show you each passage with its label and its reason. Once you approve
+show you each passage, its reason and any label. Once you approve
 them, Exegete checks them again and takes a backup. Then it writes every
 approved coding, or none, under the AI coder name you chose. Other
 changes, such as making a code or writing a memo, are made at once. The
@@ -174,7 +174,7 @@ The assistant  reads the file through Exegete and suggests.
   ▼
 Review list    kept in your project's folder, not yet among
   │            its codings. The assistant is told to show you
-  │            each passage with its label and its reason
+  │            each passage, its reason and any label
   ▼
 You decide     approve, reject or reopen, in the conversation.
   │            The assistant passes it on: check the counts
@@ -526,8 +526,8 @@ EPUB, with libraries under the AGPL: INSTALL.md says more).
 
 | Tool set | Tools | Tool definitions | For | Default in |
 |---|---|---|---|---|
-| `full` | 79: every tool, creating a project included | about 218,000 characters, 54k tokens | hosted models, such as Claude or OpenAI's | every route |
-| `core` | 26: reading, searching, coding with your approval, memos, backups and undoing changes, without creating a project or bringing documents in | about 79,000 characters, 20k tokens | local models (LM Studio, a context of 32k or more) | none: set `EXEGETE_TOOLSET=core`, or the extension's switch "Limit Exegete to its small tool set" |
+| `full` | 80: every tool, creating a project included | about 217,000 characters, 54k tokens | hosted models, such as Claude or OpenAI's | every route |
+| `core` | 27: reading, searching, coding with your approval, memos, backups and undoing changes, without creating a project or bringing documents in | about 83,000 characters, 21k tokens | local models (LM Studio, a context of 32k or more) | none: set `EXEGETE_TOOLSET=core`, or the extension's switch "Limit Exegete to its small tool set" |
 
 A host sends every tool's definition (name, description and
 arguments) with each request, using that much of a model's context.

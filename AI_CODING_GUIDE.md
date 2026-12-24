@@ -276,8 +276,9 @@ Then the assistant:
    not the memo's private part ("Safety model", below);
 2. reads the files you named;
 3. records its suggestions in the session (`record_suggestions`). Each
-   suggestion has a reading, explicit or interpretive, and a reason.
-   "During a session", below, says what the two readings mean. Exegete
+   suggestion has a reason and, unless you have turned the reading
+   labels off, a reading, explicit or interpretive. "During a session",
+   below, says what the two readings mean. Exegete
    refuses a suggestion whose passage does not match the file's text,
    and says why.
 
@@ -802,7 +803,13 @@ Applied 12 codings (ctid 445-456)
    a measurement, and an interpretive reading can be exactly the one
    you want. It is yours to judge. The instruction is where you say
    what counts as stated for your study, for example "mark as
-   interpretive anything the participant does not say outright"
+   interpretive anything the participant does not say outright". You
+   can also ask the assistant to turn the labels off for the project
+   (`set_project_reading_labels`): suggestions are then recorded and
+   reviewed without one, and an applied coding's memo holds the reason
+   alone. Labels already recorded are kept. Once the labels are on
+   again, a suggestion recorded or approved while they were off is
+   refused at the apply until it is labelled and approved again
 3. **Counts**: the number of suggestions per code shows where to look
    before you read them one by one. A count of codings is not a count
    of participants, nor a measure of importance: one participant can

@@ -1077,6 +1077,16 @@ def current_resource_address(uri: Any) -> Any:
     return uri
 
 
+def _stop_after_interrupt():
+    """End Exegete after an interrupt, such as one Ctrl+C in the terminal
+    it was started in, during its start (`main`) or its run
+    (`_ExegeteMCP.run`): one line, then status 130, the number a shell
+    gives for Ctrl+C, through the interpreter's normal exit. It never
+    returns."""
+    logger.info("Stopped by Ctrl+C")
+    sys.exit(130)
+
+
 class _ExegeteMCP(FastMCP):
     """FastMCP, with every tool refusing an argument it does not declare
     (v0.14, server-wide) and true or false where it takes a number
@@ -1208,8 +1218,9 @@ class _ExegeteMCP(FastMCP):
         started in, makes asyncio's runner cancel the main task; a call
         that is running finishes first, since tools run on the loop. The
         KeyboardInterrupt that asyncio then raises ends Exegete here with
-        one line and status 130, the number a shell gives for Ctrl+C,
-        through the interpreter's normal exit. That exit waits for the
+        one line and status 130 (`_stop_after_interrupt`, which also ends
+        an interrupt during the start), through the interpreter's normal
+        exit. That exit waits for the
         worker of an asked check for new versions, for up to about 18
         seconds, but not for the weekly check, a daemon thread: cut as it
         writes its record, that check leaves a temporary file of its own
@@ -1220,8 +1231,7 @@ class _ExegeteMCP(FastMCP):
         try:
             super().run(*args, **kwargs)
         except KeyboardInterrupt:
-            logger.info("Stopped by Ctrl+C")
-            sys.exit(130)
+            _stop_after_interrupt()
 
     async def run_stdio_async(self) -> None:
         """The library's own (mcp 1.30.0, `FastMCP.run_stdio_async`), with

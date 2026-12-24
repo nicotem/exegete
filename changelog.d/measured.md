@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (78 tools) | 212,295 | 214,132 |
-| `core` (26 tools) | 78,430 | 78,208 |
+| `full` (78 tools) | 212,608 | 214,132 |
+| `core` (26 tools) | 78,672 | 78,208 |
 | The opening text | 2,044 | 2,047 |
-| The full brief | 33,432 | 14,630 |
+| The full brief | 33,484 | 14,630 |
 | The brief in `core` | 4,948 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -76,6 +76,20 @@ Python 3.13 with the libraries in `uv.lock`:
   instruction, of 303 characters in the description and 308 in its
   definition, where each of its five line breaks takes two. The sizes
   of `core`, which has no pseudonymisation tool, do not change.
+- The text around a passage in a long paragraph or turn adds 242
+  characters to each set, all in review_suggestions. Its description
+  gains a sentence: a paragraph or turn longer than both 1,500
+  characters and four times the passage is cut to one sentence either
+  side, from that paragraph or turn, with at most 3,000 characters a
+  side, and the review says how much is not shown. The description
+  grows from 1,337 characters to 1,575, and the other 4 are the
+  definition's escaping of its line breaks. get_coding_session_info's
+  description, in `full` alone, gains 70 characters, 71 in its
+  definition: the text around each passage it gives carries neither the
+  review's marks nor the speaker label the review adds. The full brief
+  is 52 characters longer, in the first sentence of its bullet on the
+  review, which now names the part of a paragraph or turn that the
+  review shows. The brief in `core` and the opening text do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

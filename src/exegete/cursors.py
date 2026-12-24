@@ -44,6 +44,11 @@ TAG_SEARCH_FILES = "sf"
 # the one cursor refusal, and the search starts again.
 TAG_SEARCH_CODED_TEXT = "sct2"
 TAG_CODED_SEGMENTS = "gcs"
+# review_suggestions (v0.15.5) answers in text, and its cursor is bound to
+# the session and the suggestions named alone: show_context,
+# context_sentences and limit choose how much a page shows, never which
+# list is walked, so they may change between pages
+TAG_REVIEW_SUGGESTIONS = "rs"
 
 CURSOR_TOO_LONG = "cursor is too long (limit 1024 characters)."
 # The running total a cursor carries is the caller's claim about the

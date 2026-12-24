@@ -955,7 +955,7 @@ reaches it four ways:
 - Through `read_brief()`, a tool in every tool set. Its description
   asks the assistant to call it once at the start of every
   conversation about a project. It returns the full brief, about
-  37,500 characters. In the `core` set, it returns the short version
+  38,300 characters. In the `core` set, it returns the short version
   instead. A paragraph follows it that sums up who the assistant is to
   be, the principles it works by and what stays in force even when you
   insist otherwise.
@@ -1164,9 +1164,9 @@ declares, and each tool's own description says what each one does.
 > Meant for local models, and optional elsewhere. An unknown value
 > stops Exegete at startup, with a message giving the valid values. Measured on Python 3.13 with the libraries in
 > `uv.lock` (the serialised tool definitions: name, description and
-> input schema), the definitions run to about 220,000 characters for
+> input schema), the definitions run to about 221,000 characters for
 > `full`, roughly 55k tokens at four characters per token, and about
-> 83,000 characters for `core`, roughly 21k tokens.
+> 84,000 characters for `core`, roughly 21k tokens.
 > [docs/snapshot/](docs/snapshot/) gives the exact figures, in
 > `sizes.json`, and what Exegete sends the assistant before a project
 > is open, with the brief, written again by `scripts/served_texts.py`

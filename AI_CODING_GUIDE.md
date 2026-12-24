@@ -442,7 +442,8 @@ When the assistant calls `apply_codings`, Exegete:
 5. Writes the rest as codings, all of them or none, each under the
    project's AI coder name
 6. Writes each coding's reading (explicit or interpretive) first in its
-   memo, then the reasoning
+   memo, then the reasoning, after the line "Dictated code" for a coding
+   recorded as dictated ("During a session", below)
 7. Reports the new codings' IDs, called ctids
 
 The answer then looks like this:
@@ -515,6 +516,8 @@ files you analysed. Each of the assistant's codings has the project's
 AI coder name as its owner, such as `AI Coding Assistant` if you chose
 that name. A coding's memo begins "Reading: explicit" or
 "Reading: interpretive", then gives the reasoning. The memo of a coding
+recorded as dictated begins with the line "Dictated code", then gives
+the reading line or, with the labels off, the reason. The memo of a coding
 applied by an earlier version of Exegete may give the reasoning alone
 or the reading alone, or be empty. One applied before 0.14 gives the
 reasoning, then a line such as "[AI Confidence: 0.85]", which Exegete
@@ -819,6 +822,31 @@ Applied 12 codings (ctid 445-456)
    the suggestions still pending from the last one
    (`record_suggestions(replace=true)`). If Exegete refuses every new
    suggestion, the pending ones stay
+5. **Codings you dictate**: when you name a passage and its code
+   yourself, with no suggestion first, the assistant records the coding
+   with `dictated` set to true, and your reason in your words, or "No
+   reason given.". You approve it as you would a suggestion. The applied
+   coding keeps the AI coder name, and its memo begins with the line
+   "Dictated code", which marks it as dictated by you. Exegete cannot
+   check who decided: the line records what the assistant reported. A
+   suggestion you change at review, however much, stays a suggestion:
+   to have it marked as dictated, reject it and dictate the coding
+   afresh. A wrong flag cannot be changed: reject the item, or delete
+   its applied coding, then have it recorded again in a new coding
+   session. A new pass with `replace` keeps items recorded as dictated.
+   Where you edit memos yourself, the line can be changed or removed,
+   and merging two codes, which keeps one coding where both hold the
+   same passage under the same coder name, or a pseudonymisation run
+   can take it away ("Can I pseudonymise transcripts that are already
+   coded?", below). An earlier version of Exegete (0.15.4 or before)
+   does not know the flag: it can apply such an item without the line,
+   and its save of a session drops the flag, after which this version
+   applies the item without the line too. You may prefer to apply the
+   codings you dictate before an earlier version opens the session. If
+   you use QualCoder, the note it shows when the pointer rests on a
+   coding gives the memo's first 150 characters: with the line, 75 of
+   them come before the reason after the explicit reading line, and 111
+   after the interpretive one
 
 ### Reviewing suggestions
 
@@ -856,6 +884,9 @@ Applied 12 codings (ctid 445-456)
    passage is exactly as it is in the file. You check whether it starts
    and ends where you want the coding to. Rather than reject a passage
    that is too short or too long, you can change it (step 3)
+5. **An item recorded as dictated**: the review says so, after its
+   status. If you did not dictate it, say so: it is rejected and
+   recorded again, as a suggestion, in a new coding session
 
 ### Over several sessions
 
@@ -1067,6 +1098,10 @@ coding's ctid.
 The rest are written as one batch. When every approved suggestion
 already exists, nothing is written and no backup is made. To compare
 the memos, ask for the codings with `get_coded_segments`.
+For an item recorded as dictated, the result says whether the coding
+already there is marked as dictated. If it is not, its memo stays as it
+was; to have it marked, delete that coding on your word, then have the
+item recorded again in a new coding session.
 
 ### "File ID X does not exist"
 
@@ -1322,6 +1357,12 @@ entry, inside the entry's own words ("Approved", "Already", "started"):
 read the whole-word count for them. A batch applied after a run, from
 a session started before it, writes that session's instruction into
 the journal again, names included; the run lists those sessions.
+
+The memo of a coding recorded as dictated begins with the line
+"Dictated code". Should one of its two words be a name on your list, a
+run with `rewrite_memos` rewrites it there, and the coding is no longer
+marked as dictated, unless "Dictated code" is given in `keep_phrases`,
+which goes with a mapping typed into the call.
 
 The names list and the backup each lead back from the pseudonyms to
 the real names on their own. The list pairs each name with its

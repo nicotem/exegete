@@ -9183,13 +9183,19 @@ def _passage_context(fulltext: str, start: int, end: int,
     return context
 
 
-def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str]:
-    """The text the review shows either side of a passage: the file's
-    own, with a mark where part of the paragraph or turn is not shown,
-    in the form of the earlier turn's cut, and a cut turn's speaker label
-    first (v0.15.5). get_coding_session_info gives the file's own text
+def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str, str]:
+    """The heading and the text the review shows either side of a
+    passage (v0.15.5): the file's own text, with a mark where part of the
+    paragraph or turn is not shown, in the form of the earlier turn's
+    cut, and a cut turn's speaker label first; the heading says when part
+    of it is not shown. get_coding_session_info gives the file's own text
     alone."""
     before, after, of = context["before"], context["after"], context["of"]
+    heading = (f"\n**Passage, in its {context['unit']}** (the coded words "
+               f"between ⟦ and ⟧):")
+    if context.get("left_before") or context.get("left_after"):
+        heading = (f"\n**Passage, in part of its {of}** (the coded words "
+                   f"between ⟦ and ⟧, with up to one sentence either side):")
     if context.get("left_before"):
         before = (f"[… {context['left_before']:,} characters of this {of} "
                   f"not shown …] {before}")
@@ -9198,7 +9204,7 @@ def _context_as_shown(context: Dict[str, Any]) -> Tuple[str, str]:
     if context.get("left_after"):
         after = (f"{after} [… {context['left_after']:,} characters of this "
                  f"{of} not shown …]")
-    return before, after
+    return heading, before, after
 
 
 def _contexts_for_display(session: AICodingSession,
@@ -9695,15 +9701,8 @@ def review_suggestions(
                 "one before it is shown too):")
             output.append(f"```\n{context['turn_before']}\n```")
         if context is not None and (context["before"] or context["after"]):
-            before, after = _context_as_shown(context)
-            if context.get("left_before") or context.get("left_after"):
-                output.append(f"\n**Passage, in part of its "
-                              f"{context['of']}** (the coded words between "
-                              f"⟦ and ⟧, with up to one sentence either "
-                              f"side):")
-            else:
-                output.append(f"\n**Passage, in its {context['unit']}** "
-                              f"(the coded words between ⟦ and ⟧):")
+            heading, before, after = _context_as_shown(context)
+            output.append(heading)
             output.append(f"```\n{before}⟦{sugg.segment_text}⟧{after}\n```")
         else:
             output.append(f"\n**Passage:**")

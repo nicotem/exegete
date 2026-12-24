@@ -3,7 +3,7 @@
     "brief_characters": 5275,
     "opening_text_characters": 2045,
     "tool_count": 27,
-    "tool_definitions_characters": 82895,
+    "tool_definitions_characters": 83720,
     "tools": {
       "apply_codings": {
         "definition_characters": 2721,
@@ -62,8 +62,8 @@
         "description_characters": 2726
       },
       "record_suggestions": {
-        "definition_characters": 5483,
-        "description_characters": 4877
+        "definition_characters": 6308,
+        "description_characters": 5687
       },
       "restore_backup": {
         "definition_characters": 4119,
@@ -117,10 +117,10 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 37534,
+    "brief_characters": 38272,
     "opening_text_characters": 2045,
     "tool_count": 80,
-    "tool_definitions_characters": 219942,
+    "tool_definitions_characters": 220767,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -347,8 +347,8 @@
         "description_characters": 1209
       },
       "record_suggestions": {
-        "definition_characters": 5483,
-        "description_characters": 4877
+        "definition_characters": 6308,
+        "description_characters": 5687
       },
       "rename_case": {
         "definition_characters": 2474,

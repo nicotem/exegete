@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 219,942 | 214,132 |
-| `core` (27 tools) | 82,895 | 78,208 |
+| `full` (80 tools) | 220,767 | 214,132 |
+| `core` (27 tools) | 83,720 | 78,208 |
 | The opening text | 2,045 | 2,047 |
-| The full brief | 37,534 | 14,630 |
+| The full brief | 38,272 | 14,630 |
 | The brief in `core` | 5,275 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -173,6 +173,22 @@ Python 3.13 with the libraries in `uv.lock`:
   rule 6 now gives each suggestion its reason and, if labels are on, its
   label, and the brief's passages on the labels say what holds while
   they are off.
+- The mark of a coding recorded as dictated adds 825 characters to
+  each set, all in record_suggestions, which is in both. Its
+  description grows by 810: 805 for the entry of its new argument,
+  `dictated`, which is true only for a coding the researcher dictated,
+  never for a suggestion, and says what happens to a suggestion
+  changed at review and to a wrong flag, and 5 in the entry for
+  `replace`, which now keeps pending suggestions recorded as dictated.
+  The other 15 are the definition's escaping of the entry's 13 line
+  breaks and two quotation marks. The full brief is 738 characters
+  longer: a bullet of 477 in its section on how changes happen, on
+  recording a coding the researcher dictates; a sentence of 224 at the
+  end of its seventh principle, on saying in a sentence, unasked, when
+  a dictated coding has a real problem; and 37 in its section on
+  approval, where no one has judged the passages the assistant did not
+  suggest "and the researcher did not dictate". The brief in `core`
+  and the opening text do not change.
 - Python 3.11 and 3.12 now send the descriptions as 3.13 does, without
   the indentation they kept from Exegete's source code, so the 0.15.5
   figures above are what every Python is sent. On Python 3.11, 0.15.4

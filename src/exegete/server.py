@@ -9753,9 +9753,11 @@ def edit_suggestion(
                 "error": f"file_id {sugg.file_id} no longer exists or is "
                          f"not a text source"
             })
-        for label, v in (("start_pos", start_pos), ("end_pos", end_pos)):
+        # A name of its own: `label` is the reading given, which this
+        # loop once overwrote with "end_pos" (v0.15.5)
+        for argument, v in (("start_pos", start_pos), ("end_pos", end_pos)):
             if v is not None and (not isinstance(v, int) or isinstance(v, bool)):
-                return json.dumps({"error": f"{label} must be an integer"})
+                return json.dumps({"error": f"{argument} must be an integer"})
         if segment_text is not None:
             if not isinstance(segment_text, str) or not segment_text.strip():
                 return json.dumps({

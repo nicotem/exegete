@@ -6278,6 +6278,11 @@ Under stale_sessions_with_work_to_apply it lists those with
 suggestions or proposals still to apply. Tell the researcher, since
 those session files hold the real names until delete_coding_session
 removes them, and the project's backups and copies keep their copies.
+The result also lists under stale_sessions_with_names_in_instruction
+the sessions whose instruction holds a name from this run's mapping,
+read as the residue reads (inside a longer word and in any case):
+apply_codings copies a session's instruction into the project's
+journal with each batch it writes.
 
 What it is for: it helps manage what the researcher shares with other
 people (a colleague, a second coder, an export). For what an

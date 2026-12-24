@@ -597,12 +597,12 @@ is asked to read Exegete's short brief at the start of each
 conversation, about 1,200 tokens. The schema and the short brief leave
 about 11k tokens of 32k for your transcript excerpts and conversation.
 At 16k the schema alone would not fit. For the full tool set, `full`,
-whose schema alone is about 53,000 tokens, you could set 64k. In
-`full`, the assistant is asked to read Exegete's full brief, on how to
-work with you, at the start of each conversation. It is about 9,000
-tokens. The schema and the brief together leave only a few thousand
-tokens of 64k for your excerpts and conversation. A larger context
-leaves more, if the model and your computer's memory allow it.
+whose schema alone is about 53,000 tokens, you could set 64k. In `full`,
+the assistant is asked to read Exegete's full brief, on how to work with
+you, at the start of each conversation. It is about 9,000 tokens. The
+schema and the brief together leave less than 4,000 tokens of 64k for
+your excerpts and conversation, which is little to work in. A larger
+context leaves more, if the model and your computer's memory allow it.
 
 **Step 5. Add Exegete.** Open the Program tab in the right sidebar,
 click Install, then Edit mcp.json, and add these lines (LM Studio
@@ -907,7 +907,7 @@ file in parts of at most 40,000 bytes, though a part can be longer when
 long memos, or many codings, annotations or a case's excerpts, come with
 it. So with a model Codex does not list, a part loses its middle. The
 full brief that `read_brief` returns is about 35,200 bytes, so with such
-a model it loses nearly two thirds from its middle. What is lost
+a model it loses about two thirds from its middle. What is lost
 includes its section on working with the project only through
 Exegete's tools. In the small tool set, `read_brief` returns about
 4,900 bytes, which reach the model whole. Asking for fewer results,

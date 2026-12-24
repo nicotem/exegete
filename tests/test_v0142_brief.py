@@ -813,10 +813,16 @@ def test_the_lengths_the_documents_give_are_the_briefs():
                       guide) == [f"{round(small_bytes, -2):,}"]
     assert "and 12,000 bytes to others" in guide
     assert small_bytes < 12000 < full_bytes
-    # "nearly two thirds" lost, and section 3 among it however Codex
-    # divides the 12,000 bytes it keeps between the two ends
-    assert "it loses nearly two thirds from its middle" in guide
-    assert 0.6 < (full_bytes - 12000) / full_bytes < 2 / 3
+    # "about two thirds" lost, and section 3 among it however Codex
+    # divides the 12,000 bytes it keeps between the two ends. The words
+    # hold while the full brief is between 35,000 and 38,000 bytes, where
+    # the part left out is 66 to 68 per cent of it (the session's words,
+    # fix round 2: "nearly two thirds" turned false above 36,000)
+    assert "it loses about two thirds from its middle" in guide
+    assert "nearly two thirds" not in guide
+    lost = (full_bytes - 12000) / full_bytes
+    assert 35000 <= full_bytes <= 38000, full_bytes
+    assert (35000 - 12000) / 35000 <= lost <= (38000 - 12000) / 38000
     start = len(server.BRIEF_FULL[:server.BRIEF_FULL.index(
         "## 3. Only through these tools")].encode("utf-8"))
     end = len(server.BRIEF_FULL[:server.BRIEF_FULL.index(

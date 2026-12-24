@@ -95,4 +95,5 @@
   descriptions of `start_coding_session` and `record_suggestions` are
   brought to the measurement. The Terminal guide's advice on a context
   of 32k now also counts the short brief that the assistant reads at the
-  start.
+  start. Its advice on 64k now says that the full set and the full brief
+  leave less than 4,000 tokens of it, which is little to work in.

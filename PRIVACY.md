@@ -143,14 +143,13 @@ officer will ask, and the summary above depends on them:
   tested with Exegete. "Assistants that open files by themselves",
   below, says what narrows the others' reach. A local model keeps the
   data on your computer, unless LM Studio's LM Link loads the model on
-  another computer ("Rung 4").
-- **Web searches.** A search the assistant makes sends what goes into
-  it to a search service, beyond your AI provider. Exegete's texts ask
-  the assistant to ask you before a participant's words or details go
-  into one, but Exegete cannot see or stop a search. Your ethics
-  application or data-management plan can say whether the assistant
-  may search the web, and what may go into a search ("Web searches",
-  under "How your data flows").
+  another computer ("Rung 4"). A web search the assistant makes sends
+  what goes into it to a search service, beyond your AI provider.
+  Exegete's texts ask the assistant to ask you before a participant's
+  words or details go into one, but Exegete cannot see or stop a
+  search. Your ethics application or data-management plan can say
+  whether the assistant may search the web, and what may go into a
+  search ("Web searches", under "How your data flows").
 - **What stays on the computer, and for how long.** Copies stay on the
   computer you work on, and "Files Exegete keeps on your computer",
   below, says how long each stays:

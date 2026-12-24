@@ -365,16 +365,21 @@ class TestTheDocuments:
         assert ("A search sends what you put in it to a third party"
                 in BRIEF)
         assert "web" not in server.BRIEF_SHORT_SMALL_SET.lower()
-        # A line in the summary and one in the checklist (fix round 1)
+        # The summary and the checklist name searches (fix round 1); the
+        # checklist in its item on the assistant, so that its ten questions
+        # keep their order (test_v0142_docs)
         summary = privacy[privacy.index("## Where your data goes, in short"):
                           privacy.index("## What this means for research")]
         assert "**A web search the assistant makes** sends what goes into it " \
             "to a search service as well as to your AI provider." in summary
         checklist = privacy[privacy.index("## Before you use real participant"):
                             privacy.index("## How your data flows")]
-        assert "**Web searches.** A search the assistant makes sends what " \
-            "goes into it to a search service, beyond your AI provider." \
-            in checklist
+        item = checklist[checklist.index("- **Which assistant, and whether "
+                                         "it opens files by itself.**"):]
+        item = item[:item.index("- **", 4)]
+        assert "A web search the assistant makes sends what goes into it to " \
+            "a search service, beyond your AI provider." in item
+        assert "Exegete cannot see or stop a search" in item
 
     def test_tools_md_says_what_the_brief_asks_of_reading_without_codes(
             self):
@@ -391,6 +396,8 @@ class TestTheDocuments:
                       "When you leave the choice to it, the brief asks it to "
                       "read the file without its codings, still using your "
                       "codebook, and to tell you so.",
+                      "It also asks it to tell you that it can read the file "
+                      "with your codings in view, and to do so if you want.",
                       "An answer without codes also asks it to tell you that "
                       "it read the file this way."):
             assert words in paragraph, words
@@ -398,6 +405,8 @@ class TestTheDocuments:
         assert "Work out with the researcher what is best" in section_10
         assert ("you read the file without the codings already made on it, "
                 "still use the codebook") in section_10
+        assert ("tell the researcher that you can also read the file with "
+                "their codings in view, and do so if they want") in section_10
         assert ("Tell the researcher that you read it this way."
                 in _flat(server.WITHOUT_CODES_NOTE))
         for text in (BRIEF, _flat(server.WITHOUT_CODES_NOTE),

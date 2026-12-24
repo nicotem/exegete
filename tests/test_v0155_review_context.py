@@ -18,6 +18,9 @@ text alone, as before. The "longer" span offered for a passage in a long
 paragraph keeps to that paragraph too, in the review's preview and when
 applied.
 
+The heading says when a side was cut where no sentence end was read,
+and a passage across a paragraph break is shown in its paragraphs.
+
 Calls go through FastMCP's own call path, on the conftest's fixture
 project, with files of each test's own added to it.
 """
@@ -198,10 +201,11 @@ class TestEachSideAtMost3000Characters:
     def test_the_changelog_claims_it_for_the_text_around_alone(
             self, setup_server, qualcoder_db_path, monkeypatch):
         # (the review's major, fix round 1) a review naming five
-        # suggestions or fewer still splits the whole file into sentences,
-        # once for each passage, to work out its span offers: only the
-        # text around a passage no longer needs it, and the changelog
-        # fragment claims no more than that
+        # suggestions or fewer still works out its span offers from the
+        # whole file's sentences: only the text around a passage no longer
+        # needs them, and the changelog fragment claims no more than that.
+        # With the offers left out, a review naming them splits no file
+        # whole either, whatever the offers cost
         others = [f"Sentence number {i} goes on about the week."
                   for i in (1, 2)]
         text = f"{FILLER}{PASSAGE} {' '.join(others)} {LONG}"
@@ -213,9 +217,11 @@ class TestEachSideAtMost3000Characters:
                             lambda fulltext: whole.append(1) or real(fulltext))
         call("review_suggestions", coding_session_id=sid)
         assert whole == []
+        monkeypatch.setattr(server, "_compute_span_alternatives",
+                            lambda *args, **kwargs: [])
         named = call("review_suggestions", coding_session_id=sid,
                      suggestion_guids=guids)
-        assert len(whole) == len(guids) == 3
+        assert whole == []
         assert named.count("**Passage, in part of its paragraph**") == 3
         path = (Path(__file__).resolve().parent.parent / "changelog.d"
                 / "review-context-1.md")
@@ -276,3 +282,46 @@ def test_the_description_gives_the_codes_figures():
     review = " ".join(tools["review_suggestions"].description.split())
     assert f"longer than both {server._PARAGRAPH_CAP:,} characters" in review
     assert f"{server._CONTEXT_SIDE_CAP:,} characters a side" in review
+
+
+class TestWhatTheHeadingSays:
+
+    def test_characters_where_no_sentence_end_is_read(self, setup_server,
+                                                      qualcoder_db_path):
+        # (Part 1's review, point 5) a side cut where no sentence end was
+        # read is not counted in sentences
+        half = "我们每天都在工作" * 1250
+        unpunctuated = "and then we carried on with the work " * 200
+        for file_id, text, passage in (
+                (32, f"{half}压力很大{half}", "压力很大"),
+                (33, f"{unpunctuated}{PASSAGE[:-1]} {unpunctuated}",
+                 PASSAGE[:-1])):
+            sid, _, review, _ = reviewed(qualcoder_db_path, text, passage,
+                                         file_id=file_id)
+            (heading,) = [line for line in review.splitlines()
+                          if line.startswith("**Passage")]
+            assert "in part of its paragraph" in heading
+            assert (f"{server._CONTEXT_SIDE_CAP:,} characters either "
+                    f"side") in heading
+            assert "sentence" not in heading
+
+    def test_a_passage_across_a_paragraph_break(self, setup_server,
+                                                qualcoder_db_path):
+        # (Part 1's review, point 8) its unit is the paragraphs it spans
+        passage = "The last words of one.\n\nThe first words of the next."
+        for file_id, text in ((34, f"We met. {passage} We left."),
+                              (35, f"{LONG} {passage} {LONG}")):
+            _, _, review, _ = reviewed(qualcoder_db_path, text, passage,
+                                       file_id=file_id)
+            (heading,) = [line for line in review.splitlines()
+                          if line.startswith("**Passage")]
+            assert "paragraphs**" in heading, heading
+            if file_id == 35:
+                shown = (len(text) - len(passage)) // 2 - 45
+                assert "in part of its paragraphs" in heading
+                assert review.count(mark(shown, "paragraph").replace(
+                    "this paragraph", "these paragraphs")) == 2
+                assert "this paragraph" not in review
+            else:
+                assert "[…" not in review and "in its paragraphs" in heading
+

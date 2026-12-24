@@ -29,7 +29,8 @@
   An earlier version of Exegete (0.15.4 or before) ignores the setting:
   it asks for labels and writes them into memos, and its save of a
   session drops the record that an approval was given while the labels
-  were off.
+  were off, after which this version no longer counts that approval
+  until it is given again.
 - The brief follows the choice: rule 6 of the opening text now reads
   "Give each suggestion its reason and, if labels are on, its label.
   Never give a score.", and the brief's passages on the labels say what

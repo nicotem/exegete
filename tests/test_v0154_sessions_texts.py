@@ -224,15 +224,19 @@ class TestTheServedTexts:
             server.restore_backup)
 
     def test_pseudonymise_source_names_the_copies(self):
-        """pseudonymise_source's paragraph on the stale sessions ends by
-        saying that the project's backups and copies keep copies of the
-        session files, which hold the real names."""
+        """pseudonymise_source's paragraph on the stale sessions says, in
+        its sentence on delete_coding_session, that the project's backups
+        and copies keep copies of the session files, which hold the real
+        names. From 0.15.5 one sentence follows it, the last: the list of
+        the sessions whose instruction holds a name."""
         description = _description("pseudonymise_source")
         paragraph = description[description.index("After the run"):]
         paragraph = paragraph[:paragraph.index("What it is for")]
-        last = _sentences(paragraph.strip())[-1]
-        assert "delete_coding_session" in last
-        assert "backups" in last and "copies" in last, last
+        sentences = _sentences(paragraph.strip())
+        said = next(s for s in sentences if "delete_coding_session" in s)
+        assert "backups" in said and "copies" in said, said
+        assert sentences.index(said) == len(sentences) - 2, sentences
+        assert "stale_sessions_with_names_in_instruction" in sentences[-1]
 
     def test_the_help_overview_says_where_sessions_are_kept(self):
         """explain_ai_coding_tools' overview names the project's sessions

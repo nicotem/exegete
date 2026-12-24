@@ -37,9 +37,9 @@
   help's topic on grounding now say that a web search sends what goes
   into it to a third party. The assistant is told to ask you before a
   participant's words or details go into a search. PRIVACY.md says who
-  receives a search, and gives searches a line in its summary and in
-  its checklist. It also says that in the small tool set the request
-  to ask first comes in the description of `read_file_with_codings`,
+  receives a search, and names searches in its summary and in its
+  checklist. It also says that in the small tool set the request to
+  ask first comes in the description of `read_file_with_codings`,
   since the short brief there says nothing of searches.
 - **Editing the names list is your step.** The answers that send
   someone to open, fix or edit `pseudonyms.json` or the names file now

@@ -175,20 +175,27 @@ it is fixed. Describe it there without copying data, as above.
    maintainer reads a red run that day. It is red too when the
    comparison cannot take the functions it runs from that code, as when
    they have moved there. It is red as well when a statement it leaves
-   out of their file binds or stores into a value they use; calls the
-   file's own code, a method of one of its values or a builtin such as
-   `globals` that reaches a module's names, a decorator counting as a
-   call; hands that code to a call, or one of the file's values to a
-   call other than a builtin or a method of a literal; builds a class on
-   a base, or with a metaclass, of the file's own; or is of another kind
-   than a docstring, `pass`, an import, a definition, an assignment to
-   names, a `try` block of imports, or a block that runs only for a type
-   checker or when the file is run as a program. Its step summary then
-   says what changed and where. The comparison does not read every way
-   the file's code can run as the file is imported, such as an operator
-   or a builtin used on an object of one of the file's classes, what a
-   library's code does there, or an assignment in the file to a name the
-   comparison gives by hand.
+   out of their file binds or stores into a value they use; calls code
+   defined at the file's top (a function or class bound directly there,
+   not inside a block), a method of a value bound there or a builtin
+   such as `globals` that reaches a module's names, a decorator counting
+   as a call; hands such a function or class to a call, or a value bound
+   there to a call other than a builtin or a method of a literal; builds
+   a class on a base, or with a metaclass, bound directly at the file's
+   top; or is of another kind than a docstring, `pass`, an import, a
+   definition, an assignment to names, a `try` block of imports, or a
+   block that runs only for a type checker or when the file is run as a
+   program. Its step summary then says what changed and where. The
+   comparison does not read every way the file's code can run as the
+   file is imported, such as what a `try` block of imports defines (a
+   function or class that it defines and calls or uses there, or a name
+   the comparison gives by hand), code reached through a module such as
+   `sys.modules` or with `getattr`, a lambda or a method handed inside
+   another expression, an operator or a builtin used on an object of one
+   of the file's classes, a builtin that changes a value handed to it
+   (as `frozenset` uses up an iterator), what a library's code does
+   there, or an assignment in the file to a name the comparison gives by
+   hand.
 
    A change to a workflow, to `pyproject.toml` or to `uv.lock` also runs
    once on the full tier, on its own branch, before it is merged. To

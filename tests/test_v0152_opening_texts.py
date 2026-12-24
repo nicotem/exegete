@@ -112,10 +112,14 @@ def test_quickstart_quotes_the_line_exegete_prints_as_it_stops():
                     "not on this branch yet; the merge brings it")
     quoted = re.findall(r"`([^`]+)`", _stop_paragraph())
     assert quoted, _stop_paragraph()
-    # Exegete's own run ends an interrupt with that line
-    run = inspect.getsource(server._ExegeteMCP.run)
+    # Exegete's own run ends an interrupt with that line, and since
+    # v0.15.5 its start too: the line is written in one place, which the
+    # run calls
+    stop = inspect.getsource(server._stop_after_interrupt)
     for line in quoted:
-        assert f'"{line}"' in run, (line, run)
+        assert f'"{line}"' in stop, (line, stop)
+    assert "_stop_after_interrupt()" in inspect.getsource(
+        server._ExegeteMCP.run)
 
 
 # ---------------------------------------------------------------------------

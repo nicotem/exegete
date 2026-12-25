@@ -26,6 +26,8 @@ v0.15's. What this file pins:
   checked to be past the cut, so the list cannot rot;
 - which tools carry each rule, so a rule dropped from a tool is seen;
 - the opening text fits;
+- record_suggestions' entry for `dictated` ends within the first 4,096
+  characters, which Claude Code keeps today (v0.15.5);
 - the fourteen descriptions this release reordered, each with a rule
   now before the text it was moved past, as the CHANGELOG says. (Until
   v0.15.2 every description was also held to the words it served, by a
@@ -56,6 +58,15 @@ import exegete.server as server  # noqa: E402
 # it now keeps 4,096 (16,384 through its tool search), and 2,048 is kept
 # as a margin (whole-branch review of v0.15.0, round 1)
 CUT = 2048
+
+# Claude Code keeps the first 4,096 characters of a tool description
+# today. record_suggestions' entry for `dictated`, which a model reads
+# whole before it sets the flag, ends within them in every tool set
+# (v0.15.5); a host that keeps 2,048 gets none of it until the
+# descriptions are shortened. The entry's first and last words
+KEPT = 4096
+DICTATED_ENTRY = ("dictated (bool, default false):",
+                  "then record it again in a new coding session.")
 
 # name: (kind, first words, last words, or None for the end of the
 # paragraph, or "." for the end of the sentence)
@@ -438,6 +449,20 @@ class TestTheRulesSitWithinTheCut:
         for mode, (_, instructions) in served.items():
             assert instructions
             assert len(instructions) <= CUT, mode
+
+    def test_the_entry_for_dictated_ends_within_4096_characters(
+            self, served):
+        first, last = DICTATED_ENTRY
+        for mode, (tools, _) in served.items():
+            d = tools["record_suggestions"]
+            starts = [m.start() for m in re.finditer(_words(first), d)]
+            assert len(starts) == 1, mode
+            stop = re.compile(_words(last)).search(d, starts[0])
+            assert stop is not None, mode
+            assert stop.end() <= KEPT, (
+                f"record_suggestions ({mode}): the entry for dictated ends "
+                f"at character {stop.end()}, past the 4,096 Claude Code "
+                f"keeps")
 
 
 # The descriptions this release reworded on how Exegete describes itself

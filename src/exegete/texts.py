@@ -3599,12 +3599,11 @@ Args:
         much, is still counted as an approved suggestion; to have
         it counted as dictated, they reject it and dictate the
         coding afresh. Its reasoning is the researcher's reason, in
-        their words, or "No reason given.", not the grounds
-        Grounding asks you to give for a suggestion. Exegete cannot
-        check who decided. A wrong flag cannot be changed: reject
-        the item, or delete its applied coding (delete_coding) on
-        the researcher's word, then record it again in a new coding
-        session.
+        their words, or "No reason given.", not a suggestion's
+        grounds. Exegete cannot check who decided. A wrong flag
+        cannot be changed: on the researcher's word, reject the
+        item or delete its applied coding, then record it again in
+        a new coding session.
         The text shown around each suggestion at review is read
         from the file; context_before and context_after are not
         taken (a value sent is set aside, and the answer says so)

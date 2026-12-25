@@ -27,7 +27,8 @@ v0.15's. What this file pins:
 - which tools carry each rule, so a rule dropped from a tool is seen;
 - the opening text fits;
 - record_suggestions' entry for `dictated` ends within the first 4,096
-  characters, which Claude Code keeps today (v0.15.5);
+  characters, which Claude Code keeps today (v0.15.5), and so does
+  compare_coders' entry for `passages`;
 - the fourteen descriptions this release reordered, each with a rule
   now before the text it was moved past, as the CHANGELOG says. (Until
   v0.15.2 every description was also held to the words it served, by a

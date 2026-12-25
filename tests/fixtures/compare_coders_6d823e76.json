@@ -1,0 +1,2311 @@
+{
+ "answers": {
+  "a person and the AI coder name": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "TestCoder",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "TestCoder": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "codings_left_out": {
+    "coder_a": 0,
+    "coder_b": 4
+   },
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [
+    {
+     "coded_by": "TestCoder",
+     "file_id": 2,
+     "file_name": "notes.txt"
+    }
+   ],
+   "group_a": "all",
+   "group_b": "ai_assisted",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "1 file(s) in scope hold text codings by only one of the two coders (files_coded_by_one_coder_only). Every character there counts as 'not coded' for the other, who may never have coded the file: that is not a decision. Narrow file_ids to the files both coders worked on.",
+    "Under an AI coder name, the codings compared are those not marked as dictated: as Exegete writes them, the suggestions the person approved (and perhaps edited), and any the person dictated before Exegete marked such codings. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "4 coding(s) under 'AI Coding Assistant' in the codes and files compared are marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"dictated\"."
+   ],
+   "overall": {
+    "differing_passages": 5,
+    "mean_of_codes": {
+     "codes_included": 4,
+     "kappa_cohen": 0.1757,
+     "kappa_qualcoder": 0.1608
+    },
+    "pooled": {
+     "agree_coded_only_pct": 32.1,
+     "agreement_pct": 88.04,
+     "codes_pooled": 4,
+     "items": 460,
+     "kappa_cohen": 0.4225,
+     "kappa_qualcoder": 0.2944
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 10,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 25,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 78.26,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 25,
+     "coded_b": 0,
+     "differing_passages": 2,
+     "disagreement_pct": 21.74,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 90,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 100.0,
+      "agreement_pct": 94.87,
+      "kappa": 0.5604,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 100.0,
+         "agreement_pct": 94.87,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 24,
+         "disagreement_pct": 5.13,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.5604,
+         "single_coded": 0,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 78.26
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 94.78,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 6,
+     "differing_passages": 1,
+     "disagreement_pct": 5.22,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 109,
+     "uncoded_pct": 94.78
+    },
+    {
+     "a_only": 5,
+     "agree_coded_only_pct": 65.0,
+     "agreement_pct": 87.83,
+     "b_only": 9,
+     "both": 26,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 31,
+     "coded_b": 35,
+     "differing_passages": 1,
+     "disagreement_pct": 12.17,
+     "dual_coded_pct": 22.61,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.703,
+     "kappa_qualcoder": 0.6432,
+     "neither": 75,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 64.0,
+      "agreement_pct": 69.23,
+      "kappa": 0.1951,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 64.0,
+         "agreement_pct": 69.23,
+         "characters": 78,
+         "coded0": 31,
+         "coded1": 55,
+         "disagreement_pct": 30.77,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.1951,
+         "single_coded": 9,
+         "uncoded": 38,
+         "uncoded_pct": 48.72
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 65.22
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "a person and the AI coder name, all": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "TestCoder",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "TestCoder": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability."
+   ],
+   "overall": {
+    "differing_passages": 5,
+    "mean_of_codes": {
+     "codes_included": 4,
+     "kappa_cohen": 0.3739,
+     "kappa_qualcoder": 0.3519
+    },
+    "pooled": {
+     "agree_coded_only_pct": 55.43,
+     "agreement_pct": 91.09,
+     "codes_pooled": 4,
+     "items": 460,
+     "kappa_cohen": 0.6609,
+     "kappa_qualcoder": 0.5417
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 10,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 5,
+     "agree_coded_only_pct": 80.0,
+     "agreement_pct": 95.65,
+     "b_only": 0,
+     "both": 20,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 25,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 4.35,
+     "dual_coded_pct": 17.39,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.8623,
+     "kappa_qualcoder": 0.8,
+     "neither": 90,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 100.0,
+      "agreement_pct": 94.87,
+      "kappa": 0.5604,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 100.0,
+         "agreement_pct": 94.87,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 24,
+         "disagreement_pct": 5.13,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.5604,
+         "single_coded": 0,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 78.26
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 94.78,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 6,
+     "differing_passages": 1,
+     "disagreement_pct": 5.22,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 109,
+     "uncoded_pct": 94.78
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 60.78,
+     "agreement_pct": 82.61,
+     "b_only": 20,
+     "both": 31,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 31,
+     "coded_b": 51,
+     "differing_passages": 2,
+     "disagreement_pct": 17.39,
+     "dual_coded_pct": 26.96,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.6331,
+     "kappa_qualcoder": 0.6078,
+     "neither": 64,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 64.0,
+      "agreement_pct": 69.23,
+      "kappa": 0.1951,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 64.0,
+         "agreement_pct": 69.23,
+         "characters": 78,
+         "coded0": 31,
+         "coded1": 55,
+         "disagreement_pct": 30.77,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.1951,
+         "single_coded": 9,
+         "uncoded": 38,
+         "uncoded_pct": 48.72
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 55.65
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "a person and the AI coder name, dictated": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "TestCoder",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "TestCoder": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "codings_left_out": {
+    "coder_a": 0,
+    "coder_b": 3
+   },
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [],
+   "group_a": "all",
+   "group_b": "dictated",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "Codings marked as dictated are compared: the assistant reported that the person named each passage and code, in a conversation the assistant shaped, and they carry the AI coder name because they were written through it. Against a coder's own codings they show one judgement reached two ways only if that coder is the person who dictated them. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "3 coding(s) under 'AI Coding Assistant' in the codes and files compared are not marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"ai_assisted\"."
+   ],
+   "overall": {
+    "differing_passages": 4,
+    "mean_of_codes": {
+     "codes_included": 3,
+     "kappa_cohen": 0.4588,
+     "kappa_qualcoder": 0.4186
+    },
+    "pooled": {
+     "agree_coded_only_pct": 51.95,
+     "agreement_pct": 89.28,
+     "codes_pooled": 3,
+     "items": 345,
+     "kappa_cohen": 0.6205,
+     "kappa_qualcoder": 0.506
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 10,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 5,
+     "agree_coded_only_pct": 80.0,
+     "agreement_pct": 95.65,
+     "b_only": 0,
+     "both": 20,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 25,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 4.35,
+     "dual_coded_pct": 17.39,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.8623,
+     "kappa_qualcoder": 0.8,
+     "neither": 90,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 100.0,
+      "agreement_pct": 94.87,
+      "kappa": 0.5604,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 100.0,
+         "agreement_pct": 94.87,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 24,
+         "disagreement_pct": 5.13,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.5604,
+         "single_coded": 0,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 78.26
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 11,
+     "agree_coded_only_pct": 47.62,
+     "agreement_pct": 80.87,
+     "b_only": 11,
+     "both": 20,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 31,
+     "coded_b": 31,
+     "differing_passages": 2,
+     "disagreement_pct": 19.13,
+     "dual_coded_pct": 17.39,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.5142,
+     "kappa_qualcoder": 0.4559,
+     "neither": 73,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 64.0,
+      "agreement_pct": 69.23,
+      "kappa": 0.1951,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 64.0,
+         "agreement_pct": 69.23,
+         "characters": 78,
+         "coded0": 31,
+         "coded1": 55,
+         "disagreement_pct": 30.77,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.1951,
+         "single_coded": 9,
+         "uncoded": 38,
+         "uncoded_pct": 48.72
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 63.48
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "a person and the AI coder name, dictated, the file unreadable": {
+   "error": "ai_group \"dictated\" cannot be applied: this project's AI coder name file (exegete.json in the project folder) could not be read, so not every AI coder name this project has used is known, and the group could be applied to one name and not to another. Leave ai_group out, or set it to \"all\", to compare every coding under each name."
+  },
+  "a person and the AI coder name, the file unreadable": {
+   "ai_coder_name": null,
+   "ai_coder_name_source": "unset",
+   "coder_a": "TestCoder",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "TestCoder": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "No group was applied: this project's AI coder name file (exegete.json in the project folder) could not be read, so not every AI coder name this project has used is known, and a group could be applied to one name and not to another. Every coding under each name is compared (group_a and group_b are \"all\")."
+   ],
+   "overall": {
+    "differing_passages": 5,
+    "mean_of_codes": {
+     "codes_included": 4,
+     "kappa_cohen": 0.3739,
+     "kappa_qualcoder": 0.3519
+    },
+    "pooled": {
+     "agree_coded_only_pct": 55.43,
+     "agreement_pct": 91.09,
+     "codes_pooled": 4,
+     "items": 460,
+     "kappa_cohen": 0.6609,
+     "kappa_qualcoder": 0.5417
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 10,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 5,
+     "agree_coded_only_pct": 80.0,
+     "agreement_pct": 95.65,
+     "b_only": 0,
+     "both": 20,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 25,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 4.35,
+     "dual_coded_pct": 17.39,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.8623,
+     "kappa_qualcoder": 0.8,
+     "neither": 90,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 100.0,
+      "agreement_pct": 94.87,
+      "kappa": 0.5604,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 100.0,
+         "agreement_pct": 94.87,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 24,
+         "disagreement_pct": 5.13,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.5604,
+         "single_coded": 0,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 78.26
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 94.78,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 6,
+     "differing_passages": 1,
+     "disagreement_pct": 5.22,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 109,
+     "uncoded_pct": 94.78
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 60.78,
+     "agreement_pct": 82.61,
+     "b_only": 20,
+     "both": 31,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 31,
+     "coded_b": 51,
+     "differing_passages": 2,
+     "disagreement_pct": 17.39,
+     "dual_coded_pct": 26.96,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.6331,
+     "kappa_qualcoder": 0.6078,
+     "neither": 64,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 64.0,
+      "agreement_pct": 69.23,
+      "kappa": 0.1951,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 64.0,
+         "agreement_pct": 69.23,
+         "characters": 78,
+         "coded0": 31,
+         "coded1": 55,
+         "disagreement_pct": 30.77,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.1951,
+         "single_coded": 9,
+         "uncoded": 38,
+         "uncoded_pct": 48.72
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 55.65
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "a person and the AI coder name, the list unreadable": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "TestCoder",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "TestCoder": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "No group was applied: this project's AI coder name file (exegete.json in the project folder) holds a list of earlier AI coder names that could not be read, so not every AI coder name this project has used is known, and a group could be applied to one name and not to another. Every coding under each name is compared (group_a and group_b are \"all\")."
+   ],
+   "overall": {
+    "differing_passages": 5,
+    "mean_of_codes": {
+     "codes_included": 4,
+     "kappa_cohen": 0.3739,
+     "kappa_qualcoder": 0.3519
+    },
+    "pooled": {
+     "agree_coded_only_pct": 55.43,
+     "agreement_pct": 91.09,
+     "codes_pooled": 4,
+     "items": 460,
+     "kappa_cohen": 0.6609,
+     "kappa_qualcoder": 0.5417
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 10,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 5,
+     "agree_coded_only_pct": 80.0,
+     "agreement_pct": 95.65,
+     "b_only": 0,
+     "both": 20,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 25,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 4.35,
+     "dual_coded_pct": 17.39,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.8623,
+     "kappa_qualcoder": 0.8,
+     "neither": 90,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 100.0,
+      "agreement_pct": 94.87,
+      "kappa": 0.5604,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 100.0,
+         "agreement_pct": 94.87,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 24,
+         "disagreement_pct": 5.13,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.5604,
+         "single_coded": 0,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 78.26
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 94.78,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 6,
+     "differing_passages": 1,
+     "disagreement_pct": 5.22,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 109,
+     "uncoded_pct": 94.78
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 60.78,
+     "agreement_pct": 82.61,
+     "b_only": 20,
+     "both": 31,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 31,
+     "coded_b": 51,
+     "differing_passages": 2,
+     "disagreement_pct": 17.39,
+     "dual_coded_pct": 26.96,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": 0.6331,
+     "kappa_qualcoder": 0.6078,
+     "neither": 64,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 64.0,
+      "agreement_pct": 69.23,
+      "kappa": 0.1951,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 64.0,
+         "agreement_pct": 69.23,
+         "characters": 78,
+         "coded0": 31,
+         "coded1": 55,
+         "disagreement_pct": 30.77,
+         "dual_coded": 16,
+         "dual_coded_pct": 20.51,
+         "kappa": 0.1951,
+         "single_coded": 9,
+         "uncoded": 38,
+         "uncoded_pct": 48.72
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 55.65
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "two AI coder names": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "Model A",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "Model A": "ai_this_server"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "codings_left_out": {
+    "coder_a": 3,
+    "coder_b": 4
+   },
+   "files_coded_by_neither": 1,
+   "files_coded_by_one_coder_only": [],
+   "group_a": "ai_assisted",
+   "group_b": "ai_assisted",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "Under an AI coder name, the codings compared are those not marked as dictated: as Exegete writes them, the suggestions the person approved (and perhaps edited), and any the person dictated before Exegete marked such codings. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "3 coding(s) under 'Model A' in the codes and files compared are marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"dictated\".",
+    "4 coding(s) under 'AI Coding Assistant' in the codes and files compared are marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"dictated\"."
+   ],
+   "overall": {
+    "differing_passages": 4,
+    "mean_of_codes": {
+     "codes_included": 2,
+     "kappa_cohen": -0.0782,
+     "kappa_qualcoder": -0.0154
+    },
+    "pooled": {
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 77.83,
+     "codes_pooled": 2,
+     "items": 230,
+     "kappa_cohen": -0.0752,
+     "kappa_qualcoder": -0.0255
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 37.5,
+      "agreement_pct": 82.05,
+      "kappa": 0.1916,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 37.5,
+         "agreement_pct": 82.05,
+         "characters": 78,
+         "coded0": 10,
+         "coded1": 24,
+         "disagreement_pct": 17.95,
+         "dual_coded": 6,
+         "dual_coded_pct": 7.69,
+         "kappa": 0.1916,
+         "single_coded": 10,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 94.78,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 0,
+     "coded_b": 6,
+     "differing_passages": 1,
+     "disagreement_pct": 5.22,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 109,
+     "uncoded_pct": 94.78
+    },
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 60.87,
+     "b_only": 35,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 10,
+     "coded_b": 35,
+     "differing_passages": 3,
+     "disagreement_pct": 39.13,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": -0.1564,
+     "kappa_qualcoder": -0.0308,
+     "neither": 70,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 29.31,
+      "agreement_pct": 47.44,
+      "kappa": 0.2852,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 29.31,
+         "agreement_pct": 47.44,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 55,
+         "disagreement_pct": 52.56,
+         "dual_coded": 17,
+         "dual_coded_pct": 21.79,
+         "kappa": 0.2852,
+         "single_coded": 41,
+         "uncoded": 20,
+         "uncoded_pct": 25.64
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 60.87
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "two AI coder names, all": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "Model A",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "Model A": "ai_this_server"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [
+    {
+     "coded_by": "AI Coding Assistant",
+     "file_id": 2,
+     "file_name": "notes.txt"
+    }
+   ],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "1 file(s) in scope hold text codings by only one of the two coders (files_coded_by_one_coder_only). Every character there counts as 'not coded' for the other, who may never have coded the file: that is not a decision. Narrow file_ids to the files both coders worked on.",
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability."
+   ],
+   "overall": {
+    "differing_passages": 6,
+    "mean_of_codes": {
+     "codes_included": 3,
+     "kappa_cohen": 0.1071,
+     "kappa_qualcoder": 0.1426
+    },
+    "pooled": {
+     "agree_coded_only_pct": 12.12,
+     "agreement_pct": 74.78,
+     "codes_pooled": 3,
+     "items": 345,
+     "kappa_cohen": 0.0921,
+     "kappa_qualcoder": 0.0856
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 50.0,
+     "agreement_pct": 91.3,
+     "b_only": 10,
+     "both": 10,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 10,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 8.7,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.623,
+     "kappa_qualcoder": 0.5,
+     "neither": 95,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 37.5,
+      "agreement_pct": 82.05,
+      "kappa": 0.1916,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 37.5,
+         "agreement_pct": 82.05,
+         "characters": 78,
+         "coded0": 10,
+         "coded1": 24,
+         "disagreement_pct": 17.95,
+         "dual_coded": 6,
+         "dual_coded_pct": 7.69,
+         "kappa": 0.1916,
+         "single_coded": 10,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 82.61
+    },
+    {
+     "a_only": 4,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 4,
+     "coded_b": 6,
+     "differing_passages": 2,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": -0.0436,
+     "kappa_qualcoder": -0.0611,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 18,
+     "agree_coded_only_pct": 2.9,
+     "agreement_pct": 41.74,
+     "b_only": 49,
+     "both": 2,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 20,
+     "coded_b": 51,
+     "differing_passages": 3,
+     "disagreement_pct": 58.26,
+     "dual_coded_pct": 1.74,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": -0.258,
+     "kappa_qualcoder": -0.0111,
+     "neither": 46,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 29.31,
+      "agreement_pct": 47.44,
+      "kappa": 0.2852,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 29.31,
+         "agreement_pct": 47.44,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 55,
+         "disagreement_pct": 52.56,
+         "dual_coded": 17,
+         "dual_coded_pct": 21.79,
+         "kappa": 0.2852,
+         "single_coded": 41,
+         "uncoded": 20,
+         "uncoded_pct": 25.64
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 40.0
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "two AI coder names, dictated": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "Model A",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "Model A": "ai_this_server"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "codings_left_out": {
+    "coder_a": 1,
+    "coder_b": 3
+   },
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [
+    {
+     "coded_by": "AI Coding Assistant",
+     "file_id": 2,
+     "file_name": "notes.txt"
+    }
+   ],
+   "group_a": "dictated",
+   "group_b": "dictated",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "1 file(s) in scope hold text codings by only one of the two coders (files_coded_by_one_coder_only). Every character there counts as 'not coded' for the other, who may never have coded the file: that is not a decision. Narrow file_ids to the files both coders worked on.",
+    "Codings marked as dictated are compared: the assistant reported that the person named each passage and code, in a conversation the assistant shaped, and they carry the AI coder name because they were written through it. Against a coder's own codings they show one judgement reached two ways only if that coder is the person who dictated them. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "1 coding(s) under 'Model A' in the codes and files compared are not marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"ai_assisted\".",
+    "3 coding(s) under 'AI Coding Assistant' in the codes and files compared are not marked as dictated and were left out, since under an AI coder name the two kinds are compared apart (codings_left_out). To compare every coding under the name, call again with ai_group \"all\"; to compare those instead, with \"ai_assisted\"."
+   ],
+   "overall": {
+    "differing_passages": 5,
+    "mean_of_codes": {
+     "codes_included": 3,
+     "kappa_cohen": 0.1572,
+     "kappa_qualcoder": 0.1549
+    },
+    "pooled": {
+     "agree_coded_only_pct": 15.38,
+     "agreement_pct": 84.06,
+     "codes_pooled": 3,
+     "items": 345,
+     "kappa_cohen": 0.19,
+     "kappa_qualcoder": 0.1192
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 50.0,
+     "agreement_pct": 91.3,
+     "b_only": 10,
+     "both": 10,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 10,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 8.7,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.623,
+     "kappa_qualcoder": 0.5,
+     "neither": 95,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 37.5,
+      "agreement_pct": 82.05,
+      "kappa": 0.1916,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 37.5,
+         "agreement_pct": 82.05,
+         "characters": 78,
+         "coded0": 10,
+         "coded1": 24,
+         "disagreement_pct": 17.95,
+         "dual_coded": 6,
+         "dual_coded_pct": 7.69,
+         "kappa": 0.1916,
+         "single_coded": 10,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 82.61
+    },
+    {
+     "a_only": 4,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 96.52,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 4,
+     "coded_b": 0,
+     "differing_passages": 1,
+     "disagreement_pct": 3.48,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.0,
+     "kappa_qualcoder": 0.0,
+     "neither": 111,
+     "uncoded_pct": 96.52
+    },
+    {
+     "a_only": 10,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 64.35,
+     "b_only": 31,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 10,
+     "coded_b": 31,
+     "differing_passages": 3,
+     "disagreement_pct": 35.65,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": -0.1514,
+     "kappa_qualcoder": -0.0352,
+     "neither": 74,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 29.31,
+      "agreement_pct": 47.44,
+      "kappa": 0.2852,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder. These values take in every coding under each name, the codings this comparison left out included, as QualCoder's report reads a name.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 29.31,
+         "agreement_pct": 47.44,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 55,
+         "disagreement_pct": 52.56,
+         "dual_coded": 17,
+         "dual_coded_pct": 21.79,
+         "kappa": 0.2852,
+         "single_coded": 41,
+         "uncoded": 20,
+         "uncoded_pct": 25.64
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 64.35
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "two AI coder names, dictated, the list unreadable": {
+   "error": "ai_group \"dictated\" cannot be applied: this project's AI coder name file (exegete.json in the project folder) holds a list of earlier AI coder names that could not be read, so not every AI coder name this project has used is known, and the group could be applied to one name and not to another. Leave ai_group out, or set it to \"all\", to compare every coding under each name."
+  },
+  "two AI coder names, the file unreadable": {
+   "ai_coder_name": null,
+   "ai_coder_name_source": "unset",
+   "coder_a": "Model A",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "Model A": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [
+    {
+     "coded_by": "AI Coding Assistant",
+     "file_id": 2,
+     "file_name": "notes.txt"
+    }
+   ],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "1 file(s) in scope hold text codings by only one of the two coders (files_coded_by_one_coder_only). Every character there counts as 'not coded' for the other, who may never have coded the file: that is not a decision. Narrow file_ids to the files both coders worked on.",
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "No group was applied: this project's AI coder name file (exegete.json in the project folder) could not be read, so not every AI coder name this project has used is known, and a group could be applied to one name and not to another. Every coding under each name is compared (group_a and group_b are \"all\")."
+   ],
+   "overall": {
+    "differing_passages": 6,
+    "mean_of_codes": {
+     "codes_included": 3,
+     "kappa_cohen": 0.1071,
+     "kappa_qualcoder": 0.1426
+    },
+    "pooled": {
+     "agree_coded_only_pct": 12.12,
+     "agreement_pct": 74.78,
+     "codes_pooled": 3,
+     "items": 345,
+     "kappa_cohen": 0.0921,
+     "kappa_qualcoder": 0.0856
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 50.0,
+     "agreement_pct": 91.3,
+     "b_only": 10,
+     "both": 10,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 10,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 8.7,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.623,
+     "kappa_qualcoder": 0.5,
+     "neither": 95,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 37.5,
+      "agreement_pct": 82.05,
+      "kappa": 0.1916,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 37.5,
+         "agreement_pct": 82.05,
+         "characters": 78,
+         "coded0": 10,
+         "coded1": 24,
+         "disagreement_pct": 17.95,
+         "dual_coded": 6,
+         "dual_coded_pct": 7.69,
+         "kappa": 0.1916,
+         "single_coded": 10,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 82.61
+    },
+    {
+     "a_only": 4,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 4,
+     "coded_b": 6,
+     "differing_passages": 2,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": -0.0436,
+     "kappa_qualcoder": -0.0611,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 18,
+     "agree_coded_only_pct": 2.9,
+     "agreement_pct": 41.74,
+     "b_only": 49,
+     "both": 2,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 20,
+     "coded_b": 51,
+     "differing_passages": 3,
+     "disagreement_pct": 58.26,
+     "dual_coded_pct": 1.74,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": -0.258,
+     "kappa_qualcoder": -0.0111,
+     "neither": 46,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 29.31,
+      "agreement_pct": 47.44,
+      "kappa": 0.2852,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 29.31,
+         "agreement_pct": 47.44,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 55,
+         "disagreement_pct": 52.56,
+         "dual_coded": 17,
+         "dual_coded_pct": 21.79,
+         "kappa": 0.2852,
+         "single_coded": 41,
+         "uncoded": 20,
+         "uncoded_pct": 25.64
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 40.0
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  },
+  "two AI coder names, the list unreadable": {
+   "ai_coder_name": "AI Coding Assistant",
+   "ai_coder_name_source": "project",
+   "coder_a": "Model A",
+   "coder_b": "AI Coding Assistant",
+   "coder_roles": {
+    "AI Coding Assistant": "ai_this_server",
+    "Model A": "human_or_unknown"
+   },
+   "coder_roles_note": "Labels, not facts about who typed: ai_this_server means the name is one that this project keeps, or kept, for what was written through the assistant, which says nothing of whose judgement it was (group_a and group_b say which of its codings are compared); known_ai_assistant is the name QualCoder 4.0's own assistant writes under, and human_or_unknown is everything else.",
+   "files_coded_by_neither": 0,
+   "files_coded_by_one_coder_only": [
+    {
+     "coded_by": "AI Coding Assistant",
+     "file_id": 2,
+     "file_name": "notes.txt"
+    }
+   ],
+   "group_a": "all",
+   "group_b": "all",
+   "method": {
+    "agree_coded_only_pct": "QualCoder's Agree coded only %: both / (both + a_only + b_only), the Jaccard index of the two coders' character sets.",
+    "agreement_pct": "QualCoder's Agree %: (both + neither) / N, the observed agreement Po.",
+    "differing_passages": "A differing passage is a stretch of one file, for one code, made of the characters either side coded, joined where they overlap or touch, that the two sides did not both code throughout.",
+    "kappa_cohen": "Cohen's kappa on the 2x2 table over all characters in scope: Po = (both + neither) / N; Pe = (coded_a/N)(coded_b/N) + ((N - coded_a)/N)((N - coded_b)/N). Sensitive to the amount of uncoded text (prevalence).",
+    "kappa_qualcoder": "QualCoder's 'Kappa' column reproduced from the same counts (reports.py:1140-1151 at QualCoder master 9bddf17): computed over the characters at least one coder coded, with chance agreement taken as the product of the two coders' yes-proportions and no-proportions. It is not Cohen's kappa; it lies within 0.07 below the Jaccard index (agree_coded_only_pct / 100) and equals it when one coder's characters are a subset of the other's.",
+    "overall": "Not shown by QualCoder. pooled treats every (code, character) pair as one item over codes with at least one coding in scope; mean_of_codes is the unweighted mean over codes where the kappa is defined.",
+    "rounding": "Percentages to 2 decimals and kappas to 4, with QualCoder's expressions, so values match its report exactly where the counts match."
+   },
+   "notes": [
+    "1 file(s) in scope hold text codings by only one of the two coders (files_coded_by_one_coder_only). Every character there counts as 'not coded' for the other, who may never have coded the file: that is not a decision. Narrow file_ids to the files both coders worked on.",
+    "Everything under an AI coder name is compared: the suggestions the person approved (and perhaps edited) and any codings marked as dictated. The assistant may have read each file with read_file_with_codings before suggesting, which gives it every visible coder's codings. The agreement is not between independent coders; do not report it as intercoder reliability.",
+    "No group was applied: this project's AI coder name file (exegete.json in the project folder) holds a list of earlier AI coder names that could not be read, so not every AI coder name this project has used is known, and a group could be applied to one name and not to another. Every coding under each name is compared (group_a and group_b are \"all\")."
+   ],
+   "overall": {
+    "differing_passages": 6,
+    "mean_of_codes": {
+     "codes_included": 3,
+     "kappa_cohen": 0.1071,
+     "kappa_qualcoder": 0.1426
+    },
+    "pooled": {
+     "agree_coded_only_pct": 12.12,
+     "agreement_pct": 74.78,
+     "codes_pooled": 3,
+     "items": 345,
+     "kappa_cohen": 0.0921,
+     "kappa_qualcoder": 0.0856
+    }
+   },
+   "per_code": [
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": null,
+     "agreement_pct": 100.0,
+     "b_only": 0,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 4,
+     "code_name": "Calm",
+     "coded_a": 0,
+     "coded_b": 0,
+     "differing_passages": 0,
+     "disagreement_pct": 0.0,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 0,
+     "kappa_cohen": null,
+     "kappa_note": "undefined: neither coder applied this code in the selected scope (no variance)",
+     "kappa_qualcoder": null,
+     "neither": 115,
+     "uncoded_pct": 100.0
+    },
+    {
+     "a_only": 0,
+     "agree_coded_only_pct": 50.0,
+     "agreement_pct": 91.3,
+     "b_only": 10,
+     "both": 10,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 2,
+     "code_name": "Coping",
+     "coded_a": 10,
+     "coded_b": 20,
+     "differing_passages": 1,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 8.7,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": 0.623,
+     "kappa_qualcoder": 0.5,
+     "neither": 95,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 37.5,
+      "agreement_pct": 82.05,
+      "kappa": 0.1916,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 37.5,
+         "agreement_pct": 82.05,
+         "characters": 78,
+         "coded0": 10,
+         "coded1": 24,
+         "disagreement_pct": 17.95,
+         "dual_coded": 6,
+         "dual_coded_pct": 7.69,
+         "kappa": 0.1916,
+         "single_coded": 10,
+         "uncoded": 58,
+         "uncoded_pct": 74.36
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 82.61
+    },
+    {
+     "a_only": 4,
+     "agree_coded_only_pct": 0.0,
+     "agreement_pct": 91.3,
+     "b_only": 6,
+     "both": 0,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 3,
+     "code_name": "Hope",
+     "coded_a": 4,
+     "coded_b": 6,
+     "differing_passages": 2,
+     "disagreement_pct": 8.7,
+     "dual_coded_pct": 0.0,
+     "files_in_scope": 2,
+     "files_with_codings": 1,
+     "kappa_cohen": -0.0436,
+     "kappa_qualcoder": -0.0611,
+     "neither": 105,
+     "uncoded_pct": 91.3
+    },
+    {
+     "a_only": 18,
+     "agree_coded_only_pct": 2.9,
+     "agreement_pct": 41.74,
+     "b_only": 49,
+     "both": 2,
+     "category": "Category A",
+     "characters": 115,
+     "code_id": 1,
+     "code_name": "Stress",
+     "coded_a": 20,
+     "coded_b": 51,
+     "differing_passages": 3,
+     "disagreement_pct": 58.26,
+     "dual_coded_pct": 1.74,
+     "files_in_scope": 2,
+     "files_with_codings": 2,
+     "kappa_cohen": -0.258,
+     "kappa_qualcoder": -0.0111,
+     "neither": 46,
+     "qualcoder_report_values": {
+      "agree_coded_only_pct": 29.31,
+      "agreement_pct": 47.44,
+      "kappa": 0.2852,
+      "note": "QualCoder's Coder comparison report counts a character once per segment, so overlapping segments of the same code by the same coder change its numbers; the values above are what QualCoder would show. compare_coders counts each character once per coder.",
+      "per_file": [
+       {
+        "file_id": 1,
+        "values": {
+         "agree_coded_only_pct": 29.31,
+         "agreement_pct": 47.44,
+         "characters": 78,
+         "coded0": 20,
+         "coded1": 55,
+         "disagreement_pct": 52.56,
+         "dual_coded": 17,
+         "dual_coded_pct": 21.79,
+         "kappa": 0.2852,
+         "single_coded": 41,
+         "uncoded": 20,
+         "uncoded_pct": 25.64
+        }
+       }
+      ]
+     },
+     "same_coder_overlap": {
+      "coder_a_files": [],
+      "coder_b_files": [
+       1
+      ]
+     },
+     "uncoded_pct": 40.0
+    }
+   ],
+   "scope": {
+    "case_ids": null,
+    "characters": 115,
+    "code_ids": null,
+    "codes": 4,
+    "empty_text_files": 0,
+    "file_ids": null,
+    "files": 2,
+    "include_subcodes": false
+   },
+   "unit_of_analysis": "Each character (Unicode code point) of each text file's fulltext in scope is one item; for each code, each coder either coded the character with that code or did not. A character a coder did not code is not a decision: in a file that coder never coded at all, it only means they did not code there, yet it counts as 'not coded' all the same (files_coded_by_one_coder_only lists such files; narrow file_ids to the files both coders worked on). Overlapping segments of the same code by the same coder count a character once. Statistics are pooled over the files in scope per code, as QualCoder's Coder comparison report does, and per file with per_file=true, as QualCoder's Coder comparison by file report does. Text codings only."
+  }
+ },
+ "recorded_at": "6d823e76",
+ "statements": {
+  "a person and the AI coder name": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT ct.cid, ct.fid, ct.pos0, ct.pos1, ct.owner, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.cid IN (4,2,3,1) AND ct.fid IN (1,2) AND ct.owner IN ('TestCoder', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT ct.owner, ct.fid, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.fid IN (1,2) AND ct.owner IN ('TestCoder','AI Coding Assistant')"
+  ],
+  "a person and the AI coder name, all": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('TestCoder', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('TestCoder','AI Coding Assistant')"
+  ],
+  "a person and the AI coder name, dictated": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT ct.cid, ct.fid, ct.pos0, ct.pos1, ct.owner, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.cid IN (4,2,3,1) AND ct.fid IN (1,2) AND ct.owner IN ('TestCoder', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT ct.owner, ct.fid, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.fid IN (1,2) AND ct.owner IN ('TestCoder','AI Coding Assistant')"
+  ],
+  "a person and the AI coder name, dictated, the file unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner"
+  ],
+  "a person and the AI coder name, the file unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('TestCoder', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('TestCoder','AI Coding Assistant')"
+  ],
+  "a person and the AI coder name, the list unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('TestCoder', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('TestCoder','AI Coding Assistant')"
+  ],
+  "two AI coder names": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT ct.cid, ct.fid, ct.pos0, ct.pos1, ct.owner, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.cid IN (4,2,3,1) AND ct.fid IN (1,2) AND ct.owner IN ('Model A', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT ct.owner, ct.fid, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.fid IN (1,2) AND ct.owner IN ('Model A','AI Coding Assistant')"
+  ],
+  "two AI coder names, all": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('Model A', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('Model A','AI Coding Assistant')"
+  ],
+  "two AI coder names, dictated": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT ct.cid, ct.fid, ct.pos0, ct.pos1, ct.owner, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.cid IN (4,2,3,1) AND ct.fid IN (1,2) AND ct.owner IN ('Model A', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT ct.owner, ct.fid, ((COALESCE(ct.memo, '') = 'Dictated code' OR substr(COALESCE(ct.memo, ''), 1, 14) IN ('Dictated code\n', 'Dictated code\r'))) AS dictated FROM code_text AS ct WHERE ct.fid IN (1,2) AND ct.owner IN ('Model A','AI Coding Assistant')"
+  ],
+  "two AI coder names, dictated, the list unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner"
+  ],
+  "two AI coder names, the file unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('Model A', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('Model A','AI Coding Assistant')"
+  ],
+  "two AI coder names, the list unreadable": [
+   "PRAGMA table_info(coder_names)",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "SELECT DISTINCT owner FROM code_text WHERE owner IS NOT NULL AND owner != '' ORDER BY owner",
+   "\n            SELECT\n                c.cid,\n                c.name,\n                c.memo,\n                c.color,\n                c.owner,\n                c.date,\n                cat.name as category_name,\n                cat.catid as category_id\n            FROM code_name c\n            LEFT JOIN code_cat cat ON c.catid = cat.catid\n            ORDER BY cat.name, c.name\n        ",
+   "\n            SELECT\n                caseid,\n                name,\n                memo,\n                owner,\n                date\n            FROM cases\n            ORDER BY name\n        ",
+   "SELECT COUNT(*) as cnt FROM case_text WHERE caseid = 1",
+   "SELECT id, name, LENGTH(fulltext) AS n FROM source WHERE fulltext IS NOT NULL ORDER BY COALESCE(name,''), id",
+   "SELECT cid, name, catid FROM code_name ORDER BY lower(name), cid",
+   "SELECT cid, fid, pos0, pos1, owner FROM code_text WHERE cid IN (4,2,3,1) AND fid IN (1,2) AND owner IN ('Model A', 'AI Coding Assistant')",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "\n            SELECT\n                catid,\n                name,\n                memo,\n                owner,\n                date,\n                supercatid\n            FROM code_cat\n            ORDER BY name\n        ",
+   "SELECT DISTINCT owner, fid FROM code_text WHERE fid IN (1,2) AND owner IN ('Model A','AI Coding Assistant')"
+  ]
+ }
+}

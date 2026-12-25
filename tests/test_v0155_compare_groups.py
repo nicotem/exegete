@@ -2089,6 +2089,67 @@ class TestAPassagesText:
         for words in ("Test memo", "key passage", *MEMO_WORDS):
             assert words not in raw
 
+    def test_15_neither_the_figures_nor_a_page_gives_a_memo_or_a_path(
+            self, project, monkeypatch):
+        """PRIVACY.md, "Comparing coders": neither the figures nor a page
+        gives a memo or a file path. Memos are planted on the project, a
+        category, the codes, the files, a case and the codings (the mark
+        among them), with a document whose stored path holds a
+        participant's name, coded on both sides. The figures, with and
+        without per_file and within the case, and every page of a walk
+        are read in each form, and where the AI coder names are not all
+        known; each page's cursor is read decoded, since its base64 would
+        hide a path."""
+        import base64
+        from exegete.cursors import CURSOR_PREFIX
+        from test_v0155_dictated_mark import names_not_all_known
+        named_apart(project)
+        text = "The deadlines frightened her, and she coped by running."
+        stored_path = "/Users/researcher/Fieldwork 2026/Jane Doe 07.docx"
+        write(project, [
+            ("UPDATE code_cat SET memo = 'a category memo' WHERE catid = 1",
+             ()),
+            source(3, "P07.txt", text, stored_path), code(8, "Fear"),
+            coding(8, 3, 0, 20, PERSON, text, "the researcher's own memo"),
+            coding(8, 3, 10, 40, AI, text, "an approved suggestion's memo"),
+            coding(8, 3, 30, 50, AI, text, MARK + "\nwhat she dictated")])
+        folder = str(project.parent)
+        withheld = ("Test project", "a category memo", "Stress code",
+                    "Coping code", "a code memo", "Test memo", "a file memo",
+                    "First case", "key passage", "the researcher's own memo",
+                    "an approved suggestion's memo", "what she dictated",
+                    MARK, *MEMO_WORDS, stored_path, "Jane Doe",
+                    "Fieldwork 2026", folder, json.dumps(folder)[1:-1])
+
+        def answers(forms):
+            raws = []
+            for args, _, _ in forms.values():
+                raws += [raw_compare(**args),
+                         raw_compare(per_file=True, **args),
+                         raw_compare(per_file=True, case_ids=[1], **args)]
+                raws += walk(limit=3, **args)[1]
+            return raws
+
+        def decoded(raw):
+            token = (json.loads(raw).get("page") or {}).get("next_cursor")
+            if not token:
+                return ""
+            body = token[len(CURSOR_PREFIX):]
+            return base64.urlsafe_b64decode(
+                body + "=" * (-len(body) % 4)).decode("utf-8")
+
+        raws = answers(FORMS)
+        names_not_all_known(project, "unreadable", monkeypatch)
+        raws += answers(NOT_ALL_KNOWN_FORMS)
+        # The pages gave the new document's passages, and its name
+        assert any(text[:20] in raw for raw in raws)
+        assert any("P07.txt" in raw for raw in raws)
+        assert any(decoded(raw) for raw in raws)
+        for raw in raws:
+            assert "error" not in json.loads(raw), raw
+            for words in withheld:
+                assert words not in raw + decoded(raw), words
+
     def test_15_each_page_stays_within_the_bound(self, project):
         """With every id list at its cap, 50 files coded on one side only
         and passages of 1,000 emoji with 50 runs a side."""

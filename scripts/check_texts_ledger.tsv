@@ -254,7 +254,7 @@ ed37ccf8cd926ee6	TOOLS.md	document	qualcoder	a cell of the table comparing QualC
 5583b497afe9309a	TOOLS.md	document	qualcoder	the coder-visibility capability, named by the QualCoder releases that have it	On projects with the coder-visibility capability (QualCoder 3.8.2 and 4.0, schem
 979338dc5e5fa9d5	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	One case does not travel: after merging another project into this one in QualCod
 1d93eeb2df29ff00	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	One exception, as in QualCoder's own exports: exported files (export_refi_qda, e
-56b0bd5036a0b63f	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, counts, keeps or shows, as the sentence says	One more difference: a text coding left on a file that was deleted is not counte
+888bf2f360ea906f	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, counts, keeps or shows, as the sentence says	One more difference: a text coding left on a file that was deleted is not counte
 0d9695ef8f105f0b	TOOLS.md	document	qualcoder	the lock file's causes, one of them QualCoder 3.8.2 having the project open	One program at a time: writes are refused while the project's lock file is activ
 70be650a676f4363	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Only QualCoder's coding screen reads through the visibility view.
 532f913ff939b562	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Only an original of a type QualCoder imports (documents, pictures, audio and vid
@@ -409,6 +409,7 @@ bca8fa48f189d75f	packaging/pypi-old-name/NOTICE	document	voice	read 4 November: 
 3cbb8770af5acca8	src/exegete/database.py	path	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	'{}' is reserved for QualCoder's reference importer (Ref_ attributes are created
 1db1ac9f3172522d	src/exegete/database.py	path	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	(a value not in QualCoder's form, withheld)
 29a0d11bfc604930	src/exegete/database.py	path	qualcoder	about QualCoder itself: what it does, counts, keeps or shows, as the sentence says	(existing span {}-{}, QualCoder's other whole-file convention)
+134ba9d026f92003	src/exegete/database.py	path	voice	SQL, not prose: no one reads it	, {}CASE WHEN {} AND NOT {} THEN {} END) AS ai_assisted, {}CASE WHEN {} AND {} T
 4d33a55df56821e9	src/exegete/database.py	path	qualcoder	a sign: a PDF that QualCoder 3.8.2 stored, recognised by a heuristic	; {} is a PDF that QualCoder 3.8.2 stored as the file itself, recognised by a he
 8e67fc4adb7d73d0	src/exegete/database.py	path	qualcoder	a choice: QualCoder named as what the researcher may use, if they use it	A backup made before the damage still has the views: restoring it (list_backups,
 7d94aecbe071d499	src/exegete/database.py	path	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	A file name must not be empty, spaces only or dots only (QualCoder itself rename
@@ -660,6 +661,7 @@ e29d9d9d6943254c	src/exegete/texts.py	served	qualcoder	about QualCoder's format:
 a4f34c6ac78ee57d	src/exegete/texts.py	served	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Coder visibility: this file export reads every coder's codings, whatever the pro
 0b4d6ee967717929	src/exegete/texts.py	path	voice	read 23 December: the brief's words as the owner decided them, served word for word	Coding is interpretively so important that often the researcher develops new cod
 e84b5b996a286c83	src/exegete/texts.py	path	qualcoder	about QualCoder itself: what it does, counts, keeps or shows, as the sentence says	Codings marked stored_passage_differs have a stored passage that is not the text
+f95142c5254a0f6a	src/exegete/texts.py	path	qualcoder	about QualCoder itself: what it does, counts, keeps or shows, as the sentence says	Codings under any other name, such as "{}", the name QualCoder 4.0's own assista
 506d0fb2b7c019b5	src/exegete/texts.py	served	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Colours are stored as the nearest QualCoder palette colour (120 fixed colours, a
 9301b6ef8cf7e285	src/exegete/texts.py	served	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Colours are stored as the nearest QualCoder palette colour (120 fixed colours, a
 d66266d7677abf80	src/exegete/texts.py	served	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Colours are stored as the nearest QualCoder palette colour (120 fixed colours, a

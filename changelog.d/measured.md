@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 221,382 | 214,132 |
-| `core` (27 tools) | 84,304 | 78,208 |
+| `full` (80 tools) | 221,874 | 214,132 |
+| `core` (27 tools) | 84,504 | 78,208 |
 | The opening text | 2,045 | 2,047 |
 | The full brief | 38,451 | 14,630 |
 | The brief in `core` | 5,275 | 1,928 |
@@ -232,3 +232,18 @@ Python 3.13 with the libraries in `uv.lock`:
   and that the memo of a coding recorded as dictated begins with the
   line "Dictated code". The brief in `core` and the opening text do not
   change.
+- The AI-assisted share in counts adds 492 characters to `full` and
+  200 to `core`. In both sets, get_coding_frequencies grows by 210, its
+  description by 207: three lines of what it returns give `ai_assisted`
+  and `dictated` in each code, `total_ai_assisted`, `total_dictated` and
+  `ai_coder_names`, with the codings marked as dictated on the
+  researcher's side, and say that `ai_share_note` says how to read
+  them. The other 3 are the definition's escaping of the three line
+  breaks. In `full` alone, get_case_code_matrix grows by 120, 118 in its
+  description (`ai_assisted` and `dictated`, keyed as its matrix, and
+  `ai_coder_names`), and get_codes_by_case and get_cases_by_code by 86
+  each, 85 in each description (`ai_assisted` and `dictated` in each
+  entry). set_project_ai_coder_name is 10 characters shorter in both
+  sets: its first line now reads "Set this project's AI coder name: it
+  shows what was written through the assistant, not whose judgement it
+  was." The briefs and the opening text do not change.

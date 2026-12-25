@@ -213,7 +213,7 @@ Returns:
 }
 
 ==== Tool set_project_ai_coder_name: its description ====
-Set the coder name on what you write in this project: it shows what was written through you, not whose judgement it was.
+Set this project's AI coder name: it shows what was written through the assistant, not whose judgement it was.
 
 Covers codings, annotations, journal entries, imports, cases, codes,
 categories and attributes. A coding recorded as dictated by the
@@ -1091,6 +1091,9 @@ Returns:
     JSON object with:
     - total_coded_segments: Total count across all codes
     - codes: Array of codes with their frequencies, sorted by frequency
+    - ai_assisted, dictated (in each code), total_ai_assisted,
+      total_dictated, ai_coder_names: the AI-assisted share, codings
+      marked as dictated on the researcher's side (ai_share_note says how)
 
 
 ==== Tool get_coding_frequencies: the rest of its entry ====

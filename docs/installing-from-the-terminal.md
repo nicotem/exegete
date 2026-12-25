@@ -579,8 +579,8 @@ reports place the practical minimum for work with many tools around
 **Step 3. Use the small tool set.** A model counts text in tokens,
 pieces of words. Its context is the most text it can take in at once.
 Exegete offers 80 tools by default, and the serialised tool definitions
-alone measure about 221,000 characters, roughly 55,000 tokens, against
-about 84,000 characters, roughly 21,000 tokens, for the 27 tools of
+alone measure about 222,000 characters, roughly 55,000 tokens, against
+about 85,000 characters, roughly 21,000 tokens, for the 27 tools of
 `core` (measured on Python 3.13 with the libraries in `uv.lock`;
 TOOLS.md says how, and [docs/snapshot/](snapshot/) gives the exact
 figures). The full set fills LM Studio's default context of 8k several
@@ -1089,7 +1089,7 @@ too.
   back on). OpenAI's pricing page: "Every MCP server adds more context
   to your messages and uses more of your limit. Disable MCP servers
   when you don’t need them." Exegete's tool descriptions are long
-  (about 221,000 characters with `full`; TOOLS.md says how that
+  (about 222,000 characters with `full`; TOOLS.md says how that
   was measured), so switch it off in chats that do not need it.
 - Problems and results, good or bad, go to
   [GitHub Issues](https://github.com/nicotem/exegete/issues): say which

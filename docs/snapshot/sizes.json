@@ -3,7 +3,7 @@
     "brief_characters": 5275,
     "opening_text_characters": 2045,
     "tool_count": 27,
-    "tool_definitions_characters": 84304,
+    "tool_definitions_characters": 84504,
     "tools": {
       "apply_codings": {
         "definition_characters": 2721,
@@ -30,8 +30,8 @@
         "description_characters": 2575
       },
       "get_coding_frequencies": {
-        "definition_characters": 1275,
-        "description_characters": 978
+        "definition_characters": 1485,
+        "description_characters": 1185
       },
       "get_current_project": {
         "definition_characters": 2271,
@@ -94,8 +94,8 @@
         "description_characters": 2933
       },
       "set_project_ai_coder_name": {
-        "definition_characters": 2866,
-        "description_characters": 2389
+        "definition_characters": 2856,
+        "description_characters": 2379
       },
       "set_project_reading_labels": {
         "definition_characters": 1680,
@@ -120,7 +120,7 @@
     "brief_characters": 38451,
     "opening_text_characters": 2045,
     "tool_count": 80,
-    "tool_definitions_characters": 221382,
+    "tool_definitions_characters": 221874,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -231,24 +231,24 @@
         "description_characters": 390
       },
       "get_case_code_matrix": {
-        "definition_characters": 1946,
-        "description_characters": 1629
+        "definition_characters": 2066,
+        "description_characters": 1747
       },
       "get_cases_by_code": {
-        "definition_characters": 1506,
-        "description_characters": 1137
+        "definition_characters": 1592,
+        "description_characters": 1222
       },
       "get_coded_segments": {
         "definition_characters": 3444,
         "description_characters": 2575
       },
       "get_codes_by_case": {
-        "definition_characters": 1514,
-        "description_characters": 1145
+        "definition_characters": 1600,
+        "description_characters": 1230
       },
       "get_coding_frequencies": {
-        "definition_characters": 1275,
-        "description_characters": 978
+        "definition_characters": 1485,
+        "description_characters": 1185
       },
       "get_coding_session_info": {
         "definition_characters": 915,
@@ -407,8 +407,8 @@
         "description_characters": 2933
       },
       "set_project_ai_coder_name": {
-        "definition_characters": 2866,
-        "description_characters": 2389
+        "definition_characters": 2856,
+        "description_characters": 2379
       },
       "set_project_coder_name": {
         "definition_characters": 1495,

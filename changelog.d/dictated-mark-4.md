@@ -6,7 +6,7 @@
   "Dictated code". The tool that sets the name, the brief, the answers
   that ask for a name or refuse one, INSTALL.md and the settings of the
   desktop extension now say so, where they called the codings under it
-  the AI's work. The apply's answer says that the codings carry the
+  the AI's work. The answer of `apply_codings` says that the codings carry the
   coder name, where it said they were attributed to it. No name,
   setting or coding changes.
 - The refusals for an `exegete.json` that cannot be read, that a newer

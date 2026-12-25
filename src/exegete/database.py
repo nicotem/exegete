@@ -2492,6 +2492,33 @@ def dictated_sql(alias: str = "ct") -> Tuple[str, List[Any]]:
     return "(" + " OR ".join(clauses) + ")", params
 
 
+def ai_split_sql(ai_names: Sequence[str], counted: str,
+                 distinct: bool = False) -> Tuple[str, List[Any]]:
+    """The AI-assisted share of a count of codings under the alias ``ct``,
+    as two more columns of the count's own SELECT (v0.15.5).
+
+    ``ai_assisted`` counts the rows whose owner is one of ``ai_names`` and
+    whose memo is not marked as dictated (dictated_sql); ``dictated`` the
+    rows whose owner is one of them and whose memo is. Each counts
+    ``counted``, what the count itself counts (``s.id``, or ``ct.ctid``
+    with ``distinct``), so a part counts only rows the count counts and
+    the two together never pass it. Returns the two columns, each after a
+    comma, and their parameters in the statement's order; nothing when no
+    name is given.
+    """
+    names = [ai_names] if isinstance(ai_names, str) else list(ai_names)
+    if not names:
+        return "", []
+    owners = "ct.owner IN (" + ", ".join("?" for _ in names) + ")"
+    marked, marked_params = dictated_sql("ct")
+    count = "COUNT(DISTINCT " if distinct else "COUNT("
+    sql = (f", {count}CASE WHEN {owners} AND NOT {marked} "
+           f"THEN {counted} END) AS ai_assisted"
+           f", {count}CASE WHEN {owners} AND {marked} "
+           f"THEN {counted} END) AS dictated")
+    return sql, [*names, *marked_params, *names, *marked_params]
+
+
 # set_memo's two refusals on a coding's memo (v0.15.5), {mark} the
 # wording concerned: on a coding marked as dictated, a memo that would
 # not be stored marked; on any other coding, a memo that would be stored
@@ -8762,7 +8789,8 @@ class QualcoderDatabase:
         return sorted(names)
 
     def get_coding_frequencies(self, coder: Optional[str] = None,
-                               honor_visibility: bool = True
+                               honor_visibility: bool = True,
+                               ai_names: Sequence[str] = ()
                                ) -> Dict[str, Any]:
         """Get frequency counts for all codes.
 
@@ -8773,6 +8801,11 @@ class QualcoderDatabase:
                    project has the coder-visibility capability
                    (default True;
                    exports pass False for parity)
+            ai_names: The project's AI coder names (v0.15.5). Given, each
+                   code's count is split, in the same statement and over
+                   the same rows, into ai_assisted and dictated
+                   (ai_split_sql), with their totals; not given, the
+                   answer is as before
 
         Returns:
             Dictionary with code frequencies
@@ -8780,7 +8813,9 @@ class QualcoderDatabase:
         coder = self._validate_coder(coder)
         source = self.code_text_source(honor_visibility and coder is None)
         owner_sql = " AND ct.owner = ?" if coder is not None else ""
-        params = (coder,) if coder is not None else ()
+        split_sql, split_params = ai_split_sql(ai_names, "s.id")
+        # The split's parameters first: its columns come before the join
+        params = (*split_params, *((coder,) if coder is not None else ()))
         # COUNT(s.id): orphaned codings (fid pointing at a deleted source)
         # are excluded, consistent with get_coded_text_segments — previously
         # counting and listing tools disagreed on the same code (QA F8)
@@ -8790,7 +8825,7 @@ class QualcoderDatabase:
                 c.name,
                 c.color,
                 cat.name as category,
-                COUNT(s.id) as text_count
+                COUNT(s.id) as text_count{split_sql}
             FROM code_name c
             LEFT JOIN code_cat cat ON c.catid = cat.catid
             LEFT JOIN {source} ct ON c.cid = ct.cid{owner_sql}
@@ -8812,6 +8847,9 @@ class QualcoderDatabase:
                 "category": row["category"],
                 "frequency": row["text_count"]
             }
+            if split_sql:
+                entry["ai_assisted"] = row["ai_assisted"]
+                entry["dictated"] = row["dictated"]
             if has_supercid:
                 # S6: attribute each code to its TOP ANCESTOR code's
                 # category, as master's frequencies report does
@@ -8822,10 +8860,13 @@ class QualcoderDatabase:
 
         total = sum(f["frequency"] for f in frequencies)
 
-        return {
-            "total_coded_segments": total,
-            "codes": frequencies
-        }
+        result: Dict[str, Any] = {"total_coded_segments": total}
+        if split_sql:
+            result["total_ai_assisted"] = sum(
+                f["ai_assisted"] for f in frequencies)
+            result["total_dictated"] = sum(f["dictated"] for f in frequencies)
+        result["codes"] = frequencies
+        return result
 
     # The twelve places a note lives, in the order search_memos reads
     # them (v0.14, claims audit item 14: it read code notes, file notes
@@ -10011,7 +10052,8 @@ class QualcoderDatabase:
     # ============================================================================
 
     def get_case_code_matrix(self, coder: Optional[str] = None,
-                             honor_visibility: bool = True
+                             honor_visibility: bool = True,
+                             ai_names: Sequence[str] = ()
                              ) -> Dict[str, Any]:
         """Get a matrix showing which codes appear in which cases.
 
@@ -10022,6 +10064,11 @@ class QualcoderDatabase:
                    project has the coder-visibility capability
                    (default True;
                    the CSV export passes False for parity)
+            ai_names: The project's AI coder names (v0.15.5). Given, each
+                   cell is split, in the same statement and over the same
+                   rows, into ai_assisted and dictated (ai_split_sql),
+                   keyed as matrix, a cell at zero left out; not given,
+                   the answer is as before
 
         Returns:
             Dictionary with cases, codes, and matrix data
@@ -10029,7 +10076,10 @@ class QualcoderDatabase:
         coder = self._validate_coder(coder)
         source = self.code_text_source(honor_visibility and coder is None)
         owner_sql = " AND ct.owner = ?" if coder is not None else ""
-        params = (coder,) if coder is not None else ()
+        split_sql, split_params = ai_split_sql(ai_names, "ct.ctid",
+                                               distinct=True)
+        # The split's parameters first: its columns come before the join
+        params = (*split_params, *((coder,) if coder is not None else ()))
         try:
             # Get all cases
             cases_cursor = self.conn.execute("""
@@ -10058,7 +10108,7 @@ class QualcoderDatabase:
                 SELECT
                     cs.caseid,
                     ct.cid,
-                    COUNT(DISTINCT ct.ctid) as count
+                    COUNT(DISTINCT ct.ctid) as count{split_sql}
                 FROM case_text cs
                 JOIN {source} ct ON cs.fid = ct.fid{owner_sql}
                     -- full CONTAINMENT, matching QualCoder's own reports
@@ -10072,23 +10122,35 @@ class QualcoderDatabase:
             """, params)
 
             matrix = {}
+            ai_assisted: Dict[Any, Dict[Any, int]] = {}
+            dictated: Dict[Any, Dict[Any, int]] = {}
             for row in matrix_cursor.fetchall():
                 case_id = row["caseid"]
                 code_id = row["cid"]
                 if case_id not in matrix:
                     matrix[case_id] = {}
                 matrix[case_id][code_id] = row["count"]
+                if split_sql:
+                    for part, cells in (("ai_assisted", ai_assisted),
+                                        ("dictated", dictated)):
+                        if row[part]:
+                            cells.setdefault(case_id, {})[code_id] = row[part]
 
-            return {
+            result = {
                 "cases": cases,
                 "codes": codes,
                 "matrix": matrix
             }
+            if split_sql:
+                result["ai_assisted"] = ai_assisted
+                result["dictated"] = dictated
+            return result
         except sqlite3.Error as e:
             _raise_query_error(e, "get_case_code_matrix", "Failed to generate case-code matrix")
 
     def get_codes_by_case(self, case_id: int,
-                          coder: Optional[str] = None
+                          coder: Optional[str] = None,
+                          ai_names: Sequence[str] = ()
                           ) -> List[Dict[str, Any]]:
         """Get all codes that appear in a specific case.
 
@@ -10098,6 +10160,10 @@ class QualcoderDatabase:
                    this owner only (P1-3 override). Default counts
                    through code_text_visible when the project has QC
                    the project's coder visibility.
+            ai_names: The project's AI coder names (v0.15.5). Given, each
+                   occurrence_count is split, in the same statement and
+                   over the same rows, into ai_assisted and dictated
+                   (ai_split_sql); not given, the answer is as before
 
         Returns:
             List of codes with occurrence counts
@@ -10106,7 +10172,11 @@ class QualcoderDatabase:
         coder = self._validate_coder(coder)
         source = self.code_text_source(coder is None)
         owner_sql = " AND ct.owner = ?" if coder is not None else ""
-        params = ((case_id, coder) if coder is not None else (case_id,))
+        split_sql, split_params = ai_split_sql(ai_names, "ct.ctid",
+                                               distinct=True)
+        # The split's parameters first: its columns come before the WHERE
+        params = (*split_params, case_id,
+                  *((coder,) if coder is not None else ()))
 
         try:
             cursor = self.conn.execute(f"""
@@ -10115,7 +10185,7 @@ class QualcoderDatabase:
                     c.name as code_name,
                     c.color,
                     cat.name as category_name,
-                    COUNT(DISTINCT ct.ctid) as occurrence_count
+                    COUNT(DISTINCT ct.ctid) as occurrence_count{split_sql}
                 FROM case_text cs
                 JOIN {source} ct ON cs.fid = ct.fid
                     -- full CONTAINMENT, matching QualCoder's own reports
@@ -10134,20 +10204,25 @@ class QualcoderDatabase:
 
             codes = []
             for row in cursor.fetchall():
-                codes.append({
+                entry = {
                     "code_id": row["cid"],
                     "code_name": row["code_name"],
                     "color": row["color"],
                     "category": row["category_name"],
                     "occurrence_count": row["occurrence_count"]
-                })
+                }
+                if split_sql:
+                    entry["ai_assisted"] = row["ai_assisted"]
+                    entry["dictated"] = row["dictated"]
+                codes.append(entry)
 
             return codes
         except sqlite3.Error as e:
             _raise_query_error(e, "get_codes_by_case", "Failed to get codes by case")
 
     def get_cases_by_code(self, code_id: int,
-                          coder: Optional[str] = None
+                          coder: Optional[str] = None,
+                          ai_names: Sequence[str] = ()
                           ) -> List[Dict[str, Any]]:
         """Get all cases that contain a specific code.
 
@@ -10157,6 +10232,11 @@ class QualcoderDatabase:
                    this owner only (P1-3 override). Default counts
                    through code_text_visible when the project has QC
                    the project's coder visibility.
+            ai_names: The project's AI coder names (v0.15.5). Given, each
+                   occurrence_count is split, in the same statement and
+                   over the same rows, into ai_assisted and dictated
+                   (ai_split_sql, on the coding's memo, never the
+                   case's); not given, the answer is as before
 
         Returns:
             List of cases with occurrence counts
@@ -10165,7 +10245,11 @@ class QualcoderDatabase:
         coder = self._validate_coder(coder)
         source = self.code_text_source(coder is None)
         owner_sql = " AND ct.owner = ?" if coder is not None else ""
-        params = ((code_id, coder) if coder is not None else (code_id,))
+        split_sql, split_params = ai_split_sql(ai_names, "ct.ctid",
+                                               distinct=True)
+        # The split's parameters first: its columns come before the WHERE
+        params = (*split_params, code_id,
+                  *((coder,) if coder is not None else ()))
 
         try:
             cursor = self.conn.execute(f"""
@@ -10173,7 +10257,7 @@ class QualcoderDatabase:
                     cs.caseid,
                     c.name as case_name,
                     c.memo,
-                    COUNT(DISTINCT ct.ctid) as occurrence_count
+                    COUNT(DISTINCT ct.ctid) as occurrence_count{split_sql}
                 FROM case_text cs
                 JOIN {source} ct ON cs.fid = ct.fid
                     -- full CONTAINMENT, matching QualCoder's own reports
@@ -10191,12 +10275,16 @@ class QualcoderDatabase:
 
             cases = []
             for row in cursor.fetchall():
-                cases.append({
+                entry = {
                     "case_id": row["caseid"],
                     "case_name": row["case_name"],
                     "memo": row["memo"] or "",
                     "occurrence_count": row["occurrence_count"]
-                })
+                }
+                if split_sql:
+                    entry["ai_assisted"] = row["ai_assisted"]
+                    entry["dictated"] = row["dictated"]
+                cases.append(entry)
 
             return cases
         except sqlite3.Error as e:

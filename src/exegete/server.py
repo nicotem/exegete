@@ -266,6 +266,7 @@ from .texts import (
     REASON_NOT_GIVEN,
     REASON_NOT_GIVEN_ADVICE,
     FREQUENCIES_COUNT_NOTE,
+    AI_SHARE_NOTE,
     REFI_EXPORT_PROJECT_NOTE,
     REFI_EXPORT_SESSION_NOTE,
     REFI_EXPORT_SESSION_SKIP_NOTE,
@@ -356,6 +357,7 @@ from .texts import (
     CODER_NAME_AI_UNCHECKED_REFUSAL,
     _REWRITE_COST,
     CODER_NAME_AI_FILE_DAMAGE,
+    AI_SHARE_NOT_GIVEN,
     CODER_NAME_NEW_HAS_WORK_WARNING,
     CODER_NAME_NEW_WORK_UNCHECKED_WARNING,
     CODER_NAME_NEW_HIDDEN_WARNING,
@@ -5292,18 +5294,30 @@ def _labels_on() -> bool:
     return read_sidecar(_current_project_folder()).reading_labels
 
 
+def _ai_names_unknown(sidecar) -> Optional[str]:
+    """Why the project's AI coder names are not all known, as one read of
+    its AI coder name file left them, or None when they are (v0.15.5):
+    "unreadable", the file could not be read; "newer", a newer version's
+    file whose list of earlier names this version could not read;
+    "list", that list unreadable in this version's file. The one
+    definition set_project_coder_name's refusal and the counts' share
+    read; each kind is a key of CODER_NAME_AI_FILE_DAMAGE."""
+    if sidecar.status == SIDECAR_UNREADABLE:
+        return "unreadable"
+    if not sidecar.history_dropped:
+        return None
+    if sidecar.status == SIDECAR_NEWER_FORMAT:
+        return "newer"
+    return "list"
+
+
 def _ai_names_unchecked_refusal(sidecar, name: str) -> Optional[str]:
     """The refusal when the project's AI coder names are not all known
     (its AI coder name file unreadable, or its list of earlier names
     dropped by the read), or None when they are."""
-    if sidecar.status == SIDECAR_UNREADABLE:
-        kind = "unreadable"
-    elif not sidecar.history_dropped:
+    kind = _ai_names_unknown(sidecar)
+    if kind is None:
         return None
-    elif sidecar.status == SIDECAR_NEWER_FORMAT:
-        kind = "newer"
-    else:
-        kind = "list"
     damage, way_out = CODER_NAME_AI_FILE_DAMAGE[kind]
     return CODER_NAME_AI_UNCHECKED_REFUSAL.format(
         file=sidecar.path.name, damage=damage, name=name,
@@ -7294,8 +7308,15 @@ def get_coding_frequencies(coder: Optional[str] = None) -> str:
     refusal = _refuse_unknown_coder(db_, coder)
     if refusal is not None:
         return json.dumps(refusal, indent=2)
-    frequencies = db_.get_coding_frequencies(coder=coder)
+    ai_names, share_not_given = _ai_names_for_counts()
+    frequencies = db_.get_coding_frequencies(coder=coder, ai_names=ai_names)
     frequencies["counts_note"] = FREQUENCIES_COUNT_NOTE
+    if ai_names:
+        frequencies["ai_coder_names"] = _listed_ai_names(db_, coder, ai_names)
+        if frequencies["total_ai_assisted"] or frequencies["total_dictated"]:
+            frequencies["ai_share_note"] = AI_SHARE_NOTE
+    else:
+        frequencies["ai_share_note"] = share_not_given
     counts = db_.non_text_coding_counts(coder=coder, by_code=True)
     for entry in frequencies["codes"]:
         extra = counts["per_code"].get(entry["code_id"])
@@ -8561,7 +8582,12 @@ def get_case_code_matrix(coder: Optional[str] = None) -> str:
     refusal = _refuse_unknown_coder(get_db(), coder)
     if refusal is not None:
         return json.dumps(refusal, indent=2)
-    result = get_db().get_case_code_matrix(coder=coder)
+    ai_names, share_not_given = _ai_names_for_counts()
+    result = get_db().get_case_code_matrix(coder=coder, ai_names=ai_names)
+    if ai_names:
+        result["ai_coder_names"] = _listed_ai_names(get_db(), coder, ai_names)
+    else:
+        result["ai_share_note"] = share_not_given
     note = _coder_visibility_note(coder)
     if note:
         result["coder_visibility"] = note
@@ -8577,7 +8603,11 @@ def get_codes_by_case(case_id: int, coder: Optional[str] = None) -> str:
                or _refuse_unknown_coder(get_db(), coder))
     if refusal is not None:
         return json.dumps(refusal, indent=2)
-    result = get_db().get_codes_by_case(case_id, coder=coder)
+    # Names not all known: no split, as without names (an array has no
+    # place for the note get_coding_frequencies gives)
+    ai_names, _share_not_given = _ai_names_for_counts()
+    result = get_db().get_codes_by_case(case_id, coder=coder,
+                                        ai_names=ai_names)
     payload: Dict[str, Any] = {"codes": result}
     note = _coder_visibility_note(coder)
     if note:
@@ -8595,7 +8625,11 @@ def get_cases_by_code(code_id: int, coder: Optional[str] = None) -> str:
                or _refuse_unknown_coder(get_db(), coder))
     if refusal is not None:
         return json.dumps(refusal, indent=2)
-    result = get_db().get_cases_by_code(code_id, coder=coder)
+    # Names not all known: no split, as without names (an array has no
+    # place for the note get_coding_frequencies gives)
+    ai_names, _share_not_given = _ai_names_for_counts()
+    result = get_db().get_cases_by_code(code_id, coder=coder,
+                                        ai_names=ai_names)
     payload: Dict[str, Any] = {"cases": result}
     note = _coder_visibility_note(coder)
     if note:
@@ -17466,6 +17500,50 @@ def _ai_names_for_project() -> List[str]:
         return list(ai_coder_names_for_project(_current_project_folder()))
     except Exception:
         return [DEFAULT_AI_CODER_NAME]
+
+
+def _ai_names_for_counts() -> Tuple[List[str], Optional[str]]:
+    """The project's AI coder names for the AI-assisted share in counts,
+    and the note when no share is given (v0.15.5).
+
+    One read of the AI coder name file gives both the names
+    (ai_coder_names_for_project, from that state) and whether they are
+    all known (_ai_names_unknown). When they are not, or anything raises
+    after the read, no names are given, so the counts are as without
+    them, and AI_SHARE_NOT_GIVEN says why, naming the file read. A share
+    counted on some of the names could be too low and would say nothing
+    of it, which is why no share is given then.
+    """
+    file_name = SIDECAR_NAME
+    try:
+        folder = _current_project_folder()
+        sidecar = read_sidecar(folder)
+        file_name = sidecar.path.name
+        kind = _ai_names_unknown(sidecar)
+        if kind is None:
+            return (list(ai_coder_names_for_project(folder, state=sidecar)),
+                    None)
+    except Exception:                                   # noqa: BLE001
+        kind = "unreadable"
+    return [], AI_SHARE_NOT_GIVEN.format(
+        file=file_name, damage=CODER_NAME_AI_FILE_DAMAGE[kind][0])
+
+
+def _listed_ai_names(db_, coder: Optional[str],
+                     ai_names: Sequence[str]) -> List[str]:
+    """`ai_coder_names` in an answer split by the project's AI coder names
+    (v0.15.5), the coder list read after the count. Without a coder filter
+    the count reads the visible coders only, so a name the project hides
+    is left out: hiding shaped the count, and a hidden coder is reported
+    as a count, never by name. None at all where who is hidden cannot be
+    determined, filter or not. With a filter, whole."""
+    visibility = _visibility_map(db_)
+    if visibility is _VISIBILITY_UNREADABLE:
+        return []
+    if coder is not None:
+        return list(ai_names)
+    return [name for name in ai_names
+            if not coder_is_hidden(visibility, name)]
 
 
 class StateChangedError(ValueError):

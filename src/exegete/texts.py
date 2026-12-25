@@ -36,7 +36,7 @@ from . import names_file, private_files, undo
 from . import occurrences as occurrence_ids
 from . import pseudonymise as pseudo
 from .database import (BACKUP_BY_HAND_KEEPS_MEDIA, DICTATED_MARKS,
-                       QualcoderDatabase)
+                       KNOWN_AI_ASSISTANT_OWNER, QualcoderDatabase)
 from .preview_tokens import SECRET_UNAVAILABLE_MESSAGE
 from .project_settings import SIDECAR_NAME
 
@@ -182,6 +182,22 @@ FREQUENCIES_COUNT_NOTE = (
     "These count codings, not participants or importance: the codes "
     "applied most often are not thereby the most important, and one "
     "participant can account for many codings.")
+# What the AI-assisted share in get_coding_frequencies' answer is
+# (v0.15.5), served there when either of its totals is above 0; the
+# clause on dictated is the readers' of 24 December 2026, word for word
+AI_SHARE_NOTE = (
+    "Counts take every coder together by default; where it matters, say "
+    "what share comes from the AI coder name. ai_assisted counts the "
+    "codings under this project's AI coder names (ai_coder_names) that are "
+    "not marked as dictated; dictated counts those whose memo begins with "
+    f"the line \"{DICTATED_MARKS[0]}\", which marks them as dictated by the "
+    "researcher: they count on the researcher's side, though they carry "
+    "the AI coder name. Codings under any other name, such as "
+    f"\"{KNOWN_AI_ASSISTANT_OWNER}\", the name QualCoder 4.0's own "
+    "assistant writes under, are in neither unless it is one of this "
+    "project's AI coder names. The mark records what the assistant "
+    "reported when it recorded the coding; Exegete cannot tell who "
+    "decided.")
 
 # The REFI-QDA export, fixed in v0.15.3 but for media (ruling 85, item 2;
 # ruling 115, item 1): what each mode's file holds, said in its answer,
@@ -1975,6 +1991,15 @@ CODER_NAME_AI_FILE_DAMAGE = {
         f"list of earlier AI coder names that this version could not read",
         f"Upgrading {names.SERVER_NAME} lets the check be made."),
 }
+# The same state in the answers of get_coding_frequencies and
+# get_case_code_matrix (v0.15.5): the counts are given without the
+# AI-assisted share, which names not all known could make too low.
+# {damage} is the first text of CODER_NAME_AI_FILE_DAMAGE for its kind
+AI_SHARE_NOT_GIVEN = (
+    "No AI-assisted share is given: this project's AI coder name file "
+    "({file} in the project folder) {damage}, so not every AI coder name "
+    "this project has used is known, and a share counted without them "
+    "could be too low. The counts themselves are not affected.")
 CODER_NAME_NEW_HAS_WORK_WARNING = (
     "Work is already recorded under \"{new}\" in this project; if that is "
     "another person's coder name, or an AI coder name this project used "
@@ -2845,6 +2870,9 @@ Returns:
     JSON object with:
     - total_coded_segments: Total count across all codes
     - codes: Array of codes with their frequencies, sorted by frequency
+    - ai_assisted, dictated (in each code), total_ai_assisted,
+      total_dictated, ai_coder_names: the AI-assisted share, codings
+      marked as dictated on the researcher's side (ai_share_note says how)
 """
 
 
@@ -3382,6 +3410,8 @@ Returns:
     - matrix: Nested object keyed by case id then code id (keys are
       strings, since this is JSON), value = coding count; absent keys
       mean zero
+    - ai_assisted, dictated: keyed as matrix, split as
+      get_coding_frequencies splits its counts; ai_coder_names
 
 Example uses:
 - "Which cases mention 'job satisfaction'?"
@@ -3410,7 +3440,8 @@ counted, as QualCoder's coding report selects them.
 
 Returns:
     JSON array of codes used in this case; each entry has code_id,
-    code_name, color, category, occurrence_count
+    code_name, color, category, occurrence_count, and ai_assisted and
+    dictated, split as get_coding_frequencies splits its counts
 """
 
 
@@ -3434,7 +3465,8 @@ counted for it, as QualCoder's coding report selects them.
 
 Returns:
     JSON array of cases containing this code; each entry has case_id,
-    case_name, memo, occurrence_count
+    case_name, memo, occurrence_count, and ai_assisted and dictated,
+    split as get_coding_frequencies splits its counts
 """
 
 

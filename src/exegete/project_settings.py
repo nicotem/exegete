@@ -1348,7 +1348,8 @@ def host_declaration(environ: Optional[Dict[str, str]] = None) -> Optional[str]:
 
 def ai_coder_names_for_project(
         project_folder: Any,
-        environ: Optional[Dict[str, str]] = None) -> Tuple[str, ...]:
+        environ: Optional[Dict[str, str]] = None,
+        state: Optional[SidecarState] = None) -> Tuple[str, ...]:
     """The names this server treats as its own AI work in this project.
 
     One definition, used by every feature that needs to tell this
@@ -1373,7 +1374,9 @@ def ai_coder_names_for_project(
 
     Never refuses and never asks: reads do not ask, so an unset or
     unreadable sidecar yields the built-in default (plus the setting
-    when there is one).
+    when there is one). `state` is the sidecar as read_sidecar read it,
+    read fresh when not given, so a caller that also asks whether the
+    names are all known reads the file once (v0.15.5).
     """
     names: List[str] = []
 
@@ -1381,7 +1384,8 @@ def ai_coder_names_for_project(
         if value and value not in names:
             names.append(value)
 
-    state = read_sidecar(project_folder)
+    if state is None:
+        state = read_sidecar(project_folder)
     add(state.name)
     for item in state.history:
         add(item.get("name"))

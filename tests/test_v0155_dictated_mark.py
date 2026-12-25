@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """v0.15.5: a coding the researcher dictates is recorded as dictated, and
-the memo of its coding begins with the line "Dictated code" (parts 1, 2
-and 3 of qc40-ai-study/v015/DESIGN_0155_dictated-mark.md).
+the memo of its coding begins with the line "Dictated code" (parts 1, 2,
+3 and 5 of qc40-ai-study/v015/DESIGN_0155_dictated-mark.md).
 
 The owner's choices of 24 December 2026: the mark is the first line of
 the coding's memo, exactly the two words "Dictated code"; a suggestion
@@ -16,9 +16,13 @@ apply's answer, the batch's journal entry and a session's REFI-QDA
 export say so. A session whose instruction is "Codings the researcher
 dictates" records only items recorded as dictated (part 2), and set_memo
 keeps the line at the head of a marked coding's memo and adds it to no
-other coding (part 3).
+other coding (part 3). The counts give the AI-assisted share (part 5):
+get_coding_frequencies and the three case tools split each count, over
+the rows it counts, into the codings under this project's AI coder names
+not marked as dictated and those marked as dictated, which count on the
+researcher's side (the owner's answer of 15 December).
 
-What this file pins, after the design's tests 1 to 14:
+What this file pins, after the design's tests 1 to 17:
 
 1. The memo of an item recorded as dictated: the line, a blank line,
    then the memo as merged, with the labels on and off.
@@ -55,6 +59,17 @@ What this file pins, after the design's tests 1 to 14:
     other adds none and moves none first; a refusal writes nothing and
     begins no backup, and a memo marked meanwhile is refused under the
     lock, the backup's folder removed.
+15. get_coding_frequencies' share over codings under the project's AI
+    coder names now and before, other names, the memos at the line's
+    edges, a deleted source, a hidden AI coder name and a coder filter;
+    ai_coder_names without a name hiding shaped the count, and none
+    where who is hidden cannot be determined; no share, and the note
+    naming the file, when the names are not all known.
+16. The three case tools, as arrays and as objects, with codings inside
+    two overlapping spans of one case: each part counts a coding once,
+    classed as get_coding_frequencies classes it.
+17. The two CSV exports and get_project_summary, byte for byte as
+    without the share.
 
 The tests pin facts and refusals; the served sentences are read from
 texts.py, except the apply's sentences for a batch without codings
@@ -63,7 +78,7 @@ FastMCP's own call path, on the conftest's fixture project (file 1:
 "This is interview text. I feel stressed about deadlines. I cope by
 exercising."; codes 1 Stress and 2 Coping), with the labels on unless a
 test says otherwise; test 8 reads its SQL on a project in QualCoder
-4.0's format.
+4.0's format, and tests 15 to 17 hide a coder as QualCoder 4.0 does.
 """
 
 import asyncio
@@ -76,14 +91,19 @@ from pathlib import Path
 
 import pytest
 
+import exegete.database as database
 import exegete.server as server
 from exegete import new_project, preview_tokens, private_files, sessions
 from exegete.database import (DICTATED_MARKS, DICTATED_MEMO_ADD,
                               DICTATED_MEMO_KEEP, QualcoderDatabase,
                               dictated_mark_lines, dictated_sql,
                               has_dictated_mark, is_dictated)
+from exegete.project_settings import (OLD_SIDECAR_NAME, SIDECAR_NAME,
+                                      write_ai_coder_name)
 from exegete.refi_export import NAMESPACE
-from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
+from exegete.texts import (AI_SHARE_NOT_GIVEN, AI_SHARE_NOTE,
+                           APPLY_JOURNAL_LINES, CODER_NAME_AI_FILE_DAMAGE,
+                           DICTATED_DUPLICATE,
                            DICTATED_FOUND_MARKED, DICTATED_FOUND_UNMARKED,
                            DICTATED_MARK_AT_APPLY, DICTATED_MARK_IN_REASON,
                            DICTATED_MEMOS_BEGIN, DICTATED_MEMOS_LABELS_OFF,
@@ -93,6 +113,8 @@ from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATION_SESSION_ONLY,
                            SET_MEMO_DICTATED_PARAGRAPH)
 
+from test_qc40_visibility import (_VIEW_DDL, _VISIBILITY_COLUMN_DDL,
+                                  _has_visibility_column, _reopen)
 from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED,
                                    approve_and_apply, call, item, jcall,
                                    new_session, record, rows, session_file)
@@ -1144,3 +1166,354 @@ class TestSetMemosGuard:
         assert len(begun) == 1 and not begun[0].exists()
         assert beside(project) == kept
         assert memo_of(project, 2) == MARKED
+
+
+# =============================================================================
+# Part 5: the AI-assisted share in counts (tests 15, 16 and 17)
+# =============================================================================
+
+# The project's AI coder names over its history: the fixture's built-in
+# default, AI_CODER, then these, set in this order, so that AI_NOW is the
+# name now and the others are earlier names
+EARLIER_AI_NAMES = ("Hidden Model", "Model A")
+AI_NOW = "Model B"
+HIDDEN_AI = "Hidden Model"
+# As the project's names are read: the name now, then its history, oldest
+# first
+ALL_AI_NAMES = [AI_NOW, AI_CODER, *EARLIER_AI_NAMES]
+GONE = 99                    # a file id no source has: a deleted source
+TEXT = "This is interview text. I feel stressed about deadlines. I cope by " \
+       "exercising."
+
+# Each coding planted as QualCoder, or an earlier Exegete, would leave it:
+# (code id, file id, start, end, owner, memo, how the share counts it),
+# "ai" for AI-assisted, "dictated" for marked as dictated, None for
+# neither part. All lie inside case 1's first span (0 to 100)
+PLANTED = [
+    (1, 1, 0, 4, "Model A", "an earlier reason", "ai"),
+    (1, 1, 5, 9, "Model A", "#####her note", "ai"),
+    (1, 1, 10, 14, "Model A", MARK + "#####her note", "ai"),
+    (1, 1, 15, 19, "Model A", MARK + "\r\nshe said so", "dictated"),
+    (1, 1, 0, 4, "AI Agent", MARK + "\nnot one of this project's names",
+     None),
+    (2, 1, 0, 4, AI_CODER, None, "ai"),
+    (2, 1, 5, 9, AI_CODER, "", "ai"),
+    (2, 1, 0, 4, "TestCoder", MARK + "\nher own", None),
+    (2, 1, 10, 14, HIDDEN_AI, "a hidden reason", "ai"),
+    (2, 1, 15, 19, HIDDEN_AI, MARK, "dictated"),
+    (1, GONE, 0, 4, AI_NOW, "on a deleted source", "ai"),
+    (1, GONE, 5, 9, AI_NOW, MARK + "\non a deleted source", "dictated"),
+]
+# Every coding of the planted project: (code id, file id, owner, part).
+# The fixture's two hand codings, then the coding loop's two under the
+# name now, both inside case 1's two spans, then the planted ones
+EVERY_CODING = [(1, 1, "TestCoder", None), (2, 1, "TestCoder", None),
+                (2, 1, AI_NOW, "ai"), (1, 1, AI_NOW, "dictated"),
+                *[(c, f, owner, part)
+                  for c, f, _, _, owner, _, part in PLANTED]]
+# The note when the names are not all known, by how the file is damaged
+DAMAGED = {
+    "unreadable": "{not json",
+    "list": {"ai_coder_name_history": [{"name": "Ann #####"}]},
+    "newer": {"format_version": 2,
+              "ai_coder_name_history": [{"name": "Ann #####"}]},
+}
+
+
+def expected(coder=None, hidden=(HIDDEN_AI,)):
+    """{code id: (count, ai_assisted, dictated)} over the codings a count
+    counts: none on a deleted source; without a coder filter, none of a
+    coder the project hides; with one, only that coder's."""
+    out = {1: [0, 0, 0], 2: [0, 0, 0]}
+    for code, fid, owner, part in EVERY_CODING:
+        if fid == GONE or (coder is None and owner in hidden) or (
+                coder is not None and owner != coder):
+            continue
+        out[code][0] += 1
+        out[code][1] += part == "ai"
+        out[code][2] += part == "dictated"
+    return {code: tuple(counts) for code, counts in out.items()}
+
+
+def frequencies(**args):
+    return jcall("get_coding_frequencies", **args)
+
+
+def split_of(answer):
+    """{code id: (count, ai_assisted, dictated)} as an answer gives them."""
+    return {c["code_id"]: (c["frequency"], c["ai_assisted"], c["dictated"])
+            for c in answer["codes"]}
+
+
+def hide(project, visibility=0):
+    """The project in QualCoder 4.0's format, HIDDEN_AI in its coder list
+    with `visibility` (0 hides)."""
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        if not _has_visibility_column(conn.cursor()):
+            conn.execute(_VISIBILITY_COLUMN_DDL)
+        for ddl in _VIEW_DDL:
+            conn.execute(ddl)
+        conn.execute("INSERT OR REPLACE INTO coder_names (name, visibility) "
+                     "VALUES (?, ?)", (HIDDEN_AI, visibility))
+        conn.commit()
+    _reopen(str(project))
+
+
+def visibility_not_a_number(project):
+    """HIDDEN_AI's visibility in the coder list made text, as a damaged
+    or hand-edited project can hold it: who is hidden cannot be read."""
+    hide(project)
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        conn.execute("PRAGMA writable_schema = ON")
+        conn.execute("UPDATE sqlite_master SET sql = replace(sql, "
+                     "'CHECK (visibility IN (0, 1))', '') "
+                     "WHERE name = 'coder_names'")
+        conn.execute("PRAGMA writable_schema = OFF")
+        conn.commit()
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        conn.execute("UPDATE coder_names SET visibility = 'yes' "
+                     "WHERE name = ?", (HIDDEN_AI,))
+        conn.commit()
+    _reopen(str(project))
+
+
+def names_not_all_known(project, how, monkeypatch):
+    """The project's AI coder names made not all known, as `how` says;
+    returns the name of the file the note names and the damage's kind."""
+    path = project / SIDECAR_NAME
+    if how == "raises":
+        def raising(*args, **kwargs):
+            raise OSError("Injected failure")
+        monkeypatch.setattr(server, "ai_coder_names_for_project", raising)
+        return SIDECAR_NAME, "unreadable"
+    if how == "earlier file":
+        path.unlink()
+        (project / OLD_SIDECAR_NAME).write_text("{not json", encoding="utf-8")
+        return OLD_SIDECAR_NAME, "unreadable"
+    damage = DAMAGED[how]
+    if isinstance(damage, str):
+        path.write_text(damage, encoding="utf-8")
+    else:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.update(damage)
+        path.write_text(json.dumps(data), encoding="utf-8")
+    return SIDECAR_NAME, how
+
+
+@pytest.fixture
+def shared(project):
+    """The fixture project with codings under this project's AI coder names
+    now and before, under other names, at the line's edges, on a deleted
+    source and under an AI coder name the coder list can hide (not yet
+    hidden), and a second span of case 1 (20 to 80) overlapping its first,
+    so the loop's two codings each lie inside both."""
+    for name in (*EARLIER_AI_NAMES, AI_NOW):
+        write_ai_coder_name(project, name, note="test")
+    sid = new_session()
+    answer = record(sid, item(COPE, "Coping"), dictated())
+    assert "Codings applied" in approve_and_apply(sid, guids_of(answer))
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        conn.executemany(
+            "INSERT INTO code_text (cid, fid, seltext, pos0, pos1, owner, "
+            "date, memo, important) VALUES (?, ?, ?, ?, ?, ?, '2026-12-25', "
+            "?, 0)",
+            [(code, fid, TEXT[start:end], start, end, owner, memo)
+             for code, fid, start, end, owner, memo, _ in PLANTED])
+        conn.execute("INSERT INTO case_text (caseid, fid, pos0, pos1, memo, "
+                     "owner, date) VALUES (1, 1, 20, 80, '', 'TestCoder', "
+                     "'2026-12-25')")
+        conn.commit()
+    assert rows(project, "SELECT owner, memo FROM code_text WHERE owner = ? "
+                "ORDER BY ctid", (AI_NOW,))[1]["memo"].startswith(MARK + "\n")
+    return project
+
+
+class TestTheShareInFrequencies:
+
+    def test_15_the_split_and_its_totals(self, shared):
+        answer = frequencies()
+        assert split_of(answer) == expected(hidden=())
+        assert (answer["total_coded_segments"], answer["total_ai_assisted"],
+                answer["total_dictated"]) == tuple(
+            sum(part) for part in zip(*expected(hidden=()).values()))
+        # the counts as without the share
+        plain = server.db.get_coding_frequencies()
+        assert {c["code_id"]: c["frequency"] for c in answer["codes"]} == {
+            c["code_id"]: c["frequency"] for c in plain["codes"]}
+        assert answer["total_coded_segments"] == plain[
+            "total_coded_segments"]
+        for code in answer["codes"]:
+            assert code["ai_assisted"] + code["dictated"] <= code["frequency"]
+        assert answer["ai_coder_names"] == ALL_AI_NAMES
+        assert answer["ai_share_note"] == AI_SHARE_NOTE
+
+    def test_15_a_hidden_ai_coder_name_is_out_of_count_split_and_list(
+            self, shared):
+        hide(shared)
+        raw = call("get_coding_frequencies")
+        answer = json.loads(raw)
+        assert split_of(answer) == expected()
+        assert answer["ai_coder_names"] == [
+            name for name in ALL_AI_NAMES if name != HIDDEN_AI]
+        assert HIDDEN_AI not in raw
+        assert answer["coder_visibility"]["hidden_coders"] == 1
+
+    @pytest.mark.parametrize("coder", [HIDDEN_AI, "Model A", "TestCoder"])
+    def test_15_a_coder_filter_narrows_count_and_split_alike(self, shared,
+                                                             coder):
+        hide(shared)
+        answer = frequencies(coder=coder)
+        assert split_of(answer) == expected(coder=coder)
+        assert answer["ai_coder_names"] == ALL_AI_NAMES
+        totals = (answer["total_ai_assisted"], answer["total_dictated"])
+        assert totals == tuple(sum(part) for part in zip(
+            *expected(coder=coder).values()))[1:]
+        assert ("ai_share_note" in answer) is any(totals)
+
+    def test_15_no_name_listed_where_who_is_hidden_cannot_be_read(
+            self, shared):
+        visibility_not_a_number(shared)
+        for args in ({}, {"coder": HIDDEN_AI}):
+            answer = frequencies(**args)
+            assert answer["ai_coder_names"] == [], args
+            assert "ai_assisted" in answer["codes"][0]
+
+    @pytest.mark.parametrize("how", ["unreadable", "list", "newer", "raises",
+                                     "earlier file"])
+    def test_15_no_share_when_the_names_are_not_all_known(
+            self, shared, monkeypatch, how):
+        file_name, kind = names_not_all_known(shared, how, monkeypatch)
+        answer = frequencies()
+        assert not {"total_ai_assisted", "total_dictated",
+                    "ai_coder_names"} & set(answer)
+        assert not any({"ai_assisted", "dictated"} & set(code)
+                       for code in answer["codes"])
+        assert answer["ai_share_note"] == AI_SHARE_NOT_GIVEN.format(
+            file=file_name, damage=CODER_NAME_AI_FILE_DAMAGE[kind][0])
+        assert {c["code_id"]: c["frequency"] for c in answer["codes"]} == {
+            code: counts[0] for code, counts in expected(hidden=()).items()}
+
+
+def case_tools(coder=None):
+    """The three case tools' answers on case 1 and on each code, each
+    entry's count with its two parts."""
+    args = {} if coder is None else {"coder": coder}
+    matrix = jcall("get_case_code_matrix", **args)
+    by_case = jcall("get_codes_by_case", case_id=1, **args)
+    by_code = {code: jcall("get_cases_by_code", code_id=code, **args)
+               for code in (1, 2)}
+    return matrix, by_case, by_code
+
+
+def entries(answer, key):
+    """A list tool's entries, from its array, or from its object where a
+    coder-visibility note applies."""
+    if isinstance(answer, dict):
+        assert set(answer) == {key, "coder_visibility"}, answer
+        return answer[key]
+    return answer
+
+
+def cells(matrix):
+    """{code id: (count, ai_assisted, dictated)} of case 1 in a matrix."""
+    case = matrix["matrix"].get("1", {})
+    return {int(code): (count, matrix["ai_assisted"].get("1", {}).get(code, 0),
+                        matrix["dictated"].get("1", {}).get(code, 0))
+            for code, count in case.items()}
+
+
+class TestTheShareInTheCaseTools:
+
+    def check(self, coder, hidden, as_objects):
+        matrix, by_case, by_code = case_tools(coder)
+        # Every coding counted lies in case 1, so each code's count and
+        # parts there are those get_coding_frequencies gives it
+        want = {code: counts for code, counts in expected(
+            coder=coder, hidden=hidden).items() if counts[0]}
+        assert cells(matrix) == want
+        for part in ("ai_assisted", "dictated"):
+            for case, codes in matrix[part].items():
+                for code, value in codes.items():
+                    assert 0 < value <= matrix["matrix"][case][code]
+        assert {e["code_id"]: (e["occurrence_count"], e["ai_assisted"],
+                               e["dictated"])
+                for e in entries(by_case, "codes")} == want
+        for code, answer in by_code.items():
+            listed = entries(answer, "cases")
+            assert [(e["case_id"], e["occurrence_count"], e["ai_assisted"],
+                     e["dictated"]) for e in listed] == (
+                [(1, *want[code])] if code in want else [])
+        frequency_split = split_of(frequencies(
+            **({} if coder is None else {"coder": coder})))
+        assert {code: counts for code, counts in frequency_split.items()
+                if counts[0]} == want
+        for answer in (by_case, *by_code.values()):
+            assert isinstance(answer, dict) is as_objects
+        assert "ai_share_note" not in matrix
+        return matrix
+
+    def test_16_as_arrays(self, shared):
+        # the premise: each of the loop's two codings, one marked as
+        # dictated and one not, joins both spans of case 1, so a count
+        # that is not DISTINCT would take it twice
+        joined = rows(shared, "SELECT ct.ctid FROM case_text cs JOIN "
+                      "code_text ct ON cs.fid = ct.fid AND ct.pos0 >= "
+                      "cs.pos0 AND ct.pos1 <= cs.pos1 WHERE ct.owner = ?",
+                      (AI_NOW,))
+        assert len(joined) == 4 and len({r["ctid"] for r in joined}) == 2
+        matrix = self.check(None, (), as_objects=False)
+        assert matrix["ai_coder_names"] == ALL_AI_NAMES
+
+    def test_16_as_objects_with_a_hidden_ai_coder_name(self, shared):
+        hide(shared)
+        matrix = self.check(None, (HIDDEN_AI,), as_objects=True)
+        assert matrix["ai_coder_names"] == [
+            name for name in ALL_AI_NAMES if name != HIDDEN_AI]
+        filtered = self.check(HIDDEN_AI, (), as_objects=True)
+        assert filtered["ai_coder_names"] == ALL_AI_NAMES
+
+    @pytest.mark.parametrize("how", ["unreadable", "list", "newer", "raises",
+                                     "earlier file"])
+    def test_16_no_share_when_the_names_are_not_all_known(
+            self, shared, monkeypatch, how):
+        # each answer as the query gives it without names, as JSON
+        plain = [json.loads(json.dumps(answer)) for answer in (
+            server.db.get_case_code_matrix(), server.db.get_codes_by_case(1),
+            server.db.get_cases_by_code(1), server.db.get_cases_by_code(2))]
+        file_name, kind = names_not_all_known(shared, how, monkeypatch)
+        matrix, by_case, by_code = case_tools()
+        note = matrix.pop("ai_share_note")
+        assert note == AI_SHARE_NOT_GIVEN.format(
+            file=file_name, damage=CODER_NAME_AI_FILE_DAMAGE[kind][0])
+        assert [matrix, by_case, by_code[1], by_code[2]] == plain
+        assert {int(code): count for code, count in matrix["matrix"][
+            "1"].items()} == {code: counts[0] for code, counts in expected(
+                hidden=()).items()}
+
+
+class TestTheShareStaysOutOfTheExports:
+
+    def test_17_the_exports_and_the_summary_as_without_the_share(
+            self, shared, tmp_path, monkeypatch):
+        hide(shared)
+
+        def outputs(folder):
+            folder = tmp_path / folder
+            folder.mkdir()
+            for tool in ("export_frequencies_csv",
+                         "export_case_code_matrix_csv"):
+                answer = jcall(tool, output_path=str(folder))
+                assert answer.get("success") is True, answer
+            return ({path.name: path.read_bytes()
+                     for path in sorted(folder.iterdir())},
+                    call("get_project_summary"))
+
+        now = outputs("now")
+        assert len(now[0]) == 2
+        # the share taken out of every query: the same bytes
+        monkeypatch.setattr(database, "ai_split_sql",
+                            lambda *args, **kwargs: ("", []))
+        assert outputs("without") == now
+        for text in (*[data.decode("utf-8") for data in now[0].values()],
+                     now[1]):
+            assert "ai_assisted" not in text and "ai_coder_names" not in text

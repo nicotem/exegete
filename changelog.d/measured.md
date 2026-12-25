@@ -10,7 +10,7 @@ Python 3.13 with the libraries in `uv.lock`:
 | `full` (80 tools) | 223,442 | 214,132 |
 | `core` (27 tools) | 84,504 | 78,208 |
 | The opening text | 2,045 | 2,047 |
-| The full brief | 38,451 | 14,630 |
+| The full brief | 38,918 | 14,630 |
 | The brief in `core` | 5,275 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -280,3 +280,14 @@ Python 3.13 with the libraries in `uv.lock`:
   schema's entries for the three arguments take 265, and the other 5
   are the definition's escaping of the entries' line breaks. `core`,
   the opening text and both briefs do not change.
+- The words on comparing codings add 467 characters to the full brief,
+  and nothing to the tool sets. Its principle on the checks beyond the
+  assistant gains 296, three sentences: the assistant may be one of the
+  two coders in an agreement figure, as a convergence check, and any
+  comparison between the researcher's own coding and AI-assisted coding
+  is bound to be useful. Its bullet on compare_coders grows by 171: it
+  lists the three groups, the researcher's hand codings, the suggestions
+  they approved and the codings marked as dictated, and adds that the
+  tool says which it compares unless the researcher asks otherwise and
+  what such a comparison shows. The brief in `core` and the opening text
+  do not change.

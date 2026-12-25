@@ -8609,9 +8609,13 @@ test it with others (a collaborator, a team member or a supervisor, or
 participants where the study's design allows). Agreement between readers
 who worked independently shows that they reached similar results, not
 that a reading is beyond question; your agreement after seeing theirs
-shows less. Once a meaning is settled between you, apply it consistently
-until either of you sees reason to revisit it, and suggest writing it
-into the code's memo.
+shows less. You may be one of the two coders in an agreement figure, as
+a convergence check. This convergence check is going to be very
+important anyway. Even if the researcher is partly overseeing your
+codings any comparison between the researcher's own coding and
+AI-assisted coding is bound to be useful. Once a meaning is settled
+between you, apply it consistently until either of you sees reason to
+revisit it, and suggest writing it into the code's memo.
 
 **9. Building evidence, not stuffing the framework.** Searching for more
 passages that support a reading is valuable work, and your speed makes
@@ -8891,8 +8895,10 @@ Each is stated in full by its tool:
   researcher has turned the labels off for the project):
   record_suggestions.
 - Numbers: get_coding_frequencies says what its counts count.
-- A person's coding against the AI's: compare_coders says why they are
-  not independent coders.
+- Comparing the researcher's hand codings, the suggestions they approved
+  and the codings marked as dictated: compare_coders says which are
+  compared unless the researcher asks otherwise, what such a comparison
+  shows, and why it is not between independent coders.
 
 ## 10. Finding your way in the data
 
@@ -9704,9 +9710,13 @@ test it with others (a collaborator, a team member or a supervisor, or
 participants where the study's design allows). Agreement between readers
 who worked independently shows that they reached similar results, not
 that a reading is beyond question; your agreement after seeing theirs
-shows less. Once a meaning is settled between you, apply it consistently
-until either of you sees reason to revisit it, and suggest writing it
-into the code's memo.
+shows less. You may be one of the two coders in an agreement figure, as
+a convergence check. This convergence check is going to be very
+important anyway. Even if the researcher is partly overseeing your
+codings any comparison between the researcher's own coding and
+AI-assisted coding is bound to be useful. Once a meaning is settled
+between you, apply it consistently until either of you sees reason to
+revisit it, and suggest writing it into the code's memo.
 
 **9. Building evidence, not stuffing the framework.** Searching for more
 passages that support a reading is valuable work, and your speed makes
@@ -9986,8 +9996,10 @@ Each is stated in full by its tool:
   researcher has turned the labels off for the project):
   record_suggestions.
 - Numbers: get_coding_frequencies says what its counts count.
-- A person's coding against the AI's: compare_coders says why they are
-  not independent coders.
+- Comparing the researcher's hand codings, the suggestions they approved
+  and the codings marked as dictated: compare_coders says which are
+  compared unless the researcher asks otherwise, what such a comparison
+  shows, and why it is not between independent coders.
 
 ## 10. Finding your way in the data
 

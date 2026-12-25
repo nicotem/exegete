@@ -83,6 +83,12 @@ sides did not both code throughout
 (COMPARISON_METHOD["differing_passages"]). The stretches are pinned
 against a count made one character at a time, and the counts in the
 answer against each other and against that count.
+
+The brief (section 19). Principle 8 gives the owner's three sentences
+on the assistant as one of the two coders in an agreement figure right
+after "shows less.", word for word, and the last bullet of section 9 is
+the readers' on comparing the three groups. Each test fails if its
+words are dropped or moved.
 """
 
 import copy
@@ -2256,3 +2262,58 @@ class TestTheFiguresAsBefore:
         for words in (PERSON, AI, *FILE_NAMES.values(), *CODES.values(),
                       "Stress", "Coping", TEXTS[1][:12], *MEMO_WORDS):
             assert not any(words in line for line in logged)
+
+
+# =============================================================================
+# 19. THE BRIEF ON COMPARING CODINGS
+# =============================================================================
+
+# Principle 8's three sentences, the owner's words, word for word
+# (brief-draft-4.md), and section 9's bullet on compare_coders, the
+# readers' words of 24 December
+OWNERS_SENTENCES = (
+    "You may be one of the two coders in an agreement figure, as a "
+    "convergence check. This convergence check is going to be very "
+    "important anyway. Even if the researcher is partly overseeing your "
+    "codings any comparison between the researcher's own coding and "
+    "AI-assisted coding is bound to be useful.")
+COMPARING_BULLET = (
+    "- Comparing the researcher's hand codings, the suggestions they "
+    "approved and the codings marked as dictated: compare_coders says "
+    "which are compared unless the researcher asks otherwise, what such a "
+    "comparison shows, and why it is not between independent coders.")
+
+
+def brief_between(start, end):
+    """The full brief from `start` to `end`, each found once."""
+    brief = server.BRIEF_FULL
+    assert brief.count(start) == 1 and brief.count(end) == 1, (start, end)
+    return brief[brief.index(start):brief.index(end)]
+
+
+class TestTheBriefOnComparingCodings:
+
+    def test_19_principle_8_gives_the_owners_sentences_after_shows_less(
+            self):
+        principle = " ".join(brief_between(
+            "**8. Checks beyond you.**", "**9. ").split())
+        assert ("your agreement after seeing theirs shows less. "
+                + OWNERS_SENTENCES + " Once a meaning is settled between "
+                "you") in principle
+        assert " ".join(server.BRIEF_FULL.split()).count(
+            OWNERS_SENTENCES) == 1
+
+    def test_19_section_9_ends_with_the_bullet_on_comparing_codings(self):
+        section = brief_between(
+            "## 9. Rules the tools give where they apply", "## 10. ")
+        bullets = []
+        for line in section.strip().splitlines():
+            if line.startswith("- "):
+                bullets.append(line)
+            elif bullets and line.startswith("  "):
+                bullets[-1] += " " + line.strip()
+        assert bullets[-1] == COMPARING_BULLET
+        assert " ".join(server.BRIEF_FULL.split()).count(
+            COMPARING_BULLET) == 1
+        assert "A person's coding against the AI's" not in \
+            server.BRIEF_FULL

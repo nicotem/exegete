@@ -215,6 +215,9 @@ def page_block(limit: int, returned: int, returned_so_far: int,
     the number comes from; a stronger guarantee would mean signing
     cursors, which D4 3.11 deliberately does not do, because a caller
     who forges a POSITION only gets a page it could have asked for.
+    compare_coders' pages are the exception after the project changed
+    between two pages: there the count follows the list of passages as
+    it now stands (_passages_page in server.py).
     """
     return {
         "limit": limit,

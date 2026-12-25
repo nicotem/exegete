@@ -1515,13 +1515,13 @@ counts, percentages, two agreement coefficients, the name of each code
 and of its category, and the files in scope that only one of the two
 coded, where a "not coded" is not a decision. With `per_file=true`, it
 also names, under each code, every file either coder coded, and a file's
-name can hold a participant's name ("Bringing documents in"). Whether a
-coding is marked as dictated is read from its memo inside the database.
+name can hold a participant's name ("File names travel everywhere", in
+"Bringing documents in"). Whether a coding is marked as dictated is read
+from its memo inside the database. No memo or file path is ever given.
 Unless you ask to read the passages where the two sides differ, nothing
-else about the coding is given: no coded text, no memo, no character
-positions, no file paths. With `passages=true` it gives them a page at a
-time: for each passage, the code's and the file's names, its character
-positions and its text, cut at 1,000 characters, all of which pass
+else about the coding is given: no coded text, no character positions.
+With `passages=true` a page gives each passage's code and file names,
+character positions and text, cut at 1,000 characters, all of which pass
 through the conversation ("How your data flows"). If you only want to
 know where they differ, the counts say how many passages differ for each
 code, and with `per_file=true` for each file, by name. Naming a hidden

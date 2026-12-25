@@ -24,6 +24,12 @@
   what a comparison gives, that the text of the passages where the two
   sides differ passes through the conversation when you ask to read
   them, and why none of these comparisons is between independent coders.
+- **What a page of compare_coders' passages gives.** PRIVACY.md now says
+  that compare_coders never gives a memo or a file path. A page of the
+  passages where the two sides differ gives each passage's code and file
+  names, character positions and text, cut at 1,000 characters. On file
+  names, PRIVACY.md's section on comparing coders points again to the
+  paragraph "File names travel everywhere", in "Bringing documents in".
 
 ### For contributors
 
@@ -31,3 +37,7 @@
   sentences added to the brief's principle 8, word for word, right after
   "shows less.", and the bullet on comparing codings as the last of the
   brief's section 9. Each fails if its words are dropped or moved.
+- The docstring of `page_block` in `src/exegete/cursors.py` says that
+  compare_coders' pages are the exception after the project changed
+  between two pages: their `returned_so_far` follows the list of
+  passages as it now stands.

@@ -387,18 +387,17 @@ reads", below).
 **Long tool descriptions in Claude Code.** Claude Code keeps the first
 4,096 characters of a tool's description, or 16,384 for a tool it finds
 through its tool search, which it uses by default (Anthropic's page on
-MCP in Claude Code, read on 4 November 2026). Before Claude Code
-2.1.296, it kept 2,048. Exegete puts the rules a model must not miss
-within each description's first 2,048 characters. The few named
-exceptions reach the model through `read_brief` or the tools' answers.
-Five of `full`'s 80 descriptions are longer than 4,096 characters
-(`pseudonymise_source`, about 19,000; `start_coding_session`, about
-7,900; `record_suggestions`, about 5,600; `search_files`, about 4,900;
-`compare_coders`, about 4,400).
-[docs/snapshot/sizes.json](snapshot/sizes.json) gives each description's
-exact length. `pseudonymise_source` is longer than 16,384, so its last
-part, its sentence on the lock file included, is cut even through tool
-search. Claude Code's own setting
+MCP in Claude Code, read on 4 November 2026). Before Claude Code 2.1.296,
+it kept 2,048. Exegete puts the rules a model must not miss within each
+description's first 2,048 characters. The few named exceptions reach the
+model through `read_brief` or the tools' answers. Five of `full`'s 80
+descriptions are longer than 4,096 characters (`pseudonymise_source`,
+about 19,000; `start_coding_session`, about 7,900; `record_suggestions`,
+about 5,600; `search_files`, about 4,900; `compare_coders`, about
+4,400). [docs/snapshot/sizes.json](snapshot/sizes.json) gives each
+description's exact length. `pseudonymise_source` is longer than 16,384,
+so its last part, its sentence on the lock file included, is cut even
+through tool search. Claude Code's own setting
 `CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH` (version 2.1.280 or later)
 replaces both limits with one figure: 20000, for example, lets every
 Exegete description through whole, for every server's tools, at the cost

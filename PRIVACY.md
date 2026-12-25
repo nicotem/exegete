@@ -432,19 +432,20 @@ paths and quoted text included, as the conversation holds them. Before
 you share such a file, you could read it as you would the conversation.
 The log's rules protect what stays on the computer.
 
-**Paging cursors.** The search and segment tools give long results in
-pages, with a cursor, a `c1.` token the assistant hands back for the
-next page. Cursors are stored nowhere and travel only inside the
-conversation. A cursor encodes a position, a file name, character
-offsets, a count, a fingerprint of the arguments, and the modification
-time and byte size of `data.qda` when it was made. It never holds file
-text, memo text, anything about a coder, or the project's path. A
-cursor is base64, not encryption: anyone the conversation reaches can
-read those values, as `list_available_projects` already
-reports the same project's path, size and modification time. The
+**Paging cursors.** The search and segment tools, and `compare_coders`
+when it lists passages, give long results in pages, with a cursor, a
+`c1.` token the assistant hands back for the next page. Cursors are
+stored nowhere and travel only inside the conversation. A cursor encodes
+a position, a file name (for `compare_coders`, a code's and a file's
+numbers instead), character offsets, a count, a fingerprint of the
+arguments, and the modification time and byte size of `data.qda` when it
+was made. It never holds file text, memo text, anything about a coder,
+or the project's path. A cursor is base64, not encryption: anyone the
+conversation reaches can read those values, as `list_available_projects`
+already reports the same project's path, size and modification time. The
 `returned_so_far` figure it carries is as trustworthy as the cursor
-handed back, and is bounded on the way in; `returned` and `has_more`
-are worked out afresh on every page.
+handed back, and is bounded on the way in; `returned` and `has_more` are
+worked out afresh on every page.
 
 ## Assistants that open files by themselves
 
@@ -1509,26 +1510,30 @@ that approval yours.
 
 ## Comparing coders
 
-`compare_coders` reports how much two named coders' text coding agrees.
-Its result carries counts, percentages, two agreement coefficients, and
-the name of each code and of its category. It also lists the files in
-scope that only one of the two coders coded, so that a reader knows
-where a "not coded" is not a decision. With `per_file=true`, it also
-names, under each code, every file either coder coded, and a file's name
-can hold a participant's name ("File names travel everywhere", in
-"Bringing documents in"). Whether a coding is marked as dictated is read
-from its memo inside the database. Nothing else about the coding is
-given: no coded text, no memo, no character positions, no file paths.
-This limits what passes through the conversation ("How your data
-flows"). On a project that hides coders, naming a hidden coder is
-refused unless you pass `allow_hidden_coder=true`. The refusal says only
-that a named coder is hidden, never which of the two, nor how many are
-hidden. Its other error messages, such as the one for a coder with no
-codings, list the coders it can compare. They name the visible coders
-and give the hidden ones as a count; with `allow_hidden_coder=true`,
-they name them too, and say so. If Exegete cannot read which coders the
-project hides, it compares nothing and says so. Its log lines carry the
-number of codes and files, never a coder's name.
+`compare_coders` reports how much two named coders' text coding agrees:
+counts, percentages, two agreement coefficients, the name of each code
+and of its category, and the files in scope that only one of the two
+coded, where a "not coded" is not a decision. With `per_file=true` it
+names, under each code, every file either coded, and a file's name can
+hold a participant's name ("Bringing documents in"). Whether a coding is
+marked as dictated is read from its memo inside the database. Unless you
+ask to read the passages where the two sides differ, nothing else about
+the coding is given: no coded text, no memo, no character positions, no
+file paths. With `passages=true` it gives them a page at a time: for
+each passage, the code's and the file's names, its character positions
+and its text, cut at 1,000 characters, all of which pass through the
+conversation ("How your data flows"). If you only want to know where
+they differ, the counts say how many passages differ for each code, and
+with `per_file=true` for each file, by name. Naming a hidden coder is
+refused unless you pass `allow_hidden_coder=true`; the refusal says only
+that a named coder is hidden, never which of the two, nor how many are.
+Errors that list the coders it can compare name the visible ones and
+count the hidden ones, or with `allow_hidden_coder=true` name them too,
+and say so. With `allow_hidden_coder=true` and `passages=true`, the
+passages listed include a hidden coder's text and positions, and the
+answer says that the filter was bypassed. If Exegete cannot read which
+coders the project hides, it compares nothing and says so. Its log lines
+carry the number of codes, files and passages, never a coder's name.
 
 ## Coder visibility: reading and writing hidden coders' work
 

@@ -1820,7 +1820,7 @@ VISIBILITY_UNREADABLE_SUFFIX = (
     "coder-visibility table did not answer)")
 
 
-SET_PROJECT_AI_CODER_NAME_DESCRIPTION = """Set the coder name on what you write in this project: it shows what was written through you, not whose judgement it was.
+SET_PROJECT_AI_CODER_NAME_DESCRIPTION = """Set this project's AI coder name: it shows what was written through the assistant, not whose judgement it was.
 
 Covers codings, annotations, journal entries, imports, cases, codes,
 categories and attributes. A coding recorded as dictated by the

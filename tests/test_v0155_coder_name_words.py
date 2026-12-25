@@ -45,12 +45,16 @@ import exegete.project_settings as ps  # noqa: E402
 import exegete.server as server  # noqa: E402
 from test_v0150_qualcoder_texts_1 import _flat, answer_texts  # noqa: E402
 
+sys.path.insert(0, str(REPO / "scripts"))
+import build_desktop_extension as build  # noqa: E402
+
 CUT = 2048
 TOOL_SETS = ("full", "core")
 
-FIRST_LINE = ("Set the coder name on what you write in this project: it "
-              "shows what was written through you, not whose judgement it "
-              "was.")
+# As corrected after part 4 (the lead, 25 December): the desktop
+# extension's details page shows a researcher this line
+FIRST_LINE = ("Set this project's AI coder name: it shows what was written "
+              "through the assistant, not whose judgement it was.")
 DICTATED = ("A coding recorded as dictated by the researcher carries the "
             "name too, and its memo begins with the line \"Dictated code\".")
 EARLIER = ("(the name on codings Exegete wrote before each project had an "
@@ -105,6 +109,8 @@ class TestTheDescriptions:
     def test_the_setter_says_what_the_name_shows(self, mode):
         said = _listed(mode)["set_project_ai_coder_name"]
         assert said.startswith(FIRST_LINE + "\n\n"), said[:200]
+        # the extension's details page gives the line whole
+        assert build.summary(said) == FIRST_LINE
         # once, in the paragraph on what the name covers and asking the
         # researcher for it, which ends within the first 2,048 characters
         start = said.index("Covers codings, annotations, journal entries")

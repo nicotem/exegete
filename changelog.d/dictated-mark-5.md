@@ -7,7 +7,7 @@
   `dictated`, the codings marked as dictated, whose memo begins with
   the line "Dictated code": these count on your side, though they carry
   the AI coder name. `get_coding_frequencies` also gives the two totals
-  and a note on how to read them. Each answer names the AI coder names
+  and a note on how to read them. Each answer lists the AI coder names
   it counted (`ai_coder_names`); without a `coder` argument, a coder the
   project hides is in neither the counts nor the split, and its name is
   left out. The mark records what the assistant reported when it

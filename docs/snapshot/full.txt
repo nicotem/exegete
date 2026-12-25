@@ -2086,6 +2086,11 @@ Args:
     per_file: Add per-file rows inside each code
     allow_hidden_coder: Compare a coder that the project currently
             hides (the result then says the filter was bypassed)
+    passages: List the passages where the two sides differ instead of
+            the figures, a page at a time, for when the researcher
+            wants to read them (default false)
+    limit: With passages, the most on a page, 1 to 200 (default 20)
+    cursor: With passages, the cursor the previous page gave
 
 Returns:
     JSON with per_code rows, each counting its differing_passages
@@ -2197,6 +2202,35 @@ Example:
         ],
         "default": null,
         "title": "Ai Group"
+      },
+      "passages": {
+        "default": false,
+        "title": "Passages",
+        "type": "boolean"
+      },
+      "limit": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Limit"
+      },
+      "cursor": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Cursor"
       }
     },
     "title": "compare_codersArguments",

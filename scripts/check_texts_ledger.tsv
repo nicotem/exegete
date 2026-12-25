@@ -213,7 +213,7 @@ e8b2c0944c2343ee	TOOLS.md	document	qualcoder	about QualCoder itself: what it doe
 8377f72b6531a0a7	TOOLS.md	document	qualcoder	says what was checked against QualCoder's own code and releases	And every difference between QualCoder's text and Exegete's, on every test docum
 4aa27044ca695a28	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Both stay when QualCoder 4.0 opens the project.
 29448e37fbd53ab6	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	But QualCoder 3.8.2 kept Windows line breaks in the plain text files it imported
-02004b65cfbd7bf2	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Coder comparison (compare_coders): per-code agreement between two coders, with Q
+e5637dafb85c0abe	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Coder comparison (compare_coders): per-code agreement between two coders, with Q
 5ac8010120ea3ae1	TOOLS.md	document	qualcoder	the coder-visibility capability, named by the QualCoder releases that have it	Coder visibility. A project in the format of QualCoder 3.8.2 or 4.0 (schema v14 
 f217aebb6e6563bc	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	Codings made in QualCoder are drawn where QualCoder draws them.
 227ac2b62102c2cc	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	Detecting an open 4.0 window. QualCoder 4.0 writes no lock file, so Exegete can 
@@ -340,7 +340,7 @@ df322afdad54a5eb	TOOLS.md	document	qualcoder	a cell of the table comparing QualC
 baaa6baac85d0c56	TOOLS.md	document	qualcoder	a cell of the table comparing QualCoder 4.0's reading of a document with Exegete's	also memo, before the PDF notes; the PDF notes' heading is always "PDF annotatio
 c1de539dbf7a5c1c	TOOLS.md	document	qualcoder	a cell of the table comparing QualCoder 4.0's reading of a document with Exegete's	applied in one pass, longest first, each pseudonym written literally, and counts
 ac63f26b1084523c	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	codings_not_counted gives the region and audio/video codings beside them, so the
-b8060dff487dd8e5	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	compare_coders(coder_a, coder_b, code_ids, file_ids, case_ids, include_subcodes,
+f3379b7dad060420	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	compare_coders(coder_a, coder_b, code_ids, file_ids, case_ids, include_subcodes,
 397d0ca04f11b06f	TOOLS.md	document	qualcoder	QualCoder offered on the condition that the researcher uses it	create_attribute_type(name, applies_to, value_type, memo) - Writes to the databa
 7a0927e256d87c4d	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	create_code(name, category, color, memo, parent_code_id) - Writes to the databas
 d1086e2a5c665e1f	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	delete_code(code_id, preview_token, allow_hidden_coder) - Writes to the database
@@ -380,7 +380,7 @@ e9e020a8a97521fa	TOOLS.md	document	qualcoder	about QualCoder itself: what it doe
 d8173635a066f39b	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	merge_codes: it no longer says that it follows QualCoder's merge exactly, since 
 6bb759dd9455c49e	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	which codings merge_codes loses, and how it differs from QualCoder 4.0's merge;
 e239fb27506358ab	changelog.d/compare-groups-1.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	QualCoder's own figures, where the answer gives them, still take in every coding
-7b76d33e0fd06e31	changelog.d/compare-groups-2.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	The answer gives none of QualCoder's figures, since QualCoder's report compares 
+be0e5773916df37e	changelog.d/compare-groups-2.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	The answer leaves out the values QualCoder's own report would give for the two n
 284fd62ebef0a7e9	changelog.d/doc-points-2.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Exegete, and QualCoder's own files. PRIVACY.md calls an older copy of Exegete by
 92bbd1b9e1b10a17	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE also says how the brief's section on finding your way in the data departs
 22095400bf9cd7df	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE now says where Exegete departs from QualCoder's own brief, and why.

@@ -7,7 +7,7 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 222,859 | 214,132 |
+| `full` (80 tools) | 223,442 | 214,132 |
 | `core` (27 tools) | 84,504 | 78,208 |
 | The opening text | 2,045 | 2,047 |
 | The full brief | 38,451 | 14,630 |
@@ -269,3 +269,14 @@ Python 3.13 with the libraries in `uv.lock`:
   both coders compares its two kinds with each other. The other
   character is the definition's escaping of the sentence's line break.
   `core`, the opening text and both briefs do not change.
+- The list of the passages where the two sides differ adds 583
+  characters to `full`, all in compare_coders, which is in `full`
+  alone. Its description grows from 4,044 characters to 4,357 and now
+  passes the 4,096 characters Claude Code keeps of a description
+  outside its tool search: the entries of its three new arguments,
+  `passages`, `limit` and `cursor`, take 313, and the entry of
+  `passages` ends at character 3,885, within those 4,096. What falls
+  past 4,096 is the end of its Returns and its Example. The input
+  schema's entries for the three arguments take 265, and the other 5
+  are the definition's escaping of the entries' line breaks. `core`,
+  the opening text and both briefs do not change.

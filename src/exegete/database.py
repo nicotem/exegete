@@ -2396,9 +2396,9 @@ KNOWN_AI_ASSISTANT_OWNER = "AI Agent"
 # dictated set to true (the owner's wording, 24 December 2026). The
 # current wording comes first. A wording that has reached any build
 # given to anyone is never removed, and a new one goes first, so the
-# codings marked before keep counting. Defined here, with the three
-# helpers below, so the apply, the counts and the comparison of codings
-# read one definition.
+# codings marked before keep counting. Defined here, with the helpers
+# below, so the apply, set_memo's guard, the counts and the comparison of
+# codings read one definition.
 DICTATED_MARKS = ("Dictated code",)
 
 
@@ -2416,20 +2416,53 @@ def is_dictated(memo: Any) -> bool:
                for mark in DICTATED_MARKS)
 
 
-def has_dictated_mark(text: Any) -> bool:
-    """Whether one of a text's own lines is the line that marks a coding.
+# Characters that show nothing, set aside when a line is read as the mark
+# (v0.15.5): the byte order mark and the zero-width characters
+_UNSEEN_BESIDE_A_MARK = dict.fromkeys(map(ord, "\ufeff\u200b\u200c\u200d"
+                                                "\u2060"))
 
-    True when a line, as str.splitlines finds them (a lone "\\r"
-    included), is one of DICTATED_MARKS alone once the white space
-    around it is stripped, letter case ignored. The two words inside a
-    sentence pass. It is true of every text is_dictated reads as marked,
-    so a reason it passes cannot give a memo read as marked.
+
+def dictated_mark_lines(text: Any) -> List[Tuple[int, str]]:
+    """The lines of a text that a person reads as the line marking a
+    coding, each as (its index among the text's lines, the line as
+    written).
+
+    A text's lines are those str.splitlines finds (a lone "\\r"
+    included). A line reads as the mark when, with the byte order mark
+    and the zero-width characters removed, every white-space character
+    (a no-break space included) made a space, runs of spaces made one,
+    the ends trimmed and letter case set aside, it is one of
+    DICTATED_MARKS alone, or followed, after any spaces, by a character
+    that is neither a letter nor a digit: so "Dictated code." and
+    "Dictated code: she said so" read as the mark, and "Dictated codes",
+    "Dictated code names differ" and "a dictated code, as she said" do
+    not. Anything that is not text has none.
     """
     if not isinstance(text, str):
-        return False
-    marks = {mark.casefold() for mark in DICTATED_MARKS}
-    return any(line.strip().casefold() in marks
-               for line in text.splitlines())
+        return []
+    marks = [mark.casefold() for mark in DICTATED_MARKS]
+    found: List[Tuple[int, str]] = []
+    for index, line in enumerate(text.splitlines()):
+        read = " ".join(line.translate(_UNSEEN_BESIDE_A_MARK).split()
+                        ).casefold()
+        for mark in marks:
+            rest = read[len(mark):].lstrip(" ")
+            if read.startswith(mark) and not (rest and rest[0].isalnum()):
+                found.append((index, line))
+                break
+    return found
+
+
+def has_dictated_mark(text: Any) -> bool:
+    """Whether one of a text's own lines reads as the line that marks a
+    coding, as dictated_mark_lines finds such lines (v0.15.5: the
+    wording alone or followed by a character that is neither a letter
+    nor a digit, white space, characters that show nothing and letter
+    case set aside). The two words inside a sentence pass. It is true of
+    every text is_dictated reads as marked, so a reason it passes cannot
+    give a memo read as marked.
+    """
+    return bool(dictated_mark_lines(text))
 
 
 def dictated_sql(alias: str = "ct") -> Tuple[str, List[Any]]:

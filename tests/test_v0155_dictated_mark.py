@@ -64,8 +64,8 @@ import pytest
 
 import exegete.server as server
 from exegete import new_project, preview_tokens, private_files, sessions
-from exegete.database import (DICTATED_MARKS, dictated_sql,
-                              has_dictated_mark, is_dictated)
+from exegete.database import (DICTATED_MARKS, dictated_mark_lines,
+                              dictated_sql, has_dictated_mark, is_dictated)
 from exegete.refi_export import NAMESPACE
 from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATED_FOUND_MARKED, DICTATED_FOUND_UNMARKED,
@@ -269,8 +269,13 @@ class TestTheRecord:
         assert [in_its_file(sid, g).get(FIELD) for g in guids_of(out)] == [
             None, None, True]
 
-    def test_4_a_reason_holding_the_line_alone_on_a_line_is_refused(
+    def test_4_a_reason_holding_a_line_read_as_the_line_is_refused(
             self, setup_server):
+        """The line alone on one of the reason's lines, and, from decision
+        1 of the design's "After Part 1", a line a person reads as it:
+        followed by a character that is neither a letter nor a digit, its
+        words apart by more white space or a no-break space, or beside a
+        character that shows nothing."""
         sid = new_session()
         held = [MARK,
                 MARK + "\nshe said so",
@@ -279,29 +284,46 @@ class TestTheRecord:
                 "  " + MARK + " \t\nshe said so",
                 "she said so\r\n" + MARK,
                 MARK + "\rshe said so",
-                "she said\r" + MARK]
+                "she said\r" + MARK,
+                # decision 1
+                MARK + ".",
+                "Dictated code: she said so",
+                "she said so\nDictated code (her words)",
+                "Dictated  code",
+                "Dictated\u00a0code",
+                "\u00a0dictated \u2003 CODE\u00a0!",
+                "\ufeff" + MARK + "\nshe said so",
+                "Dictated\u200b code\u2060",
+                "Dictated code\u200d.",
+                MARK + " - she said so"]
         out = record(sid, *[item(reasoning=r) for r in held],
-                     dictated(reasoning=MARK + "\nshe said so"))
+                     dictated(reasoning=MARK + "\nshe said so"),
+                     dictated(COPE, "Coping", reasoning=MARK + "."))
         assert refusals(out) == {i: MARK_IN_REASON
-                                 for i in range(len(held) + 1)}
+                                 for i in range(len(held) + 2)}
         assert out["recorded_count"] == 0
         passed = record(sid, item(reasoning="a dictated code, as she said"),
                         item(COPE, "Coping", reasoning="Dictated codes"),
                         dictated(OPENING, "Stress",
-                                 reasoning="Dictated code."))
-        assert passed["rejected"] == [] and passed["recorded_count"] == 3
+                                 reasoning="Dictated code names differ"),
+                        dictated(COPE, "Stress",
+                                 reasoning="Dictated\u200bcode, she said"))
+        assert passed["rejected"] == [] and passed["recorded_count"] == 4
 
+    @pytest.mark.parametrize("planted", [
+        MARK + "\nreason for Stress", "reason for Stress\nDictated code."],
+        ids=["the-line", "a-line-read-as-it"])
     @pytest.mark.parametrize("flag", [False, True],
                              ids=["not-recorded-as-dictated",
                                   "recorded-as-dictated"])
     def test_4_planted_in_a_session_file_it_is_refused_at_apply(
-            self, project, flag):
+            self, project, flag, planted):
         sid = new_session()
         [guid] = guids_of(record(sid, item(dictated=flag)))
         decide(sid, approve=[guid])
 
         def plant(entry):
-            entry["reasoning"] = MARK + "\nreason for Stress"
+            entry["reasoning"] = planted
         changed_in_its_file(sid, guid, plant, approvals_marked_again=True)
         session = loaded(sid)
         assert session.shown_status(
@@ -490,6 +512,8 @@ def readings_values():
     values = [None, "", "x", "\n" + MARK, "x\n" + MARK, "#####" + MARK,
               MARK + "#####private", MARK + ".", MARK + "s",
               MARK + "\u2028x", MARK + "\x85x", MARK + "\tx",
+              MARK + ": she said so", "\ufeff" + MARK, MARK + "\u200b",
+              "Dictated\u00a0code", "Dictated  code\nx",
               b"", b"x", 42, 4.5]
     for wording in DICTATED_MARKS:
         values += [wording, wording.lower(), wording.upper(),
@@ -542,9 +566,34 @@ class TestTheReadingsAgree:
         for value in marked:
             assert has_dictated_mark(value), repr(value)
         for value in ("a dictated code, as she said", MARK + "s",
-                      MARK + ".", "#####" + MARK, None, 42):
+                      "Dictated code names differ", "Dictated\u200bcode",
+                      "#####" + MARK, None, 42, b"Dictated code"):
             assert not is_dictated(value) and not has_dictated_mark(
                 value), repr(value)
+
+    def test_8_a_line_read_as_the_mark_is_found_and_never_marks(self):
+        """Decision 1 of the design's "After Part 1": has_dictated_mark
+        finds a line a person reads as the mark, which is_dictated and
+        dictated_sql, exact, do not read as marked; dictated_mark_lines
+        gives each such line as written, with its index."""
+        read_as_it = [MARK + ".", MARK + ": she said so", "Dictated  code",
+                      "Dictated\u00a0code", "\ufeff" + MARK,
+                      " dictated CODE !", MARK + "\u200b.",
+                      "x\nDictated code (her words)"]
+        sql, params = dictated_sql("ct")
+        with closing(sqlite3.connect(":memory:")) as conn:
+            for value in read_as_it:
+                assert has_dictated_mark(value), repr(value)
+                assert not is_dictated(value), repr(value)
+                [(found,)] = conn.execute(
+                    f"SELECT {sql} FROM (SELECT ? AS memo) AS ct",
+                    [*params, value]).fetchall()
+                assert not found, repr(value)
+        assert dictated_mark_lines(
+            "a\r\nDictated code.\rb\nDictated codes\n" + MARK) == [
+                (1, "Dictated code."), (4, MARK)]
+        assert dictated_mark_lines(None) == [] and dictated_mark_lines(
+            "a dictated code, as she said") == []
 
 
 # =============================================================================

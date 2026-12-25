@@ -1011,9 +1011,12 @@ class TestWhatElseShowsTheLabel:
         decide(first, approve=[applied])
         assert "Codings applied" in apply(first)
         sid = new_session()
-        record(sid, item(COPE, "Coping"),
-               item(OPENING, "Stress", dictated=True))
+        _, dictated = [r["guid"] for r in record(
+            sid, item(COPE, "Coping"),
+            item(OPENING, "Stress", dictated=True))["recorded"]]
         labels(False)
+        # recorded as dictated and approved while the labels are off
+        decide(sid, approve=[dictated])
         off = exported(tmp_path / "off.qdpx", coding_session_id=sid)
         with zipfile.ZipFile(tmp_path / "off.qdpx") as z:
             assert b"Reading:" not in z.read("project.qde")
@@ -1022,7 +1025,7 @@ class TestWhatElseShowsTheLabel:
         assert status.startswith("Status: ")
         [line] = [d for d in off if d.endswith("reason for Stress")]
         status, mark, reason = line.split("\n\n")
-        assert status.startswith("Status: ")
+        assert status.startswith("Status: approved")
         assert (mark, reason) == (DICTATED_LINE, "reason for Stress")
         # the project's export carries each memo as it is, a label
         # included

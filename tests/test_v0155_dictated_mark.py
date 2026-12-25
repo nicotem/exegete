@@ -64,8 +64,10 @@ import pytest
 
 import exegete.server as server
 from exegete import new_project, preview_tokens, private_files, sessions
-from exegete.database import (DICTATED_MARKS, dictated_mark_lines,
-                              dictated_sql, has_dictated_mark, is_dictated)
+from exegete.database import (DICTATED_MARKS, DICTATED_MEMO_ADD,
+                              DICTATED_MEMO_KEEP, QualcoderDatabase,
+                              dictated_mark_lines, dictated_sql,
+                              has_dictated_mark, is_dictated)
 from exegete.refi_export import NAMESPACE
 from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATED_FOUND_MARKED, DICTATED_FOUND_UNMARKED,
@@ -74,7 +76,8 @@ from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATED_MEMOS_LABELS_ON, DICTATED_NOT_BOOLEAN,
                            DICTATED_REVIEW_LINE, DICTATED_REVIEW_RECORDED,
                            DICTATED_WRITTEN_LINE, DICTATION_INSTRUCTION,
-                           DICTATION_SESSION_ONLY)
+                           DICTATION_SESSION_ONLY,
+                           SET_MEMO_DICTATED_PARAGRAPH)
 
 from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED,
                                    approve_and_apply, call, item, jcall,
@@ -918,3 +921,189 @@ class TestTheSessionForDictation:
         out = record(sid, item(), dictated(OPENING, "Stress"))
         assert refusals(out) == {0: DICTATION_SESSION_ONLY}
         assert out["recorded_count"] == 1
+
+
+# =============================================================================
+# 14. SET_MEMO'S GUARD (part 3)
+# =============================================================================
+
+KEEP = DICTATED_MEMO_KEEP.format(mark=MARK)
+ADD = DICTATED_MEMO_ADD.format(mark=MARK)
+# A coding's memo as apply_codings writes it for an item recorded as
+# dictated, with the labels on
+MARKED = MARK + "\n\n" + EXPLICIT + "\n\nreason for Stress"
+
+
+@pytest.fixture
+def backups_started(monkeypatch):
+    """Each start of a backup, counted: a refusal made before the copy of
+    the project's folder starts none."""
+    started = []
+    real = QualcoderDatabase.start_backup_before_write
+
+    def counted(self, *args, **kwargs):
+        started.append(1)
+        return real(self, *args, **kwargs)
+    monkeypatch.setattr(QualcoderDatabase, "start_backup_before_write",
+                        counted)
+    return started
+
+
+def beside(project):
+    """Everything beside the project with its name in theirs: its
+    backups, finished or begun under a hidden name."""
+    return sorted(p.name for p in project.parent.iterdir()
+                  if project.stem in p.name and p.name != project.name)
+
+
+def memo_of(project, ctid):
+    [row] = rows(project, "SELECT memo FROM code_text WHERE ctid = ?",
+                 (ctid,))
+    return row["memo"]
+
+
+def memo_written_by_hand(project, ctid, memo):
+    """A coding's memo written into the database as QualCoder writes it,
+    private part and all."""
+    with closing(sqlite3.connect(str(project / "data.qda"))) as conn:
+        conn.execute("UPDATE code_text SET memo = ? WHERE ctid = ?",
+                     (memo, ctid))
+        conn.commit()
+
+
+def memo_set(ctid, memo):
+    return jcall("set_memo", target_type="coding", target_id=ctid,
+                 memo=memo)
+
+
+class TestSetMemosGuard:
+
+    @pytest.mark.parametrize("stored, refused", [
+        (MARKED, ["", "x", MARK[:-1] + "\nreason", "dictated code\nreason",
+                  MARK + "s\nreason", " " + MARK + "\nreason",
+                  "\ufeff" + MARK + "\nreason", MARK + ".\nreason",
+                  "reason\n" + MARK]),
+        # a private part after a space, a tab or nothing: the line alone
+        # would be stored joined to it, no longer the memo's first line
+        (MARKED + " #####her note", [MARK, MARK + " ", ""]),
+        (MARKED + "\t#####her note", [MARK]),
+        (MARKED + "#####her note", [MARK, "x"])],
+        ids=["no-private-part", "private-after-a-space",
+             "private-after-a-tab", "private-after-nothing"])
+    def test_14_a_coding_marked_as_dictated_keeps_the_line(
+            self, project, backups_started, stored, refused):
+        memo_written_by_hand(project, 1, stored)
+        kept = beside(project)
+        for memo in refused:
+            assert memo_set(1, memo) == {"error": KEEP}, repr(memo)
+            assert memo_of(project, 1) == stored
+        assert backups_started == [] and beside(project) == kept
+
+    @pytest.mark.parametrize("stored, memo, written", [
+        (MARKED, MARK + "\nnew reason", MARK + "\nnew reason"),
+        (MARKED, MARK, MARK),
+        (MARKED, MARK + "\r\nnew reason", MARK + "\r\nnew reason"),
+        (MARKED + " #####her note", MARK + "\n", MARK + "\n #####her note"),
+        (MARKED + " #####her note", MARK + "\nnew reason",
+         MARK + "\nnew reason #####her note"),
+        (MARKED + "#####her note", MARK + "\n", MARK + "\n#####her note"),
+        (MARKED + "\n#####her note", MARK, MARK + "\n#####her note")],
+        ids=["the-line-first", "the-line-alone", "a-windows-line-end",
+             "private-after-a-space", "private-after-a-space-reason",
+             "private-after-nothing", "private-after-a-line-break"])
+    def test_14_a_memo_beginning_with_the_line_is_written(
+            self, project, stored, memo, written):
+        memo_written_by_hand(project, 1, stored)
+        out = memo_set(1, memo)
+        assert out["success"] is True, out
+        assert "#####" not in json.dumps(out)
+        assert memo_of(project, 1) == written and is_dictated(written)
+
+    @pytest.mark.parametrize("stored, refused", [
+        ("her note", [MARK, MARK + "\nher note", "her note\n" + MARK,
+                      "Dictated code.\nher note", "her note\nDictated code.",
+                      "Dictated code: she said so",
+                      "her note\n\nDictated code: she said so",
+                      "her note\nDictated\u00a0code"]),
+        # a line of hers that reads like the mark, further down: moved to
+        # the first line, or the line itself first
+        ("her note\n" + MARK + "\nmore", [MARK + "\nher note\nmore",
+                                          MARK]),
+        ("her note\nDictated code: she said so",
+         ["Dictated code: she said so\nher note",
+          "Dictated code: she said so",
+          "her note\nDictated code: she said so\nDictated code."]),
+        (None, [MARK, "x\nDictated code (hers)"]),
+        ("her note #####" + MARK, [MARK + "\nher note"])],
+        ids=["a-note", "the-line-further-down", "a-line-like-it",
+             "null", "the-line-in-the-private-part"])
+    def test_14_set_memo_never_adds_the_line_or_moves_it_first(
+            self, project, backups_started, stored, refused):
+        memo_written_by_hand(project, 2, stored)
+        kept = beside(project)
+        for memo in refused:
+            assert memo_set(2, memo) == {"error": ADD}, repr(memo)
+            assert memo_of(project, 2) == stored
+        assert backups_started == [] and beside(project) == kept
+
+    @pytest.mark.parametrize("stored, memo, written", [
+        ("her note\n" + MARK + "\nmore", "changed\n" + MARK + "\nmore too",
+         "changed\n" + MARK + "\nmore too"),
+        ("her note\nDictated code: she said so",
+         "changed\n\nDictated code: she said so",
+         "changed\n\nDictated code: she said so"),
+        ("Dictated code: she said so\nher note",
+         "Dictated code: she said so\nchanged",
+         "Dictated code: she said so\nchanged"),
+        ("her note", "a dictated code, as she said\nDictated codes",
+         "a dictated code, as she said\nDictated codes"),
+        ("her note #####" + MARK, "changed", "changed #####" + MARK)],
+        ids=["the-line-further-down", "a-line-like-it-further-down",
+             "a-line-like-it-first", "words-that-are-not-the-line",
+             "the-line-in-the-private-part"])
+    def test_14_a_line_of_hers_that_reads_like_it_is_kept_as_it_is(
+            self, project, stored, memo, written):
+        memo_written_by_hand(project, 2, stored)
+        out = memo_set(2, memo)
+        assert out["success"] is True, out
+        assert memo_of(project, 2) == written and not is_dictated(written)
+
+    def test_14_the_description_says_so(self, setup_server):
+        """The readers' sentence, served whole in set_memo's description,
+        after the sentence on the private-note marker."""
+        served = {t.name: t.description or "" for t in asyncio.run(
+            server.mcp.list_tools())}["set_memo"]
+        assert SET_MEMO_DICTATED_PARAGRAPH in served
+        assert f'the line "{MARK}"' in SET_MEMO_DICTATED_PARAGRAPH
+        assert served.index("private-note marker") < served.index(
+            SET_MEMO_DICTATED_PARAGRAPH) < served.index("Args:")
+
+    def test_14_other_targets_are_as_merged(self, project):
+        """The guard is for a coding's memo: a code's memo may begin with
+        the line, as before."""
+        out = jcall("set_memo", target_type="code", target_id=1, memo=MARK)
+        assert out["success"] is True, out
+
+    def test_14_a_memo_marked_meanwhile_is_refused_under_the_lock(
+            self, project, monkeypatch):
+        """A memo marked from a second connection as the backup's first
+        step starts, after the checks on the read-only connection passed:
+        refused by the check under SQLite's lock, the backup's folder
+        removed, nothing written."""
+        memo_written_by_hand(project, 2, "her note")
+        kept = beside(project)
+        real = QualcoderDatabase.start_backup_before_write
+        begun = []
+
+        def racing_start(self, *args, **kwargs):
+            started = real(self, *args, **kwargs)
+            begun.append(started.partial)
+            assert started.partial.exists()
+            memo_written_by_hand(project, 2, MARKED)
+            return started
+        monkeypatch.setattr(QualcoderDatabase, "start_backup_before_write",
+                            racing_start)
+        assert memo_set(2, "her note, changed") == {"error": KEEP}
+        assert len(begun) == 1 and not begun[0].exists()
+        assert beside(project) == kept
+        assert memo_of(project, 2) == MARKED

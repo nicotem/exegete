@@ -35,7 +35,8 @@ from . import names
 from . import names_file, private_files, undo
 from . import occurrences as occurrence_ids
 from . import pseudonymise as pseudo
-from .database import BACKUP_BY_HAND_KEEPS_MEDIA, QualcoderDatabase
+from .database import (BACKUP_BY_HAND_KEEPS_MEDIA, DICTATED_MARKS,
+                       QualcoderDatabase)
 from .preview_tokens import SECRET_UNAVAILABLE_MESSAGE
 from .project_settings import SIDECAR_NAME
 
@@ -5163,6 +5164,16 @@ Example:
     "Note on file 3 that the audio was hard to transcribe"
     "Put the study's research questions in the project memo"
 """
+
+# A paragraph of set_memo's description (v0.15.5), the readers' wording of
+# 24 December 2026, served after the sentence on the private-note marker
+# (server.py's _with_guidance), where it moves none of the rules that
+# tests/test_v0142_description_cut.py holds in the first 2,048 characters
+SET_MEMO_DICTATED_PARAGRAPH = (
+    f"On a coding whose memo begins with the line \"{DICTATED_MARKS[0]}\", "
+    "which marks it as dictated by the researcher, begin the new memo with "
+    "that line, exactly as it is; set_memo never adds that line to another "
+    "coding.")
 
 
 ADD_JOURNAL_ENTRY_DESCRIPTION = """Add an entry to the project's journal: the assistant's dated record.

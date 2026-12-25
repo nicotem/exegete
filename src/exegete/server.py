@@ -16736,7 +16736,8 @@ def create_proposed_codes(coding_session_id: str) -> str:
 
 @mcp.tool(annotations=TOOL_CHANGES)
 @_tool_guard
-@_with_guidance(MARKER_REFUSED_DESCRIPTION, before="Args:")
+@_with_guidance(MARKER_REFUSED_DESCRIPTION, texts.SET_MEMO_DICTATED_PARAGRAPH,
+                before="Args:")
 @_with_paragraphs(LOCK_REFUSED_PARAGRAPH, before="Coder visibility (in a project")
 @_with_description(texts.SET_MEMO_DESCRIPTION)
 def set_memo(target_type: str, target_id: Optional[int] = None,
@@ -16776,6 +16777,15 @@ def set_memo(target_type: str, target_id: Optional[int] = None,
             deleting=False, id_param="target_id")
         if refusal is not None:
             return json.dumps(refusal, indent=2)
+        # The write's own checks on the read-only connection (v0.15.5),
+        # so that a refusal in the normal course, such as the guard on
+        # the line that marks a coding as dictated, copies nothing; they
+        # run again under SQLite's lock, for a memo changed meanwhile
+        try:
+            get_db().check_set_memo(target_type, target_id, memo,
+                                    allow_hidden_coder)
+        except ValueError as e:
+            return json.dumps({"error": str(e)}, indent=2)
 
     result = _perform_write(
         lambda wdb: {

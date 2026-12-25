@@ -2410,10 +2410,18 @@ def is_dictated(memo: Any) -> bool:
     written. Anything that is not text is not marked. dictated_sql is
     the same test in SQL.
     """
+    return _marked_with(memo) is not None
+
+
+def _marked_with(memo: Any) -> Optional[str]:
+    """The wording of DICTATED_MARKS a memo is marked with, as is_dictated
+    reads it, or None."""
     if not isinstance(memo, str):
-        return False
-    return any(memo == mark or memo.startswith((mark + "\n", mark + "\r"))
-               for mark in DICTATED_MARKS)
+        return None
+    for mark in DICTATED_MARKS:
+        if memo == mark or memo.startswith((mark + "\n", mark + "\r")):
+            return mark
+    return None
 
 
 # Characters that show nothing, set aside when a line is read as the mark
@@ -2482,6 +2490,55 @@ def dictated_sql(alias: str = "ct") -> Tuple[str, List[Any]]:
         clauses.append(f"({memo} = ? OR substr({memo}, 1, ?) IN (?, ?))")
         params.extend([mark, len(mark) + 1, mark + "\n", mark + "\r"])
     return "(" + " OR ".join(clauses) + ")", params
+
+
+# set_memo's two refusals on a coding's memo (v0.15.5), {mark} the
+# wording concerned: on a coding marked as dictated, a memo that would
+# not be stored marked; on any other coding, a memo that would be stored
+# marked, or that adds a line read as the mark, or moves one to the
+# first line. Fixed words, with no memo text, so the refusal tells
+# nothing of the memo. Here, as hidden_coder_refusal is, since texts.py
+# imports this module
+DICTATED_MEMO_KEEP = (
+    "Nothing was written: this coding's memo begins with the line "
+    "\"{mark}\", which marks it as dictated by the researcher. Begin the "
+    "new memo with that line, exactly as it is, followed by a line break.")
+DICTATED_MEMO_ADD = (
+    "Nothing was written: this coding's memo does not begin with the line "
+    "\"{mark}\", which marks a coding as dictated by the researcher. "
+    "set_memo never adds that line, or a line that reads like it, and "
+    "never moves one to the first line: keep any such line the memo "
+    "already holds exactly as it is, and add none.")
+
+
+def _dictated_memo_refusal(stored: Any, memo: str) -> Optional[str]:
+    """set_memo's guard on a coding's memo (v0.15.5): the refusal, or
+    None when the memo may be written.
+
+    It reads the memo set_memo will store, merge_public_memo of the
+    stored memo and the new one, as the write computes it. On a coding
+    whose stored memo is_dictated, DICTATED_MEMO_KEEP when the memo to be
+    stored would not be read as marked. On any other coding,
+    DICTATED_MEMO_ADD when it would be, or when a line of the new memo's
+    public part that dictated_mark_lines finds is not, as written, a
+    line of the stored memo's public part, or is its first line without
+    being that part's first line: a line of the researcher's that reads
+    like the mark stays as it is, and none is added or moved to the top.
+    """
+    to_store = merge_public_memo(stored, memo)
+    mark = _marked_with(stored)
+    if mark is not None:
+        if is_dictated(to_store):
+            return None
+        return DICTATED_MEMO_KEEP.format(mark=mark)
+    refusal = DICTATED_MEMO_ADD.format(mark=DICTATED_MARKS[0])
+    if is_dictated(to_store):
+        return refusal
+    held = extract_ai_memo(stored).splitlines()
+    for index, line in dictated_mark_lines(extract_ai_memo(memo)):
+        if line not in held or (index == 0 and held[:1] != [line]):
+            return refusal
+    return None
 
 
 # Coder names appear in every coding row and in QualCoder's coder lists;
@@ -11340,10 +11397,12 @@ class QualcoderDatabase:
                        ) -> Dict[str, Any]:
         """`set_memo`'s checks, which only read (v0.15.1): the kind, the
         memo as text and its length, the target (for the project, its
-        record), and a hidden coder's coding. `set_memo` calls it
-        first; the tool calls it again on the write connection under
-        SQLite's write lock, before the backup's database is copied, so
-        that a refusal leaves no backup.
+        record), a hidden coder's coding, and on a coding the line that
+        marks it as dictated (v0.15.5). `set_memo` calls it first; the
+        tool calls it on the read-only connection before the write, for
+        a coding, and again on the write connection under SQLite's write
+        lock, before the backup's database is copied, so that a refusal
+        leaves no backup.
 
         Returns:
             What the write uses: the target's id, its label and the
@@ -11407,6 +11466,11 @@ class QualcoderDatabase:
             visible = self.coding_is_visible(target_id)
             if not visible and not allow_hidden_coder:
                 raise ValueError(hidden_coder_refusal("Coding", target_id))
+            # The line that marks a coding as dictated (v0.15.5): kept at
+            # the head of a marked coding's memo, never added to another
+            refusal = _dictated_memo_refusal(row["memo"], memo)
+            if refusal is not None:
+                raise ValueError(refusal)
         return {"target_id": target_id,
                 "label": row[0] if name_col else f"{target_type} {target_id}",
                 "memo": row["memo"]}

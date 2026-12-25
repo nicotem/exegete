@@ -13,6 +13,18 @@
   it compares unless you ask otherwise and what such a comparison shows,
   as well as why it is not between independent coders.
 
+### Documents
+
+- **Comparing codings, in the guide.** AI_CODING_GUIDE.md now says that
+  you can ask the assistant to compare your own coding with the
+  suggestions you approved, which is what it compares unless you ask
+  otherwise, or with the codings you dictated, or with everything under
+  the AI coder name together; if you code only through Exegete, it can
+  compare the approved suggestions with the dictated codings. It says
+  what a comparison gives, that the text of the passages where the two
+  sides differ passes through the conversation when you ask to read
+  them, and why none of these comparisons is between independent coders.
+
 ### For contributors
 
 - A test in `tests/test_v0155_compare_groups.py` holds the three

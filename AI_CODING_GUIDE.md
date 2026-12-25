@@ -930,6 +930,20 @@ codings under the project's AI coder name, and read them against your
 own coding. If you use QualCoder, they show there too, under the
 project's AI coder name.
 
+You can also compare codings. Ask the assistant to compare your own
+coding (made by hand, in QualCoder or other software) with the
+suggestions you approved, which is what it compares unless you ask
+otherwise; on request it compares your hand codings with the codings you
+dictated, which Exegete marks as dictated, or with everything under the
+AI coder name together; if you code only through Exegete, it can compare
+the approved suggestions with the dictated codings. It gives, code by
+code, how far the two agree and how many passages differ, and, if you
+ask to read them, those passages, whose text then passes through the
+conversation. None of these comparisons is between independent coders:
+approved suggestions are partly your own judgement, and the assistant
+shaped the conversation in which you dictated. It shows where two ways
+of coding the same text meet and part, for you to look at and discuss.
+
 ## Sessions and backups
 
 ### Sessions

@@ -148,8 +148,9 @@ CASE_UNKNOWN = ("differs only by letter case from a coder name already "
                 "used in this project; the project keeps them as two "
                 "coders.")
 OWN_NAME = (
-    "is this project's own coder name (the researcher's), so the AI's "
-    "codings could not be told apart from the researcher's, in Exegete's "
+    "is this project's own coder name (the researcher's), so codings "
+    "written through you could not be told apart from the ones they make "
+    "themselves, in Exegete's "
     "coder filters and compare_coders as in QualCoder's coder lists and "
     "reports. Choose a different name. Nothing was changed.")
 VISIBILITY = (
@@ -396,9 +397,11 @@ class TestASettingsFileFromANewerExegete:
         """Entry 9, _NEWER_FORMAT; the rest of the message unchanged."""
         _make_newer(qualcoder_db_path)
         said = json.loads(server.set_project_ai_coder_name("Other"))["error"]
+        # (v0.15.5: the file also holds the reading labels setting)
         assert said == (
             f"The AI coder name file for this project ({NEW} in the project "
-            f"folder) {NEWER} the file aside; the next write will then ask "
+            f"folder), which also holds its reading labels setting, {NEWER} "
+            f"the file aside; the next write will then ask "
             f"for the name again. Nothing was written.")
 
     def test_beside_an_unmarked_earlier_file(self, setup_server,
@@ -414,7 +417,8 @@ class TestASettingsFileFromANewerExegete:
         said = json.loads(server.create_code("WhileNewer"))["error"]
         assert said == (
             f"The AI coder name file for this project ({NEW} in the project "
-            f"folder) {NEWER} both {NEW} and {OLD} aside: {OLD} beside it "
+            f"folder), which also holds its reading labels setting, {NEWER} "
+            f"both {NEW} and {OLD} aside: {OLD} beside it "
             f"is not marked as moved and still holds \"Before\", so moving "
             f"{NEW} aside alone would bring that name back without asking. "
             f"Nothing was written.")
@@ -461,9 +465,12 @@ class TestTheEarlierSettingsFile:
         _old_file(qualcoder_db_path, "Named In 0.14")
         out = json.loads(server.set_project_ai_coder_name("Exegete Next"))
         said = " ".join(out["warnings"])
+        # (v0.15.5: rows under the name count as written through the
+        # assistant, whoever made the judgement, not as the AI's work)
         assert (f"{OLD} in the project folder held \"Named In 0.14\", "
                 f"stored by {EARLIER} beside {NEW}; that name was added "
-                f"to this project's history") in said
+                f"to this project's history, so rows under it count as "
+                f"written through the assistant in this project.") in said
         assert (f"{OLD} in the project folder, which {EARLIER} could still "
                 f"write, is now marked as moved, so such a copy refuses to "
                 f"write it rather than use an outdated name.") in said

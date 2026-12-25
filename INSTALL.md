@@ -124,27 +124,31 @@ session:
   project's `.qda` folder. Leaving the setting empty stops the
   extension from starting: Exegete never falls back to Documents.
   "Updating", below, says what the update to 0.15.0 did to this setting.
-- **Your coder name**: empty by default. It is the name your own
-  codings carry in a project, kept apart from the AI's. If you fill it
-  in, Exegete gives it to each new project it makes, without asking,
-  and tells you. If you leave it empty, Claude asks for it each time.
-  Projects that already exist keep their coder name, or their lack of
-  one. It must differ from the AI coder name. If you also use QualCoder,
-  use the name its settings show as "Current coder", exactly as written
-  there. The name can be at most 80 characters long. A line break, a
-  tab, an invisible formatting character or `#####` in it stops the
-  extension from starting. The invisible joining characters that some
-  writing systems need are allowed.
-- **AI coder name**: empty by default. It is the name Claude's work
-  in your projects is stored under, so that it stays apart from
-  yours. If you use a model's name, codings by different models can be
-  compared later. If you fill it in, Exegete gives it to each project
-  it creates, without asking, and tells you. When any other project
-  needs an AI coder name, Exegete offers this one first. If you leave
-  it empty, Claude asks the first time a project needs one. A project
-  that already has an AI coder name keeps it, and Claude asks you once
-  whether to switch. It must differ from your coder name, and the same
-  limits on length and characters apply.
+- **Your coder name**: empty by default. It is the name on the codings
+  you make yourself in a project, kept apart from what Claude writes.
+  If you fill it in, Exegete gives it to each new project it makes,
+  without asking, and tells you. If you leave it empty, Claude asks for
+  it each time. Projects that already exist keep their coder name, or
+  their lack of one. It must differ from the AI coder name. If you also
+  use QualCoder, use the name its settings show as "Current coder",
+  exactly as written there. The name can be at most 80 characters long.
+  A line break, a tab, an invisible formatting character or `#####` in
+  it stops the extension from starting. The invisible joining
+  characters that some writing systems need are allowed.
+- **AI coder name**: empty by default. It is the name on what Claude
+  writes in your projects, so that it stays apart from the codings you
+  make yourself: it shows what was written through Claude, not whose
+  judgement it was. A coding Claude records as dictated by you carries
+  this name too, and its memo begins with the line "Dictated code";
+  Exegete cannot check who made a judgement, so that line records what
+  Claude reported. If you use a model's name, codings by different
+  models can be compared later. If you fill it in, Exegete gives it to
+  each project it creates, without asking, and tells you. When any
+  other project needs an AI coder name, Exegete offers this one first.
+  If you leave it empty, Claude asks the first time a project needs
+  one. A project that already has an AI coder name keeps it, and Claude
+  asks you once whether to switch. It must differ from your coder name,
+  and the same limits on length and characters apply.
 - **I use QualCoder on this computer**: off unless you switch it
   on. With it on, Exegete adds some notes that matter only if you also
   open your projects in QualCoder. With it off, Exegete adds them when

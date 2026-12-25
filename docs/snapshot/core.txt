@@ -213,15 +213,17 @@ Returns:
 }
 
 ==== Tool set_project_ai_coder_name: its description ====
-Set the coder name that the AI's work in this project is stored under.
+Set the coder name on what you write in this project: it shows what was written through you, not whose judgement it was.
 
 Covers codings, annotations, journal entries, imports, cases, codes,
-categories and attributes. Ask the researcher before calling it: the
-name is theirs to choose. It is plain text on one line, up to 80
-characters. A model name such as "Qwen 3.8 6bit" lets codings by
-different models be compared later. Quick picks: "AI Coding Assistant"
-(the name on AI codings made before each project had an AI coder name
-of its own), "AI Agent" (QualCoder 4.0's own assistant). The setting is
+categories and attributes. A coding recorded as dictated by the
+researcher carries the name too, and its memo begins with the line
+"Dictated code". Ask the researcher before calling it: the name is
+theirs to choose. It is plain text on one line, up to 80 characters. A
+model name such as "Qwen 3.8 6bit" lets codings by different models be
+compared later. Quick picks: "AI Coding Assistant" (the name on codings
+Exegete wrote before each project had an AI coder name of its own),
+"AI Agent" (QualCoder 4.0's own assistant). The setting is
 stored with the project (exegete.json in the project folder), so it
 travels with backups and copies. It can be changed at any time;
 earlier rows keep the name they were written under. Names are
@@ -241,7 +243,7 @@ researcher that the name is not theirs. It works while another program
 has the project open, since it writes no database row.
 
 Args:
-    name: The coder name to store AI rows under
+    name: The coder name for what you write in this project
     note: Optional short note recorded with this choice (host, model
           version), up to 500 characters, single line
     allow_hidden_coder: Store a name that the project's coder
@@ -254,7 +256,7 @@ Returns:
     many names this project has used, and any warnings
 
 Example:
-    "Store this project's AI codings under the name Qwen 3.8 6bit"
+    "Use the name Qwen 3.8 6bit for what you write in this project"
 
 
 ==== Tool set_project_ai_coder_name: the rest of its entry ====
@@ -1140,7 +1142,7 @@ Search every memo and note in the project, except the text on saved graphs.
 Searches the twelve places a note lives: the project memo, code,
 category, file, case and attribute type memos, the memos of text,
 region (PDF page or image) and audio/video codings (where
-apply_codings stores the reason for each AI coding), case link
+apply_codings stores the reason for each coding it writes), case link
 memos, annotations, and journal entries. Each result says its type
 and, for a coding, a case link or an annotation, the file and the
 positions. Results come in that order, up to limit; fewer than limit
@@ -3897,8 +3899,11 @@ for a way round it.
   back into the text, and an undone import leaves copies of its files in
   backups and coding sessions. Say so when you show the preview.
 - Rows you write carry the project's AI coder name, which the
-  researcher chooses, in Exegete's settings or when Exegete asks. Relay
-  Exegete's question, and never choose the name yourself.
+  researcher chooses, in Exegete's settings or when Exegete asks. The
+  name shows what was written through you, whoever made the judgement;
+  the memo of a coding you record as dictated by the researcher begins
+  with the line "Dictated code". Relay Exegete's question, and never
+  choose the name yourself.
 - Each coding session records the model and version as you report them,
   which Exegete cannot check, and how you said you would read the
   files; if the model or the reading changes, start a new session. Each

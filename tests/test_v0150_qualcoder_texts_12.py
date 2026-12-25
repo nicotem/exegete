@@ -215,15 +215,16 @@ HIDDEN_BYPASSED = (
 
 ASK_HEAD = (
     "No AI coder name is set for this project yet, so nothing was written. "
-    "Ask the researcher which coder name this project's AI codings and other AI "
-    "writes should be stored under, then call set_project_ai_coder_name "
+    "Ask the researcher which coder name should be on what you write in "
+    "this project, then call set_project_ai_coder_name "
     "with their answer and retry. The name is free text; a model name such "
     "as \"Qwen 3.8 6bit\" is a good choice, because codings by different "
     "models can then be compared later. Quick picks: \"AI Coding "
     # v0.15.5: what the name is, where it was "Exegete's built-in default"
     # (the claims audit's point 58: no write falls back to it)
-    "Assistant\" (the name on AI codings made before each project had an "
-    "AI coder name of its own)")
+    # (v0.15.5, the words on the AI coder name: the codings Exegete wrote)
+    "Assistant\" (the name on codings Exegete wrote before each project had "
+    "an AI coder name of its own)")
 AI_AGENT = (", \"AI Agent\" (if the researcher also uses QualCoder 4.0's "
             "own assistant, this name puts both assistants' codings under "
             "one coder)")

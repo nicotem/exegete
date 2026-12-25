@@ -107,12 +107,14 @@ FIELD = sessions.DICTATED_FIELD
 MARK_IN_REASON = DICTATED_MARK_IN_REASON.format(mark=MARK)
 LINES = APPLY_JOURNAL_LINES
 # The apply's closing sentence for a batch without codings recorded as
-# dictated, as merged at 01840569, with the labels on and off
+# dictated, as merged at 01840569, with the labels on and off; since the
+# words on the AI coder name (v0.15.5), the codings carry the coder name,
+# where they were "attributed to" it
 MERGED_CLOSING = {
-    True: "All codings are attributed to '{owner}'. Each memo gives the "
+    True: "All codings carry the coder name '{owner}'. Each memo gives the "
           "reading first (explicit or interpretive), then the reason.",
-    False: "All codings are attributed to '{owner}'. The project's reading "
-           "labels are off, so each memo holds the reason alone."}
+    False: "All codings carry the coder name '{owner}'. The project's "
+           "reading labels are off, so each memo holds the reason alone."}
 
 
 @pytest.fixture
@@ -811,7 +813,7 @@ class TestTheApplysAnswerAndTheJournal:
                 + DICTATED_WRITTEN_LINE) in lines, out
         assert f"  - Coping (ctid={ctids[other]})" in lines, out
         closing_sentence = (
-            f"All codings are attributed to '{AI_CODER}'. "
+            f"All codings carry the coder name '{AI_CODER}'. "
             + (DICTATED_MEMOS_LABELS_ON if use else DICTATED_MEMOS_LABELS_OFF)
             + DICTATED_MEMOS_BEGIN.format(n=1, mark=MARK))
         assert closing_sentence in lines, out

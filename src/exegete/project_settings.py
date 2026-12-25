@@ -142,13 +142,15 @@ SIDECAR_NEWER_FORMAT = "newer_format"
 
 _UNREADABLE = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) could not be read. Ask the researcher to repair or remove "
+    "project folder), which also holds its reading labels setting, could "
+    "not be read. Ask the researcher to repair or remove "
     "it; the next write will then ask for the name again. Nothing was "
     "written.")
 
 _NEWER_FORMAT = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) was written by a newer version of Exegete and this "
+    "project folder), which also holds its reading labels setting, was "
+    "written by a newer version of Exegete and this "
     "one cannot write it safely. "
     f"Upgrade {names.SERVER_NAME}, or ask the "
     "researcher to move the file aside; the next write will then ask for the "
@@ -156,7 +158,8 @@ _NEWER_FORMAT = (
 
 _OVERSIZED = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) is too large to write: even with one history entry "
+    "project folder), which also holds its reading labels setting, is too "
+    "large to write: even with one history entry "
     "it would be bigger than Exegete can read back. Ask the researcher to "
     "remove the extra top-level keys in it, or to move the file aside; "
     "the next write will then ask for the name again. Nothing was "
@@ -171,7 +174,8 @@ def _naming(template: str, path: Any = None) -> str:
 
 _UNREADABLE_BESIDE_EARLIER = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) could not be read. Ask the researcher to set the name "
+    "project folder), which also holds its reading labels setting, could "
+    "not be read. Ask the researcher to set the name "
     "again with set_project_ai_coder_name, which puts the damaged file "
     "aside, or to remove both {file} and {old}: {old} beside it is not "
     "marked as moved and still holds \"{held}\", so removing {file} alone "
@@ -180,7 +184,8 @@ _UNREADABLE_BESIDE_EARLIER = (
 
 _NEWER_FORMAT_BESIDE_EARLIER = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) was written by a newer version of Exegete and this "
+    "project folder), which also holds its reading labels setting, was "
+    "written by a newer version of Exegete and this "
     "one cannot write it safely. "
     f"Upgrade {names.SERVER_NAME}, or ask the "
     "researcher to move both {file} and {old} aside: {old} beside it is not "
@@ -190,7 +195,8 @@ _NEWER_FORMAT_BESIDE_EARLIER = (
 
 _OVERSIZED_BESIDE_EARLIER = (
     "The AI coder name file for this project ({file} in the "
-    "project folder) is too large to write: even with one history entry "
+    "project folder), which also holds its reading labels setting, is too "
+    "large to write: even with one history entry "
     "it would be bigger than Exegete can read back. Ask the researcher to "
     "remove the extra top-level keys in it, or to move both {file} and "
     "{old} aside: {old} beside it is not marked as moved and still holds "
@@ -273,8 +279,8 @@ READ_ONLY_FOLDER_MESSAGE = (
     "copy.")
 
 UNSET_HINT = (
-    "The first write will ask which name to store AI rows under; you can "
-    "set it now with set_project_ai_coder_name.")
+    "The first write will ask which name should be on what you write in "
+    "this project; you can set it now with set_project_ai_coder_name.")
 
 # set_project_reading_labels' refusals (v0.15.5), written for the labels:
 # none of the AI coder name's messages above is used for them, since

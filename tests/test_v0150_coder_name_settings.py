@@ -121,7 +121,8 @@ def _nothing_made(tmp_path):
 # What each description says, as facts: what the name is for, and that
 # empty means the assistant asks (after 0.15.1 the page's descriptions were
 # cut to plain statements: tests/test_v0151_settings_page.py)
-CODER_DESCRIPTION = ("kept apart from the AI's",
+CODER_DESCRIPTION = ("The name on the codings you make yourself",
+                     "kept apart from what Claude writes",
                      "Exegete gives it to each project it creates",
                      "the default, Claude asks for it",
                      "It must differ from the AI coder name")
@@ -129,7 +130,8 @@ CODER_DESCRIPTION = ("kept apart from the AI's",
 # to each project Exegete creates (tests/test_v0150_ai_coder_name_setting.py)
 # (v0.15.2, the readability reading: the empty default and the question
 # in one sentence, as the coder name's own description says them)
-AI_DESCRIPTION = ("kept apart from yours",
+AI_DESCRIPTION = ("The name on what Claude writes in your projects",
+                  "codings you dictate included",
                   "Each project Exegete creates gets it",
                   "Claude asks for it when a project first needs one",
                   "If it is empty, the default,")
@@ -479,9 +481,10 @@ class TestTheThreeRefusals:
         answer = _create("Study", tmp_path, **arguments)
         assert _refused(answer) == (
             "The researcher's own coder name and the AI coder name in "
-            "Exegete's settings are both \"Ann Lee\". They must differ: AI "
-            "codings stored under the researcher's own name could not be "
-            "told apart from theirs. Ask the researcher to change one of "
+            "Exegete's settings are both \"Ann Lee\". They must differ: "
+            "codings written through you under the researcher's own name "
+            "could not be told apart from the ones they make themselves. "
+            "Ask the researcher to change one of "
             f"them ({places['both']}). Nothing was created.")
         assert "action_required" not in answer
         _nothing_made(tmp_path)
@@ -502,9 +505,10 @@ class TestTheThreeRefusals:
                  f"{AI_OLD} in the host's configuration for Exegete")
         assert _refused(answer) == (
             "The coder name given for the researcher, \"Qwen 3\", is also "
-            "the AI coder name in Exegete's settings. They must differ: AI "
-            "codings stored under the researcher's own name could not be "
-            "told apart from theirs. Ask the researcher to change "
+            "the AI coder name in Exegete's settings. They must differ: "
+            "codings written through you under the researcher's own name "
+            "could not be told apart from the ones they make themselves. "
+            "Ask the researcher to change "
             f"{place}, or call again with another coder_name, as the "
             "researcher gives it. Nothing was created.")
         _nothing_made(tmp_path)
@@ -535,12 +539,14 @@ class TestTheThreeRefusals:
         answer = _create("Study", tmp_path, coder_name=name)
         assert _refused(answer) == (
             # v0.15.5: the claims audit's point 58
-            f"\"{name}\" is a name AI work is stored under: \"AI Coding "
-            "Assistant\" (the name on AI codings made before each project "
-            "had an AI coder name of its own) or \"AI Agent\" (the name "
-            "QualCoder 4.0's assistant writes under). The researcher's own "
-            "coder name must differ, or AI rows could not be told apart "
-            "from theirs. Ask the researcher for their own coder name. "
+            # (v0.15.5, the words on the AI coder name)
+            f"\"{name}\" is a name an assistant writes under: \"AI Coding "
+            "Assistant\" (the name on codings Exegete wrote before each "
+            "project had an AI coder name of its own) or \"AI Agent\" (the "
+            "name QualCoder 4.0's assistant writes under). The researcher's "
+            "own coder name must differ, or codings written through an "
+            "assistant could not be told apart from the ones they make "
+            "themselves. Ask the researcher for their own coder name. "
             "Nothing was created.")
         _nothing_made(tmp_path)
 
@@ -552,12 +558,13 @@ class TestTheThreeRefusals:
         monkeypatch.setenv(CODER, name)
         answer = _create("Study", tmp_path)
         assert _refused(answer) == (
-            f"\"{name}\" is a name AI work is stored under: \"AI Coding "
-            "Assistant\" (the name on AI codings made before each project "
-            "had an AI coder name of its own) or \"AI Agent\" (the name "
-            "QualCoder 4.0's assistant writes under). The researcher's own "
-            "coder name must differ, or AI rows could not be told apart "
-            "from theirs. Exegete's settings give it as the researcher's "
+            f"\"{name}\" is a name an assistant writes under: \"AI Coding "
+            "Assistant\" (the name on codings Exegete wrote before each "
+            "project had an AI coder name of its own) or \"AI Agent\" (the "
+            "name QualCoder 4.0's assistant writes under). The researcher's "
+            "own coder name must differ, or codings written through an "
+            "assistant could not be told apart from the ones they make "
+            "themselves. Exegete's settings give it as the researcher's "
             f"own coder name: ask the researcher to change "
             f"{places['coder']}, or call again with their own coder name "
             "as coder_name. Nothing was created.")
@@ -602,7 +609,8 @@ class TestTheDescription:
             "what name their own codings should carry; if they use "
             "QualCoder, the name in its settings (\"Current coder\"), "
             "exactly as there; if not, any name they choose. It is their "
-            "own name, not the AI's: take it only from the researcher or "
+            "own name, not the one you write under: take it only from the "
+            "researcher or "
             "from Exegete's settings, and never guess it, since a wrong name "
             "makes QualCoder, if they use it, ask them to keep or switch "
             "names when they open the project. The name can be corrected "
@@ -630,8 +638,9 @@ class TestTheSetter:
         answer = json.loads(server.set_project_ai_coder_name(" Ann Lee "))
         assert answer == {"error": (
             "\"Ann Lee\" is the researcher's own coder name in Exegete's "
-            "settings, so AI rows under it could not be told apart from "
-            "theirs. Choose a different name. Nothing was changed.")}
+            "settings, so what you write under it could not be told apart "
+            "from what they write themselves. Choose a different name. "
+            "Nothing was changed.")}
         folder = Path(server.current_project_path)
         for name in ("exegete.json", "qualcoder_mcp.json"):
             assert not (folder / name).exists()
@@ -687,8 +696,9 @@ NONE_RECORDED = (
     "project one.")
 AI_IS_SETTING = (
     "This project's AI coder name is \"Ann Lee\", which is also the "
-    "researcher's own coder name in Exegete's settings, so AI codings "
-    "stored under it could not be told apart from theirs. Ask the "
+    "researcher's own coder name in Exegete's settings, so codings written "
+    "through you under it could not be told apart from the ones they make "
+    "themselves. Ask the "
     "researcher whether to change it with set_project_ai_coder_name. It "
     "is never changed without their word.")
 
@@ -788,15 +798,18 @@ class TestTheDocuments:
         assert ("In Claude, go to Settings, Extensions, Exegete. **Look at "
                 "its settings** before your first conversation.") in install
         assert "Look at its three settings" not in install
+        # (v0.15.5, the words on the AI coder name: the codings you make
+        # yourself, and what Claude writes)
         assert (("- **Your coder name**: empty by default. It is the name "
-                 "your own codings carry in a project, kept apart from the "
-                 "AI's. If you fill it in, Exegete gives it to each new "
+                 "on the codings you make yourself in a project, kept apart "
+                 "from what Claude writes. If you fill it in, Exegete gives "
+                 "it to each new "
                  "project it makes, without asking, and tells you. If you "
                  "leave it empty, Claude asks for it each time.")) in install
         # the coder names, piece 3: what the AI setting now does
         # (tests/test_v0150_ai_coder_name_setting.py)
-        assert ("- **AI coder name**: empty by default. It is the name "
-                "Claude's work in your projects is stored under") in install
+        assert ("- **AI coder name**: empty by default. It is the name on "
+                "what Claude writes in your projects") in install
         step = install[install.index("- **Your coder name**: empty"):
                        install.index("- **AI coder name**: empty")]
         assert ("Projects that already exist keep their coder name, or "

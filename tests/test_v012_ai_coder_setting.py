@@ -360,13 +360,13 @@ class TestUpstreamParity:
 
 EXPECTED_ASK = (
     "No AI coder name is set for this project yet, so nothing was written. "
-    "Ask the researcher which coder name this project's AI codings and other AI "
-    "writes should be stored under, then call set_project_ai_coder_name "
+    "Ask the researcher which coder name should be on what you write in "
+    "this project, then call set_project_ai_coder_name "
     "with their answer and retry. The name is free text; a model name such "
     "as \"Qwen 3.8 6bit\" is a good choice, because codings by different "
     "models can then be compared later. Quick picks: \"AI Coding "
-    "Assistant\" (the name on AI codings made before each project had an "
-    "AI coder name of its own), or a name the researcher "
+    "Assistant\" (the name on codings Exegete wrote before each project had "
+    "an AI coder name of its own), or a name the researcher "
     "chooses (the model's name, for example). The name can be changed at "
     "any time with the same tool; earlier rows keep the name they were "
     "written under.")
@@ -749,8 +749,9 @@ class TestSetterValidation:
         out = json.loads(server.set_project_ai_coder_name(codername))
         assert out["error"] == (
             f"\"{codername}\" is this project's own coder name (the "
-            f"researcher's), so the AI's codings could not be told apart "
-            f"from the researcher's, in Exegete's coder filters and "
+            f"researcher's), so codings written through you could not be "
+            f"told apart from the ones they make themselves, in Exegete's "
+            f"coder filters and "
             f"compare_coders as in QualCoder's coder lists and reports. "
             f"Choose a different name. Nothing was changed.")
 
@@ -837,8 +838,10 @@ class TestSetterValidation:
         assert out["names_used_count"] == 1
         assert out["stored_in"] == str(_sidecar(qualcoder_db_path))
         assert out["warnings"] == []
+        # (v0.15.5: the name shows what was written through the
+        # assistant, not whose work it is)
         assert out["next"] == ("Retry the write that was refused; it will "
-                               "now be attributed to \"Qwen 3.8 6bit\".")
+                               "now carry the name \"Qwen 3.8 6bit\".")
         state = read_sidecar(qualcoder_db_path)
         assert state.entry["name"] == out["ai_coder_name"]["name"]
         assert state.entry["set_at"] == out["ai_coder_name"]["set_at"]

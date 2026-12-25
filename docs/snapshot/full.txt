@@ -213,15 +213,17 @@ Returns:
 }
 
 ==== Tool set_project_ai_coder_name: its description ====
-Set the coder name that the AI's work in this project is stored under.
+Set the coder name on what you write in this project: it shows what was written through you, not whose judgement it was.
 
 Covers codings, annotations, journal entries, imports, cases, codes,
-categories and attributes. Ask the researcher before calling it: the
-name is theirs to choose. It is plain text on one line, up to 80
-characters. A model name such as "Qwen 3.8 6bit" lets codings by
-different models be compared later. Quick picks: "AI Coding Assistant"
-(the name on AI codings made before each project had an AI coder name
-of its own), "AI Agent" (QualCoder 4.0's own assistant). The setting is
+categories and attributes. A coding recorded as dictated by the
+researcher carries the name too, and its memo begins with the line
+"Dictated code". Ask the researcher before calling it: the name is
+theirs to choose. It is plain text on one line, up to 80 characters. A
+model name such as "Qwen 3.8 6bit" lets codings by different models be
+compared later. Quick picks: "AI Coding Assistant" (the name on codings
+Exegete wrote before each project had an AI coder name of its own),
+"AI Agent" (QualCoder 4.0's own assistant). The setting is
 stored with the project (exegete.json in the project folder), so it
 travels with backups and copies. It can be changed at any time;
 earlier rows keep the name they were written under. Names are
@@ -241,7 +243,7 @@ researcher that the name is not theirs. It works while another program
 has the project open, since it writes no database row.
 
 Args:
-    name: The coder name to store AI rows under
+    name: The coder name for what you write in this project
     note: Optional short note recorded with this choice (host, model
           version), up to 500 characters, single line
     allow_hidden_coder: Store a name that the project's coder
@@ -254,7 +256,7 @@ Returns:
     many names this project has used, and any warnings
 
 Example:
-    "Store this project's AI codings under the name Qwen 3.8 6bit"
+    "Use the name Qwen 3.8 6bit for what you write in this project"
 
 
 ==== Tool set_project_ai_coder_name: the rest of its entry ====
@@ -376,18 +378,18 @@ Example:
 
 ==== Tool set_project_coder_name: its description ====
 Correct the researcher's own coder name in this project, or give one to
-a project that has none. This is the researcher's own name, not the AI's
-(that is set_project_ai_coder_name). Ask the researcher for the name,
-exactly as they want it; never guess it. Two steps: call without
-preview_token for a preview, which changes nothing; show it to the
-researcher, and only if they agree, call again with the same name and
-preview_token=<the token>. A backup is made first. Refused when work is
-recorded under the current name, since the change would alter whose work
-the record shows: a coding, annotation, case, memo, journal entry, code,
-category, file or attribute, or a file-list view saved by QualCoder.
-Refused while the lock file is active: another
-conversation using Exegete is writing (wait a moment), or QualCoder 3.8.2
-has the project open (4.0 leaves no such sign); if the researcher uses
+a project that has none. This is the researcher's own name, not the one
+you write under (that is set_project_ai_coder_name). Ask the researcher
+for the name, exactly as they want it; never guess it. Two steps: call
+without preview_token for a preview, which changes nothing; show it to
+the researcher, and only if they agree, call again with the same name
+and preview_token=<the token>. A backup is made first. Refused when work
+is recorded under the current name, since the change would alter whose
+work the record shows: a coding, annotation, case, memo, journal entry,
+code, category, file or attribute, or a file-list view saved by
+QualCoder. Refused while the lock file is active: another conversation
+using Exegete is writing (wait a moment), or QualCoder 3.8.2 has the
+project open (4.0 leaves no such sign); if the researcher uses
 QualCoder, ask them to close it there.
 
 Args:
@@ -1322,7 +1324,7 @@ Search every memo and note in the project, except the text on saved graphs.
 Searches the twelve places a note lives: the project memo, code,
 category, file, case and attribute type memos, the memos of text,
 region (PDF page or image) and audio/video codings (where
-apply_codings stores the reason for each AI coding), case link
+apply_codings stores the reason for each coding it writes), case link
 memos, annotations, and journal entries. Each result says its type
 and, for a coding, a case link or an annotation, the file and the
 positions. Results come in that order, up to limit; fewer than limit
@@ -8165,15 +8167,16 @@ in Exegete's settings, it is used without asking and the answer says so
 (coder_name_source); otherwise nothing is created and the answer gives
 the question to ask: what name their own codings should carry; if they
 use QualCoder, the name in its settings ("Current coder"), exactly as
-there; if not, any name they choose. It is their own name, not the AI's:
-take it only from the researcher or from Exegete's settings, and never
-guess it, since a wrong name makes QualCoder, if they use it, ask them to
-keep or switch names when they open the project. The name can be
-corrected later with set_project_coder_name only while nothing is
-recorded under it, so ask for the name as they want it to stay. Pass
-coder_name only with a name the researcher gave; if they do not know it,
-pass coder_name_not_known=true instead: the project is then created
-without one, and the result says what that means.
+there; if not, any name they choose. It is their own name, not the one
+you write under: take it only from the researcher or from Exegete's
+settings, and never guess it, since a wrong name makes QualCoder, if
+they use it, ask them to keep or switch names when they open the
+project. The name can be corrected later with set_project_coder_name
+only while nothing is recorded under it, so ask for the name as they
+want it to stay. Pass coder_name only with a name the researcher gave;
+if they do not know it, pass coder_name_not_known=true instead: the
+project is then created without one, and the result says what that
+means.
 
 When the AI coder name is filled in Exegete's settings, the new project
 stores it too, and the answer says so.
@@ -8664,8 +8667,11 @@ for a way round it.
   back into the text, and an undone import leaves copies of its files in
   backups and coding sessions. Say so when you show the preview.
 - Rows you write carry the project's AI coder name, which the
-  researcher chooses, in Exegete's settings or when Exegete asks. Relay
-  Exegete's question, and never choose the name yourself.
+  researcher chooses, in Exegete's settings or when Exegete asks. The
+  name shows what was written through you, whoever made the judgement;
+  the memo of a coding you record as dictated by the researcher begins
+  with the line "Dictated code". Relay Exegete's question, and never
+  choose the name yourself.
 - Each coding session records the model and version as you report them,
   which Exegete cannot check, and how you said you would read the
   files; if the model or the reading changes, start a new session. Each
@@ -9756,8 +9762,11 @@ for a way round it.
   back into the text, and an undone import leaves copies of its files in
   backups and coding sessions. Say so when you show the preview.
 - Rows you write carry the project's AI coder name, which the
-  researcher chooses, in Exegete's settings or when Exegete asks. Relay
-  Exegete's question, and never choose the name yourself.
+  researcher chooses, in Exegete's settings or when Exegete asks. The
+  name shows what was written through you, whoever made the judgement;
+  the memo of a coding you record as dictated by the researcher begins
+  with the line "Dictated code". Relay Exegete's question, and never
+  choose the name yourself.
 - Each coding session records the model and version as you report them,
   which Exegete cannot check, and how you said you would read the
   files; if the model or the reading changes, start a new session. Each

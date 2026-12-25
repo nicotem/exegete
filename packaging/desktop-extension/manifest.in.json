@@ -61,14 +61,14 @@
     "coder_name": {
       "type": "string",
       "title": "Your coder name",
-      "description": "The name your own codings carry, kept apart from the AI's. Exegete gives it to each project it creates. If it is empty, the default, Claude asks for it at each new project. It must differ from the AI coder name.",
+      "description": "The name on the codings you make yourself, kept apart from what Claude writes. Exegete gives it to each project it creates. If it is empty, the default, Claude asks for it at each new project. It must differ from the AI coder name.",
       "default": "",
       "required": false
     },
     "ai_coder_name": {
       "type": "string",
       "title": "AI coder name",
-      "description": "The name under which Exegete stores Claude's work, kept apart from yours. Each project Exegete creates gets it. If it is empty, the default, Claude asks for it when a project first needs one. A model's name here lets you compare models' work.",
+      "description": "The name on what Claude writes in your projects, codings you dictate included. Each project Exegete creates gets it. If it is empty, the default, Claude asks for it when a project first needs one. A model's name here lets you compare models' work.",
       "default": "",
       "required": false
     },

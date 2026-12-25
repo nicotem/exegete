@@ -543,14 +543,17 @@ def _ai_refusal(name):
     # v0.15.5: "AI Coding Assistant" by what it is, where it was "Exegete's
     # built-in default" (the claims audit's point 58), the list after a
     # colon
-    return (f"\"{name}\" is a name AI work is stored under: this project's "
-            f"AI coder name or an earlier one, the AI coder name in "
-            f"Exegete's settings, \"AI Coding Assistant\" (the name on AI "
-            f"codings made before each project had an AI coder name of its "
-            f"own) or "
+    # (v0.15.5, the words on the AI coder name: a name an assistant
+    # writes under, and the codings written through one)
+    return (f"\"{name}\" is a name an assistant writes under: this "
+            f"project's AI coder name or an earlier one, the AI coder name "
+            f"in Exegete's settings, \"AI Coding Assistant\" (the name on "
+            f"codings Exegete wrote before each project had an AI coder "
+            f"name of its own) or "
             f"\"AI Agent\" (the name QualCoder 4.0's assistant writes "
-            f"under). The researcher's own coder name must differ, or AI "
-            f"rows could not be told apart from theirs. Nothing was "
+            f"under). The researcher's own coder name must differ, or "
+            f"codings written through an assistant could not be told apart "
+            f"from the ones they make themselves. Nothing was "
             f"changed.")
 
 
@@ -590,7 +593,7 @@ class TestTheNamesRefused:
             assert _refused_unchanged(folder, name) == (
                 f"Nothing was changed: this project's AI coder name file "
                 f"(exegete.json in the project folder) could not be read, "
-                f"so whether \"{name}\" is a name AI work is stored under "
+                f"so whether \"{name}\" is a name an assistant writes under "
                 f"could not be checked. Repairing the file lets the check "
                 f"be made. Setting the project's AI coder name again with "
                 f"set_project_ai_coder_name puts the damaged file aside and "
@@ -642,7 +645,7 @@ class TestTheNamesRefused:
                 f"Nothing was changed: this project's AI coder name file "
                 f"(exegete.json in the project folder) holds a list of "
                 f"earlier AI coder names that could not be read, so whether "
-                f"\"{name}\" is a name AI work is stored under could not be "
+                f"\"{name}\" is a name an assistant writes under could not be "
                 f"checked. Repairing that list lets the check be made. "
                 f"Setting the project's AI coder name again with "
                 f"set_project_ai_coder_name writes a new exegete.json "
@@ -687,7 +690,7 @@ class TestTheNamesRefused:
             f"(exegete.json in the project folder) was written by a newer "
             f"version of Exegete and holds a list of earlier AI coder names "
             f"that this version could not read, so whether \"{NEW}\" is a "
-            f"name AI work is stored under could not be checked. Upgrading "
+            f"name an assistant writes under could not be checked. Upgrading "
             f"Exegete lets the check be made.")
 
     def test_the_speaker_coder(self, tmp_path):
@@ -757,8 +760,9 @@ class TestGivingAName:
                                          server.SPEAKER_SYSTEM_CODER: 1})
         assert answer["notes"][0] == (
             f"This project now records \"{NEW}\" as the researcher's own "
-            f"coder name, so the check that keeps the AI's codings apart "
-            f"from theirs is on. A backup was taken first: "
+            f"coder name, so the check that keeps codings written through "
+            f"you apart from the ones they make themselves is on. A backup "
+            f"was taken first: "
             f"{Path(answer['backup_path']).name}.")
 
     def test_the_ai_coder_name_setter_then_refuses_it(self, tmp_path):
@@ -995,7 +999,8 @@ SENTENCE = ("The name can be corrected later with set_project_coder_name "
             "they want it to stay.")
 NOT_KNOWN = (
     "The researcher's own coder name is not known, so the check that keeps "
-    "the AI's codings apart from the researcher's own is off. It comes on "
+    "codings written through you apart from the ones the researcher makes "
+    "themselves is off. It comes on "
     "once the project records their name: set_project_coder_name gives it "
     "one, and QualCoder, if they use it, records it when it first opens the "
     "project. Until then, make sure the AI coder name chosen is not theirs.")
@@ -1079,7 +1084,8 @@ class TestTheTexts:
 DESCRIPTION = (
     "Correct the researcher's own coder name in this project, or give one "
     "to a project that has none. This is the researcher's own "
-    "name, not the AI's (that is set_project_ai_coder_name). Ask the "
+    "name, not the one you write under (that is set_project_ai_coder_name). "
+    "Ask the "
     "researcher for the name, exactly as they want it; never guess it. Two "
     "steps: call without preview_token for a preview, which changes "
     "nothing; show it to the researcher, and only if they agree, call again "

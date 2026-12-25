@@ -937,8 +937,11 @@ for a way round it.
   back into the text, and an undone import leaves copies of its files in
   backups and coding sessions. Say so when you show the preview.
 - Rows you write carry the project's AI coder name, which the
-  researcher chooses, in Exegete's settings or when Exegete asks. Relay
-  Exegete's question, and never choose the name yourself.
+  researcher chooses, in Exegete's settings or when Exegete asks. The
+  name shows what was written through you, whoever made the judgement;
+  the memo of a coding you record as dictated by the researcher begins
+  with the line "Dictated code". Relay Exegete's question, and never
+  choose the name yourself.
 - Each coding session records the model and version as you report them,
   which Exegete cannot check, and how you said you would read the
   files; if the model or the reading changes, start a new session. Each
@@ -1287,8 +1290,9 @@ CODER_NAME_NONE_RECORDED_NOTE = (
 # 6); the selection says so.
 CODER_NAME_AI_IS_SETTING_NOTE = (
     "This project's AI coder name is \"{s}\", which is also the "
-    "researcher's own coder name in Exegete's settings, so AI codings "
-    "stored under it could not be told apart from theirs. Ask the "
+    "researcher's own coder name in Exegete's settings, so codings written "
+    "through you under it could not be told apart from the ones they make "
+    "themselves. Ask the "
     "researcher whether to change it with set_project_ai_coder_name. It "
     "is never changed without their word.")
 CODER_NAME_SETTINGS_EQUAL_NOTE = (
@@ -1800,15 +1804,17 @@ VISIBILITY_UNREADABLE_SUFFIX = (
     "coder-visibility table did not answer)")
 
 
-SET_PROJECT_AI_CODER_NAME_DESCRIPTION = """Set the coder name that the AI's work in this project is stored under.
+SET_PROJECT_AI_CODER_NAME_DESCRIPTION = """Set the coder name on what you write in this project: it shows what was written through you, not whose judgement it was.
 
 Covers codings, annotations, journal entries, imports, cases, codes,
-categories and attributes. Ask the researcher before calling it: the
-name is theirs to choose. It is plain text on one line, up to 80
-characters. A model name such as "Qwen 3.8 6bit" lets codings by
-different models be compared later. Quick picks: "AI Coding Assistant"
-(the name on AI codings made before each project had an AI coder name
-of its own), "AI Agent" (QualCoder 4.0's own assistant). The setting is
+categories and attributes. A coding recorded as dictated by the
+researcher carries the name too, and its memo begins with the line
+"Dictated code". Ask the researcher before calling it: the name is
+theirs to choose. It is plain text on one line, up to 80 characters. A
+model name such as "Qwen 3.8 6bit" lets codings by different models be
+compared later. Quick picks: "AI Coding Assistant" (the name on codings
+Exegete wrote before each project had an AI coder name of its own),
+"AI Agent" (QualCoder 4.0's own assistant). The setting is
 stored with the project (exegete.json in the project folder), so it
 travels with backups and copies. It can be changed at any time;
 earlier rows keep the name they were written under. Names are
@@ -1828,7 +1834,7 @@ researcher that the name is not theirs. It works while another program
 has the project open, since it writes no database row.
 
 Args:
-    name: The coder name to store AI rows under
+    name: The coder name for what you write in this project
     note: Optional short note recorded with this choice (host, model
           version), up to 500 characters, single line
     allow_hidden_coder: Store a name that the project's coder
@@ -1841,7 +1847,7 @@ Returns:
     many names this project has used, and any warnings
 
 Example:
-    "Store this project's AI codings under the name Qwen 3.8 6bit"
+    "Use the name Qwen 3.8 6bit for what you write in this project"
 """
 
 
@@ -1913,12 +1919,13 @@ READING_LABELS_ON_AGAIN = (
 # warnings and the notes after the change. The refusals end "Nothing was
 # changed."; the two about work recorded under the name say so first.
 CODER_NAME_IS_AI_REFUSAL = (
-    "\"{name}\" is a name AI work is stored under: this project's AI coder "
-    "name or an earlier one, the AI coder name in Exegete's settings, "
-    "\"AI Coding Assistant\" (the name on AI codings made before each "
+    "\"{name}\" is a name an assistant writes under: this project's AI "
+    "coder name or an earlier one, the AI coder name in Exegete's settings, "
+    "\"AI Coding Assistant\" (the name on codings Exegete wrote before each "
     "project had an AI coder name of its own) or \"AI Agent\" (the name "
     "QualCoder 4.0's assistant writes under). The researcher's own coder "
-    "name must differ, or AI rows could not be told apart from theirs. "
+    "name must differ, or codings written through an assistant could not "
+    "be told apart from the ones they make themselves. "
     "Nothing was changed.")
 CODER_NAME_SPEAKER_REFUSAL = (
     "\"{speaker}\" is QualCoder's speaker coder, which every project lists; "
@@ -1945,8 +1952,8 @@ CODER_NAME_LIST_UNREADABLE_REFUSAL = (
 # damaged file held are no longer checked (fix round 2).
 CODER_NAME_AI_UNCHECKED_REFUSAL = (
     "Nothing was changed: this project's AI coder name file ({file} in the "
-    "project folder) {damage}, so whether \"{name}\" is a name AI work is "
-    "stored under could not be checked. {way_out}")
+    "project folder) {damage}, so whether \"{name}\" is a name an assistant "
+    "writes under could not be checked. {way_out}")
 _REWRITE_COST = (
     "; the names only the damaged file held are then no longer checked, "
     "and this tool's preview warns instead when work is recorded under "
@@ -1998,7 +2005,8 @@ CODER_NAME_CORRECTED_NOTE = (
     "A backup was taken first: {backup}.")
 CODER_NAME_GIVEN_NOTE = (
     "This project now records \"{new}\" as the researcher's own coder name, "
-    "so the check that keeps the AI's codings apart from theirs is on. A "
+    "so the check that keeps codings written through you apart from the "
+    "ones they make themselves is on. A "
     "backup was taken first: {backup}.")
 CODER_NAME_SETTING_NOT_CHANGED_NOTE = (
     "The researcher's own coder name in Exegete's settings is \"{setting}\", "
@@ -2021,18 +2029,18 @@ CODER_NAME_QUALCODER_SWITCH_NOTE = (
 
 
 SET_PROJECT_CODER_NAME_DESCRIPTION = """Correct the researcher's own coder name in this project, or give one to
-a project that has none. This is the researcher's own name, not the AI's
-(that is set_project_ai_coder_name). Ask the researcher for the name,
-exactly as they want it; never guess it. Two steps: call without
-preview_token for a preview, which changes nothing; show it to the
-researcher, and only if they agree, call again with the same name and
-preview_token=<the token>. A backup is made first. Refused when work is
-recorded under the current name, since the change would alter whose work
-the record shows: a coding, annotation, case, memo, journal entry, code,
-category, file or attribute, or a file-list view saved by QualCoder.
-Refused while the lock file is active: another
-conversation using Exegete is writing (wait a moment), or QualCoder 3.8.2
-has the project open (4.0 leaves no such sign); if the researcher uses
+a project that has none. This is the researcher's own name, not the one
+you write under (that is set_project_ai_coder_name). Ask the researcher
+for the name, exactly as they want it; never guess it. Two steps: call
+without preview_token for a preview, which changes nothing; show it to
+the researcher, and only if they agree, call again with the same name
+and preview_token=<the token>. A backup is made first. Refused when work
+is recorded under the current name, since the change would alter whose
+work the record shows: a coding, annotation, case, memo, journal entry,
+code, category, file or attribute, or a file-list view saved by
+QualCoder. Refused while the lock file is active: another conversation
+using Exegete is writing (wait a moment), or QualCoder 3.8.2 has the
+project open (4.0 leaves no such sign); if the researcher uses
 QualCoder, ask them to close it there.
 
 Args:
@@ -2845,7 +2853,7 @@ SEARCH_MEMOS_DESCRIPTION = """Search every memo and note in the project, except 
 Searches the twelve places a note lives: the project memo, code,
 category, file, case and attribute type memos, the memos of text,
 region (PDF page or image) and audio/video codings (where
-apply_codings stores the reason for each AI coding), case link
+apply_codings stores the reason for each coding it writes), case link
 memos, annotations, and journal entries. Each result says its type
 and, for a coding, a case link or an annotation, the file and the
 positions. Results come in that order, up to limit; fewer than limit
@@ -7477,15 +7485,17 @@ CODER_NAME_ASK = (
     "Ask the researcher what name their own codings should carry; if they "
     "use QualCoder, the name in its settings (\"Current coder\"), exactly "
     "as there; if not, any name they choose. Call again with it as "
-    "coder_name. It is the researcher's own name for their codings, not "
-    "the AI's, and must never be guessed. The name can be corrected later "
+    "coder_name. It is the researcher's own name for the codings they make "
+    "themselves, not the one you write under, and must never be guessed. "
+    "The name can be corrected later "
     "with set_project_coder_name only while nothing is recorded under it, "
     "so ask for the name as they want it to stay. If they do not know it "
     "or would rather not give one, call again with "
     "coder_name_not_known=true instead.")
 CODER_NAME_NOT_KNOWN_WARNING = (
     "The researcher's own coder name is not known, so the check that "
-    "keeps the AI's codings apart from the researcher's own is off. It "
+    "keeps codings written through you apart from the ones the researcher "
+    "makes themselves is off. It "
     "comes on once the project records their name: set_project_coder_name "
     "gives it one, and QualCoder, if they use it, records it when it first "
     "opens the project. Until then, make sure the AI coder name chosen is "
@@ -7509,15 +7519,17 @@ CODER_NAME_NOT_KNOWN_SETTING_NOTE = (
     "project records none.")
 CODER_NAME_SETTINGS_EQUAL_REFUSAL = (
     "The researcher's own coder name and the AI coder name in Exegete's "
-    "settings are both \"{name}\". They must differ: AI codings stored "
-    "under the researcher's own name could not be told apart from "
-    "theirs. Ask the researcher to change one of them ({place}). Nothing "
+    "settings are both \"{name}\". They must differ: codings written "
+    "through you under the researcher's own name could not be told apart "
+    "from the ones they make themselves. Ask the researcher to change one "
+    "of them ({place}). Nothing "
     "was created.")
 CODER_NAME_GIVEN_IS_AI_REFUSAL = (
     "The coder name given for the researcher, \"{name}\", is also the AI "
-    "coder name in Exegete's settings. They must differ: AI codings "
-    "stored under the researcher's own name could not be told apart from "
-    "theirs. Ask the researcher to change {place}, or call again with "
+    "coder name in Exegete's settings. They must differ: codings written "
+    "through you under the researcher's own name could not be told apart "
+    "from the ones they make themselves. Ask the researcher to change "
+    "{place}, or call again with "
     "another coder_name, as the researcher gives it. Nothing was created.")
 CODER_NAME_SETTING_IS_SPEAKER_REFUSAL = (
     "Exegete's settings give \"{speaker}\" as the researcher's own coder "
@@ -7530,11 +7542,12 @@ CODER_NAME_SETTING_IS_SPEAKER_REFUSAL = (
 # reason set_project_coder_name refuses them (whole-branch review, round
 # 1, parity: creation took "AI Agent" and the correction refused it).
 CODER_NAME_CREATION_IS_AI_REFUSAL = (
-    "\"{name}\" is a name AI work is stored under: \"AI Coding Assistant\" "
-    "(the name on AI codings made before each project had an AI coder name "
-    "of its own) or \"AI Agent\" (the name QualCoder 4.0's assistant writes "
-    "under). The researcher's own coder name must differ, or AI rows could "
-    "not be told apart from theirs. {ask} Nothing was created.")
+    "\"{name}\" is a name an assistant writes under: \"AI Coding Assistant\" "
+    "(the name on codings Exegete wrote before each project had an AI coder "
+    "name of its own) or \"AI Agent\" (the name QualCoder 4.0's assistant "
+    "writes under). The researcher's own coder name must differ, or codings "
+    "written through an assistant could not be told apart from the ones "
+    "they make themselves. {ask} Nothing was created.")
 CODER_NAME_CREATION_IS_AI_ASK_GIVEN = (
     "Ask the researcher for their own coder name.")
 CODER_NAME_CREATION_IS_AI_ASK_SETTING = (
@@ -7623,15 +7636,16 @@ in Exegete's settings, it is used without asking and the answer says so
 (coder_name_source); otherwise nothing is created and the answer gives
 the question to ask: what name their own codings should carry; if they
 use QualCoder, the name in its settings ("Current coder"), exactly as
-there; if not, any name they choose. It is their own name, not the AI's:
-take it only from the researcher or from Exegete's settings, and never
-guess it, since a wrong name makes QualCoder, if they use it, ask them to
-keep or switch names when they open the project. The name can be
-corrected later with set_project_coder_name only while nothing is
-recorded under it, so ask for the name as they want it to stay. Pass
-coder_name only with a name the researcher gave; if they do not know it,
-pass coder_name_not_known=true instead: the project is then created
-without one, and the result says what that means.
+there; if not, any name they choose. It is their own name, not the one
+you write under: take it only from the researcher or from Exegete's
+settings, and never guess it, since a wrong name makes QualCoder, if
+they use it, ask them to keep or switch names when they open the
+project. The name can be corrected later with set_project_coder_name
+only while nothing is recorded under it, so ask for the name as they
+want it to stay. Pass coder_name only with a name the researcher gave;
+if they do not know it, pass coder_name_not_known=true instead: the
+project is then created without one, and the result says what that
+means.
 
 When the AI coder name is filled in Exegete's settings, the new project
 stores it too, and the answer says so.

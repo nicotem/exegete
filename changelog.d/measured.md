@@ -7,10 +7,10 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 221,150 | 214,132 |
-| `core` (27 tools) | 84,103 | 78,208 |
+| `full` (80 tools) | 221,382 | 214,132 |
+| `core` (27 tools) | 84,304 | 78,208 |
 | The opening text | 2,045 | 2,047 |
-| The full brief | 38,272 | 14,630 |
+| The full brief | 38,451 | 14,630 |
 | The brief in `core` | 5,275 | 1,928 |
 
 - The new brief adds 1,249 characters to each set, all of them in
@@ -213,3 +213,22 @@ Python 3.13 with the libraries in `uv.lock`:
   shorter, every rule kept, so that the entry ends at character 4,066
   rather than 4,123, within the 4,096 characters Claude Code keeps of
   a description. The briefs and the opening text do not change.
+- The words on the AI coder name add 232 characters to `full` and 201
+  to `core`. In both sets, set_project_ai_coder_name grows by 194, its
+  description by 190: its first line says that the name shows what was
+  written through the assistant, not whose judgement it was (50); a
+  sentence says that a coding recorded as dictated carries the name
+  too, and that its memo begins with the line "Dictated code" (121);
+  the parenthesis on the name of the codings Exegete wrote before each
+  project had an AI coder name of its own takes 6, and the entry for
+  `name` and the example 13. The other 4 are the definition's escaping
+  of two quotation marks and two line breaks. search_memos grows by 7
+  in both, where it says that apply_codings stores the reason for each
+  coding it writes. In `full` alone, set_project_coder_name grows by
+  15 and create_project by 16, 15 in its description and one more line
+  break: each says that the researcher's own name is not the one the
+  assistant writes under. The full brief is 179 characters longer, in
+  its bullet on the AI coder name, which now says what the name shows
+  and that the memo of a coding recorded as dictated begins with the
+  line "Dictated code". The brief in `core` and the opening text do not
+  change.

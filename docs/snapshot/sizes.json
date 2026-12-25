@@ -3,7 +3,7 @@
     "brief_characters": 5275,
     "opening_text_characters": 2045,
     "tool_count": 27,
-    "tool_definitions_characters": 84103,
+    "tool_definitions_characters": 84304,
     "tools": {
       "apply_codings": {
         "definition_characters": 2721,
@@ -82,8 +82,8 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2513,
-        "description_characters": 2156
+        "definition_characters": 2520,
+        "description_characters": 2163
       },
       "select_project": {
         "definition_characters": 2730,
@@ -94,8 +94,8 @@
         "description_characters": 2933
       },
       "set_project_ai_coder_name": {
-        "definition_characters": 2672,
-        "description_characters": 2199
+        "definition_characters": 2866,
+        "description_characters": 2389
       },
       "set_project_reading_labels": {
         "definition_characters": 1680,
@@ -117,10 +117,10 @@
   },
   "counted": "Characters, as Python counts them. tool_definitions_characters: json.dumps, with Python's defaults, of the list of every tool's name, description and input schema, in the order tools/list gives (TOOLS.md, the tool sets); definition_characters: one tool's entry in that list, alone.",
   "full": {
-    "brief_characters": 38272,
+    "brief_characters": 38451,
     "opening_text_characters": 2045,
     "tool_count": 80,
-    "tool_definitions_characters": 221150,
+    "tool_definitions_characters": 221382,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -167,8 +167,8 @@
         "description_characters": 3105
       },
       "create_project": {
-        "definition_characters": 3354,
-        "description_characters": 2747
+        "definition_characters": 3370,
+        "description_characters": 2762
       },
       "create_proposed_codes": {
         "definition_characters": 2116,
@@ -391,8 +391,8 @@
         "description_characters": 4916
       },
       "search_memos": {
-        "definition_characters": 2480,
-        "description_characters": 2123
+        "definition_characters": 2487,
+        "description_characters": 2130
       },
       "select_project": {
         "definition_characters": 2730,
@@ -407,12 +407,12 @@
         "description_characters": 2933
       },
       "set_project_ai_coder_name": {
-        "definition_characters": 2672,
-        "description_characters": 2199
+        "definition_characters": 2866,
+        "description_characters": 2389
       },
       "set_project_coder_name": {
-        "definition_characters": 1480,
-        "description_characters": 1104
+        "definition_characters": 1495,
+        "description_characters": 1119
       },
       "set_project_reading_labels": {
         "definition_characters": 1680,

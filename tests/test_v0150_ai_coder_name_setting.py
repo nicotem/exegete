@@ -120,7 +120,7 @@ def _owner_of_code(project_path, name):
 # it stood before this piece (the researcher's own name known)
 ASK_STEP = (
     "No AI coder name is set for this project yet. Ask the researcher "
-    "which name the AI's codings and other writes should be stored under, "
+    "which name should be on what you write in this project, "
     "and call set_project_ai_coder_name before the first write that needs "
     "it; it must differ from the researcher's own coder name, \"carol\".")
 STORED_STEP = (
@@ -138,20 +138,21 @@ STORED_STEP = (
 # What the extension's description says, as facts (after 0.15.1 the page's
 # descriptions were cut to plain statements: tests/test_v0151_settings_page.py)
 # (v0.15.2, the readability reading: the same facts in one sentence)
-AI_DESCRIPTION_SAYS = ("kept apart from yours",
+AI_DESCRIPTION_SAYS = ("The name on what Claude writes in your projects",
+                       "codings you dictate included",
                        "Each project Exegete creates gets it",
                        "Claude asks for it when a project first needs one",
                        "If it is empty, the default,")
 
 ASK_WITH_SETTING = (
     "No AI coder name is set for this project yet, so nothing was written. "
-    "Ask the researcher which coder name this project's AI codings and other AI "
-    "writes should be stored under, then call set_project_ai_coder_name "
+    "Ask the researcher which coder name should be on what you write in "
+    "this project, then call set_project_ai_coder_name "
     "with their answer and retry. The name is free text; a model name such "
     "as \"Qwen 3.8 6bit\" is a good choice, because codings by different "
     "models can then be compared later. Quick picks: \"AI Coding "
-    "Assistant\" (the name on AI codings made before each project had an "
-    "AI coder name of its own), \"Qwen 3.8 6bit\" (the AI "
+    "Assistant\" (the name on codings Exegete wrote before each project had "
+    "an AI coder name of its own), \"Qwen 3.8 6bit\" (the AI "
     "coder name in Exegete's settings), or a name the researcher chooses "
     "(the model's name, for example). The name can be changed at any "
     "time with the same tool; earlier rows keep the name they were written "
@@ -257,10 +258,16 @@ class TestTheWords:
             flat = _flat(brief)
             # (v0.15.2, the readability reading: the instruction a
             # sentence of its own)
+            # (v0.15.5, the words on the AI coder name: what the name
+            # shows, and the line on a coding recorded as dictated, the
+            # readers' wording of 24 December)
             assert ("- Rows you write carry the project's AI coder name, "
                     "which the researcher chooses, in Exegete's settings or "
-                    "when Exegete asks. Relay Exegete's question, and never "
-                    "choose the name yourself.") in flat
+                    "when Exegete asks. The name shows what was written "
+                    "through you, whoever made the judgement; the memo of a "
+                    "coding you record as dictated by the researcher begins "
+                    "with the line \"Dictated code\". Relay Exegete's "
+                    "question, and never choose the name yourself.") in flat
             assert "; and when Exegete asks for the AI coder name." in flat
             assert "when the AI coder name is needed" not in flat
 
@@ -600,9 +607,16 @@ class TestTheDocuments:
         # the Terminal guide)
         text = _doc("INSTALL.md") + " " + _doc(
             "docs/installing-from-the-terminal.md")
-        assert (("**AI coder name**: empty by default. It is the name "
-                 "Claude's work in your projects is stored under, so that it "
-                 "stays apart from yours. If you use a model's name, codings "
+        # (v0.15.5, the words on the AI coder name: what the name shows,
+        # and the line on a coding recorded as dictated)
+        assert (("**AI coder name**: empty by default. It is the name on "
+                 "what Claude writes in your projects, so that it stays "
+                 "apart from the codings you make yourself: it shows what "
+                 "was written through Claude, not whose judgement it was. A "
+                 "coding Claude records as dictated by you carries this name "
+                 "too, and its memo begins with the line \"Dictated code\"; "
+                 "Exegete cannot check who made a judgement, so that line "
+                 "records what Claude reported. If you use a model's name, codings "
                  "by different models can be compared later. If you fill it "
                  "in, Exegete gives it to each project it creates, without "
                  "asking, and tells you. When any other project needs an AI "

@@ -3132,13 +3132,13 @@ def _ask_refusal() -> Dict[str, Any]:
     offer_ai_agent = _offers_ai_agent(existing)
     text = (
         "No AI coder name is set for this project yet, so nothing was "
-        "written. Ask the researcher which coder name this project's AI codings "
-        "and other AI writes should be stored under, then call "
+        "written. Ask the researcher which coder name should be on what you "
+        "write in this project, then call "
         "set_project_ai_coder_name with their answer and retry. The name "
         "is free text; a model name such as \"Qwen 3.8 6bit\" is a good "
         "choice, because codings by different models can then be compared "
-        "later. Quick picks: \"AI Coding Assistant\" (the name on AI "
-        "codings made before each project had an AI coder name of its "
+        "later. Quick picks: \"AI Coding Assistant\" (the name on codings "
+        "Exegete wrote before each project had an AI coder name of its "
         "own)")
     if offer_ai_agent:
         text += (", \"AI Agent\" (if the researcher also uses QualCoder "
@@ -5135,8 +5135,9 @@ def set_project_ai_coder_name(name: str, note: str = "",
     if codername and name == codername:
         return json.dumps({"error": _mark_unregistered(
             f"\"{name}\" is this project's own coder name (the "
-            f"researcher's), so the AI's codings could not be told apart "
-            f"from the researcher's, in Exegete's coder filters and "
+            f"researcher's), so codings written through you could not be "
+            f"told apart from the ones they make themselves, in Exegete's "
+            f"coder filters and "
             f"compare_coders as in QualCoder's coder lists and reports. "
             f"Choose a different name. Nothing was changed.")})
     if name == settings_coder_name():
@@ -5144,8 +5145,9 @@ def set_project_ai_coder_name(name: str, note: str = "",
         # settings, which new projects take
         return json.dumps({"error": (
             f"\"{name}\" is the researcher's own coder name in Exegete's "
-            f"settings, so AI rows under it could not be told apart from "
-            f"theirs. Choose a different name. Nothing was changed.")})
+            f"settings, so what you write under it could not be told apart "
+            f"from what they write themselves. Choose a different name. "
+            f"Nothing was changed.")})
     if name == "default":
         return json.dumps({"error": (
             "\"default\" is QualCoder's own default coder name for any "
@@ -5157,9 +5159,9 @@ def set_project_ai_coder_name(name: str, note: str = "",
         # codings under it (v0.14, the create-project study's check).
         return json.dumps({"error": (
             f"\"{SPEAKER_SYSTEM_CODER}\" is QualCoder's speaker coder, "
-            f"under which QualCoder stores its speaker codings; AI rows "
-            f"under it would be mixed with them. Choose a different name. "
-            f"Nothing was changed.")})
+            f"under which QualCoder stores its speaker codings; what you "
+            f"write under it would be mixed with them. Choose a different "
+            f"name. Nothing was changed.")})
     visibility = _visibility_map(ro)
     if not allow_hidden_coder:
         if visibility is _VISIBILITY_UNREADABLE:
@@ -5216,8 +5218,8 @@ def set_project_ai_coder_name(name: str, note: str = "",
         "names_used_count": len({e["name"] for e in after.history}),
         "stored_in": str(sidecar_path(folder)),
         "warnings": warnings,
-        "next": (f"Retry the write that was refused; it will now be "
-                 f"attributed to \"{name}\"."),
+        "next": (f"Retry the write that was refused; it will now carry "
+                 f"the name \"{name}\"."),
     }
     result["warnings"] = list(result["warnings"]) + \
         _earlier_file_warnings(state, earlier, moving, result)
@@ -5493,7 +5495,8 @@ def _earlier_file_warnings(state, earlier, moving: bool,
             f"qualcoder-mcp, versions 0.12 to 0.14) beside {SIDECAR_NAME}; "
             f"{'that name was' if one else 'those names were'} added to "
             f"this project's history, so rows under "
-            f"{'it' if one else 'them'} count as this project's AI work.")
+            f"{'it' if one else 'them'} count as written through the "
+            f"assistant in this project.")
     if not moving and earlier.status == EARLIER_MARKED:
         notes.append(
             f"{OLD_SIDECAR_NAME} in the project folder, which an older copy "
@@ -11156,7 +11159,7 @@ def apply_codings(
         memos_say = (DICTATED_MEMOS_LABELS_OFF if dictated_written else
                      "The project's reading labels are off, so each memo "
                      "holds the reason alone.")
-    output.append(f"All codings are attributed to '{owner}'. {memos_say}"
+    output.append(f"All codings carry the coder name '{owner}'. {memos_say}"
                   + (DICTATED_MEMOS_BEGIN.format(n=dictated_written,
                                                  mark=DICTATED_MARKS[0])
                      if dictated_written else ""))
@@ -23318,8 +23321,8 @@ def _created_project_next_steps(coder: str,
               "the name chosen is not theirs.")
     ai_step = (AI_SETTING_STORED_STEP.format(n=ai_name) if ai_name else
                ("No AI coder name is set for this project yet. Ask the "
-                "researcher which name the AI's codings and other writes "
-                "should be stored under, and call set_project_ai_coder_name "
+                "researcher which name should be on what you write in this "
+                "project, and call set_project_ai_coder_name "
                 "before the first write that needs it; " + differ))
     return [
         ai_step,

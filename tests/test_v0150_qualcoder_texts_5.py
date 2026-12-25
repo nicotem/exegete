@@ -96,7 +96,8 @@ CODER_NAME_LAST = ("If they do not know it or would rather not give one, "
 # replace this piece's second sentence, which they keep in substance)
 NOT_KNOWN = (
     "The researcher's own coder name is not known, so the check that "
-    "keeps the AI's codings apart from the researcher's own is off. It "
+    "keeps codings written through you apart from the ones the researcher "
+    "makes themselves is off. It "
     "comes on once the project records their name: set_project_coder_name "
     "gives it one, and QualCoder, if they use it, records it when it first "
     "opens the project. Until then, make sure the AI coder name chosen is "

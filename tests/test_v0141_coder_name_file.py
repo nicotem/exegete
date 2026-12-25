@@ -444,7 +444,10 @@ def test_a_file_too_large_beside_an_unmarked_earlier_one(folder, beside):
     with pytest.raises(ps.SidecarWriteError) as e:
         ps.write_ai_coder_name(folder, "Next")
     said = str(e.value)
-    assert f"({NEW} in the project folder) is too large to write" in said
+    # (v0.15.5: the file also holds the project's reading labels setting,
+    # which moving it aside loses, and the refusal says so)
+    assert (f"({NEW} in the project folder), which also holds its reading "
+            f"labels setting, is too large to write") in said
     if not beside:
         assert said == ps.OVERSIZED_MESSAGE
         assert "the next write will then ask for the name again" in said
@@ -623,7 +626,8 @@ class TestThroughTheServer:
             assert out["success"] is True, out
         (folder / NEW).write_text("{damaged", encoding="utf-8")
         out = json.loads(server.create_code("WhileDamaged"))
-        assert f"({NEW} in the project folder) could not be read" in \
+        assert (f"({NEW} in the project folder), which also holds its "
+                f"reading labels setting, could not be read") in \
             out["error"]
         assert "the next write will then ask for the name again" in \
             out["error"]
@@ -667,7 +671,8 @@ class TestThroughTheServer:
         hint = json.loads(server.get_current_project())[
             "ai_coder_name"]["hint"]
         for said in (refused, hint):
-            assert f"({NEW} in the project folder) could not be read" in said
+            assert (f"({NEW} in the project folder), which also holds "
+                    f"its reading labels setting, could not be read") in said
             assert ("Ask the researcher to set the name again with "
                     "set_project_ai_coder_name, which puts the damaged file "
                     f"aside, or to remove both {NEW} and {OLD}") in said

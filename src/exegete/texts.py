@@ -3312,18 +3312,24 @@ COMPARE_AI_NOTE = {
         "approved (and perhaps edited), and any the person dictated before "
         "Exegete marked such codings. " + _COMPARE_NOT_INDEPENDENT),
     "all": (
-        "Everything under an AI coder name is compared: the suggestions the "
-        "person approved (and perhaps edited) and any codings marked as "
-        "dictated. " + _COMPARE_NOT_INDEPENDENT),
+        "Everything under an AI coder name is compared: the codings marked "
+        "as dictated and those not marked, which, as Exegete writes them, "
+        "are the suggestions the person approved (and perhaps edited) and "
+        "any the person dictated before Exegete marked such codings. "
+        + _COMPARE_NOT_INDEPENDENT),
 }
-COMPARE_DICTATED_NOTE = (
+# COMPARE_DICTATED_NOTE's sentences, which COMPARE_SAME_NAME_NOTE shares
+_COMPARE_DICTATED_SHOWS = (
     "Codings marked as dictated are compared: the assistant reported that "
     "the person named each passage and code, in a conversation the "
     "assistant shaped, and they carry the AI coder name because they were "
     "written through it. Against a coder's own codings they show one "
     "judgement reached two ways only if that coder is the person who "
-    "dictated them. The agreement is not between independent coders; do "
-    "not report it as intercoder reliability.")
+    "dictated them. ")
+_COMPARE_NOT_RELIABILITY = (
+    "The agreement is not between independent coders; do not report it as "
+    "intercoder reliability.")
+COMPARE_DICTATED_NOTE = _COMPARE_DICTATED_SHOWS + _COMPARE_NOT_RELIABILITY
 # After SAME_CODER_OVERLAP_NOTE when codings were left out
 QUALCODER_WHOLE_NAMES_NOTE = (
     "These values take in every coding under each name, the codings this "
@@ -3343,6 +3349,70 @@ COMPARE_GROUP_NAMES_NOT_ALL_KNOWN = (
     "name this project has used is known, and the group could be applied "
     "to one name and not to another. Leave ai_group out, or set it to "
     '"all", to compare every coding under each name.')
+# The note on files_coded_by_one_coder_only where a side's group is not
+# "all" (with every side "all", compare_coders gives the note as before)
+COMPARE_ONE_SIDE_FILES_GROUPS = (
+    "{count} file(s) in scope hold, among the codings compared, text "
+    "codings on one side only (files_coded_by_one_coder_only). Every "
+    "character there counts as 'not coded' for the other side, which may "
+    "have codings there that its group leaves out, or may never have coded "
+    "the file: that is not a decision. Narrow file_ids to the files both "
+    "sides coded.")
+
+# One AI coder name given as both coders (0.15.5): its codings not marked
+# as dictated are side a ("ai_assisted"), those marked side b
+# ("dictated"), so every coding under the name is on one side
+COMPARE_GROUP_SAME_NAME = (
+    "coder_a and coder_b are the same AI coder name, so its codings not "
+    "marked as dictated are compared with those marked as dictated; leave "
+    "ai_group out.")
+# Where the AI coder names are not all known, for a name given twice that
+# is not among those still known. It names no coder: it may come before
+# the hidden coder's refusal
+COMPARE_SAME_NAME_NOT_ALL_KNOWN = (
+    "coder_a and coder_b are the same name, which is compared with itself "
+    "only if it is one of this project's AI coder names, and that could "
+    "not be checked: this project's AI coder name file ({file} in the "
+    "project folder) {damage}, so not every AI coder name this project has "
+    "used is known. Give two different coder names.")
+# Refused where one of the two kinds has codings in the codes and files
+# compared and the other has none, keyed by the empty side's group
+COMPARE_SAME_NAME_EMPTY = {
+    "dictated": (
+        "coder_a and coder_b are both '{name}', which has text codings in "
+        "the codes and files compared, but none marked as dictated, so its "
+        "two kinds cannot be compared there."),
+    "ai_assisted": (
+        "coder_a and coder_b are both '{name}', which has text codings in "
+        "the codes and files compared, but none that are not marked as "
+        "dictated, so its two kinds cannot be compared there."),
+}
+# The answer's only note on the AI coder name, given in place of the
+# others when one AI coder name is on both sides
+COMPARE_SAME_NAME_NOTE = (
+    _COMPARE_DICTATED_SHOWS + "Against the codings not marked as dictated, "
+    "both sides were written through the assistant on a person's word. "
+    + _COMPARE_NOT_RELIABILITY)
+COMPARE_ONE_SIDE_FILES_SAME_NAME = (
+    "{count} file(s) in scope hold text codings of one of the two kinds "
+    "only (files_coded_by_one_coder_only, each entry with its group). Every "
+    "character there counts as 'not coded' for the other kind, which has "
+    "none there: that is not a decision. Narrow file_ids to the files that "
+    "hold both kinds.")
+UNIT_OF_ANALYSIS_SAME_NAME = (
+    "Each character (Unicode code point) of each text file's fulltext in "
+    "scope is one item; for each code, each side either coded the "
+    "character with that code or did not. One AI coder name is on both "
+    "sides, its codings not marked as dictated on side a and those marked "
+    "as dictated on side b. A character a side did not code is not a "
+    "decision: in a file that holds codings of one kind only, it only "
+    "means there are none of the other kind there, yet it counts as 'not "
+    "coded' all the same (files_coded_by_one_coder_only lists such files; "
+    "narrow file_ids to the files that hold both kinds). Overlapping "
+    "segments of the same code on the same side count a character once; "
+    "where a coding not marked and a marked one overlap, those characters "
+    "count on both sides. Statistics are pooled over the files in scope "
+    "per code, and per file with per_file=true. Text codings only.")
 
 
 COMPARE_CODERS_DESCRIPTION = """Compare two coders' text coding, code by code (read-only).
@@ -3401,7 +3471,8 @@ Args:
             "ai_assisted" (codings not marked as dictated, the default),
             "dictated" (those marked as dictated) or "all"; the codings
             left out are counted. Other coders are compared with all
-            their codings
+            their codings. Give one AI coder name as both coders to
+            compare its two kinds with each other
     code_ids: Restrict to these codes (at most 200)
     file_ids: Restrict to these text files (at most 500)
     case_ids: Restrict to the files linked to these cases

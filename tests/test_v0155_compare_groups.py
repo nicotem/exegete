@@ -11,7 +11,8 @@ marked as dictated) or "all" (every coding under the name, as before
 0.15.5), and applies to each coder that is one of the project's AI coder
 names; every other coder is compared with all its codings. Where the
 project's AI coder names are not all known, no group is applied and
-every answer says so. Sections 1 to 7 pin:
+every answer says so. One AI coder name given as both coders is compared
+with itself, its two kinds on the two sides. Sections 1 to 7 and 9 pin:
 
 1. Left out, the researcher is compared with the codings not marked as
    dictated, every figure equal to a count by character, and a file
@@ -38,14 +39,34 @@ every answer says so. Sections 1 to 7 pin:
    hidden-coder refusal alone; a blank coder the refusal it met before.
 6. The whole answers recorded before the groups (0.15.5's integration
    branch at b5590acf, in tests/fixtures/) equal those of this build
-   but for group_a, group_b, coder_roles_note and the AI note; with
-   every side "all" the SQL statements run are those recorded there,
-   byte for byte, and under a group no statement is added.
+   but for group_a, group_b, coder_roles_note and the AI note, and,
+   where a side's group is not "all", the note on files coded on one
+   side only; with every side "all" the SQL statements run are those
+   recorded there, byte for byte, and under a group no statement is
+   added.
 7. Where the AI coder names are not all known, in the five ways of
    tests/test_v0155_dictated_mark.py: no group, the note naming the
    file, "ai_assisted" and "dictated" refused by that state's refusal
    alone, "all" accepted, and coder_roles, ai_coder_name and where the
    AI note is given as before the groups, the note in its "all" form.
+9. One AI coder name as both coders: its codings not marked as dictated
+   on side a and those marked on side b, each put on its side by the
+   mark's column of the one statement that reads them, every coding
+   under the name on exactly one side and none left out; the figures
+   against a count by character; none of QualCoder's figures, which
+   compare two names; one coder_roles entry, a group in each entry of
+   files_coded_by_one_coder_only, and the note for one name alone. The
+   refusals: ai_group; a side with no codings in the codes and files
+   compared, in words of its own; any other name given twice, as
+   before, a hidden person's and the speaker coder's included; a hidden
+   AI coder name, the hidden-coder refusal alone. Where the AI coder
+   names are not all known, a name among those still known is compared
+   in its two kinds, and any other refused, naming the file and no
+   coder. For two different names, the answers and statements recorded
+   at 6d823e76 (in tests/fixtures/) are those of this build but for two
+   notes: the note on files coded on one side only, where a side's
+   group is not "all", and the note where everything under an AI coder
+   name is compared.
 
 The tests pin facts and refusals; the served sentences are read from
 texts.py. Calls go through FastMCP's own call path, on the conftest's
@@ -673,9 +694,9 @@ class TestTheRefusals:
         answer = compare(coder_a="Nobody", coder_b=SECOND, ai_group="all")
         assert answer["error"].startswith(
             "coder_a 'Nobody' has no text codings in this project.")
+        # One AI coder name on both sides takes no group (section 9)
         answer = compare(coder_a=AI, coder_b=AI, ai_group="dictated")
-        assert answer["error"] == (
-            "coder_a and coder_b must be two different coder names.")
+        assert answer == {"error": texts.COMPARE_GROUP_SAME_NAME}
 
     @pytest.mark.parametrize("group", GROUPS)
     def test_5_ai_group_where_neither_coder_is_an_ai_coder_name(
@@ -828,16 +849,24 @@ def statements_run(project, **args):
     return seen
 
 
-def set_aside_the_changed_words(answer, ai_notes):
+# The words that open the note on files coded on one side only, in each
+# of its forms
+ONE_SIDE_FILES = "(files_coded_by_one_coder_only"
+
+
+def set_aside_the_changed_words(answer, ai_notes, one_side_files=False):
     """The answer without group_a, group_b, coder_roles_note and the AI
-    note, which this piece changes; says whether the AI note was given."""
+    note, which the groups change, and, with one_side_files, without the
+    note on files coded on one side only, which a side's group that is
+    not "all" changes; says whether the AI note was given."""
     out = copy.deepcopy(answer)
     for key in ("group_a", "group_b"):
         out.pop(key, None)
     assert out.pop("coder_roles_note")
     notes = [n for n in out["notes"] if n not in ai_notes]
     given = len(notes) < len(out["notes"])
-    out["notes"] = notes
+    out["notes"] = [n for n in notes
+                    if not (one_side_files and ONE_SIDE_FILES in n)]
     return out, given
 
 
@@ -848,8 +877,6 @@ class TestTheAnswersRecordedAtB5590acf:
         recorded = json.loads(RECORDED_FILE.read_text(encoding="utf-8"))
         builder, args = RECORDED[name]
         BUILDERS[builder](project)
-        before, given_before = set_aside_the_changed_words(
-            recorded["answers"][name], (NOTE_AT_B5590ACF,))
         tries = [dict(args)]
         if builder == "groups":
             tries = [dict(args, ai_group="all")]
@@ -863,8 +890,13 @@ class TestTheAnswersRecordedAtB5590acf:
             assert (answer["group_a"], answer["group_b"]) == tuple(
                 group if c in ai_side else "all"
                 for c in (answer["coder_a"], answer["coder_b"]))
+            # The note on files coded on one side only is set aside where
+            # a side's group is not "all", and nowhere else
+            split = group != "all" and bool(ai_side)
+            before, given_before = set_aside_the_changed_words(
+                recorded["answers"][name], (NOTE_AT_B5590ACF,), split)
             now, given_now = set_aside_the_changed_words(
-                answer, (ai_note(group),) if ai_side else ())
+                answer, (ai_note(group),) if ai_side else (), split)
             assert now == before, now_args
             assert given_now == given_before == bool(ai_side)
 
@@ -946,6 +978,383 @@ class TestNamesNotAllKnown:
         # The coders' own refusals still come first
         answer = compare(coder_a="Nobody", coder_b=AI, ai_group="dictated")
         assert answer["error"].startswith("coder_a 'Nobody' has no text")
+
+
+# =============================================================================
+# 9. ONE AI CODER NAME ON BOTH SIDES
+# =============================================================================
+
+# The refusal for one name given twice, in the words it had before 0.15.5
+SAME_TWICE = "coder_a and coder_b must be two different coder names."
+BOTH_KINDS = ("ai_assisted", "dictated")
+EVERY_CODE, EVERY_FILE = [1, 2, 3, 4], [1, 2]
+
+
+def pairs(spans, side):
+    return sorted((cid, fid, start, end) for (cid, fid), entry in spans.items()
+                  for start, end in entry[side])
+
+
+def codings_of(owner, kinds, codes=EVERY_CODE, fids=EVERY_FILE):
+    return sorted((c, f, start, end)
+                  for c, f, start, end, o, _, kind in EVERY_CODING
+                  if o == owner and kind in kinds and c in codes
+                  and f in fids)
+
+
+def one_name_texts():
+    """Every text the comparison gives only for one name on both sides."""
+    return [texts.COMPARE_GROUP_SAME_NAME,
+            texts.COMPARE_SAME_NAME_NOT_ALL_KNOWN,
+            *texts.COMPARE_SAME_NAME_EMPTY.values(),
+            texts.COMPARE_SAME_NAME_NOTE,
+            texts.COMPARE_ONE_SIDE_FILES_SAME_NAME,
+            texts.UNIT_OF_ANALYSIS_SAME_NAME]
+
+
+class TestOneNameOnBothSides:
+
+    def test_9_each_coding_under_the_name_is_on_exactly_one_side(
+            self, grouped):
+        """From the one statement's column of the mark: those not marked
+        on side a, the marked on side b, each in its own side's whole
+        list alone, none left out and none on a deleted source."""
+        spans, left_out = server.db.comparison_spans(
+            AI, AI, EVERY_CODE, EVERY_FILE, groups=BOTH_KINDS)
+        assert left_out == {"a": 0, "b": 0}
+        for side, kind in (("a", "unmarked"), ("b", "marked")):
+            assert pairs(spans, side) == codings_of(AI, (kind,))
+            assert pairs(spans, "whole_" + side) == codings_of(AI, (kind,))
+        assert sorted(pairs(spans, "a") + pairs(spans, "b")) == codings_of(
+            AI, ("unmarked", "marked"))
+
+    def test_9_the_name_twice_compares_its_two_kinds(self, grouped):
+        answer = compare(coder_a=AI, coder_b=AI, per_file=True)
+        assert (answer["coder_a"], answer["coder_b"]) == (AI, AI)
+        assert (answer["group_a"], answer["group_b"]) == BOTH_KINDS
+        for row in answer["per_code"]:
+            code = row["code_id"]
+            assert row_counts(row) == by_hand((AI, "ai_assisted"),
+                                              (AI, "dictated"), code)
+            for file_row in row["files"]:
+                assert row_counts(file_row) == by_hand(
+                    (AI, "ai_assisted"), (AI, "dictated"), code,
+                    (file_row["file_id"],))
+            # Together the two sides cover every character the name coded
+            coded_a, coded_b, both, _ = row_counts(row)
+            assert coded_a + coded_b - both == sum(
+                len(characters(taken(AI, "all", code, fid), LENGTHS[fid]))
+                for fid in EVERY_FILE)
+            # QualCoder's report compares two names: none of its figures
+            assert "same_coder_overlap" not in row
+            assert "qualcoder_report_values" not in row
+            assert "kappa_qualcoder" in row and "kappa_cohen" in row
+        stress = next(r for r in answer["per_code"] if r["code_id"] == 1)
+        [in_file_1] = [f for f in stress["files"] if f["file_id"] == 1]
+        # 20 to 40 and 45 to 60 not marked, 30 to 50 marked: 30 to 40 and
+        # 45 to 50 count on both sides
+        assert in_file_1["both"] == 15
+        # Two marked codings of Coping, 57 to 70 and 66 to 77, count a
+        # character once
+        coping = next(r for r in answer["per_code"] if r["code_id"] == 2)
+        assert (coping["coded_a"], coping["coded_b"]) == (0, 20)
+        assert "codings_left_out" not in answer
+        assert answer["coder_roles"] == {AI: "ai_this_server"}
+        # File 2's only coding under the name is marked
+        assert answer["files_coded_by_one_coder_only"] == [
+            {"file_id": 2, "file_name": FILE_NAMES[2], "coded_by": AI,
+             "group": "dictated"}]
+        assert answer["unit_of_analysis"] == texts.UNIT_OF_ANALYSIS_SAME_NAME
+        # The note on the AI coder name is the one for one name, alone,
+        # and no note on codings left out
+        assert answer["notes"] == [
+            texts.COMPARE_ONE_SIDE_FILES_SAME_NAME.format(count=1),
+            texts.COMPARE_SAME_NAME_NOTE]
+
+    def test_9_a_coding_past_the_end_is_clipped_and_counted_once(self,
+                                                                 grouped):
+        # In file 2 (37 characters), a marked coding runs past the end
+        plant(grouped, [(2, 2, 30, 45, AI, MARK, "marked")])
+        answer = compare(coder_a=AI, coder_b=AI)
+        clipped = [n for n in answer["notes"] if "were clipped" in n]
+        assert len(clipped) == 1 and clipped[0].startswith("1 coding(s) ")
+        coping = next(r for r in answer["per_code"] if r["code_id"] == 2)
+        assert coping["coded_b"] == 20 + 7
+
+    def test_9_as_many_statements_as_two_names_and_the_same_two_change(
+            self, grouped):
+        """The statements the person against the AI coder name runs by
+        default, the person's name bound as the AI coder name: the two
+        that read the codings carry the mark's column, and no statement
+        is added."""
+        one = statements_run(grouped, coder_a=AI, coder_b=AI)
+        two = statements_run(grouped, coder_a=PERSON, coder_b=AI)
+        assert one == [s.replace(f"'{PERSON}'", f"'{AI}'") for s in two]
+        reading = [s for s in one if " AS dictated FROM " in s]
+        assert [s.split(",")[0] for s in reading] == [
+            "SELECT ct.cid", "SELECT DISTINCT ct.owner"]
+        for statement in reading:
+            assert "Dictated code" in statement
+
+    def test_9_no_memo_reaches_the_answer_or_the_log(self, grouped, caplog):
+        caplog.set_level("INFO")
+        for args in ({"coder_a": AI, "coder_b": AI, "per_file": True},
+                     {"coder_a": EARLIER, "coder_b": EARLIER},
+                     {"coder_a": AI, "coder_b": AI, "code_ids": [3]}):
+            raw = raw_compare(**args)
+            assert MARK not in raw, args
+            for words in MEMO_WORDS:
+                assert words not in raw, (args, words)
+        logged = "\n".join(r.getMessage() for r in caplog.records
+                           if "compare_coders" in r.getMessage())
+        assert logged
+        for words in (AI, EARLIER, MARK, *MEMO_WORDS):
+            assert words not in logged
+
+    def test_9_an_earlier_name_and_a_padded_name_are_compared(self,
+                                                              grouped):
+        answer = compare(coder_a=EARLIER, coder_b=EARLIER)
+        assert (answer["group_a"], answer["group_b"]) == BOTH_KINDS
+        assert answer["coder_roles"] == {EARLIER: "ai_this_server"}
+        for row in answer["per_code"]:
+            assert row_counts(row) == by_hand(
+                (EARLIER, "ai_assisted"), (EARLIER, "dictated"),
+                row["code_id"])
+        assert compare(coder_a=" " + AI, coder_b=AI + "  ") == compare(
+            coder_a=AI, coder_b=AI)
+
+    @pytest.mark.parametrize("group", GROUPS)
+    def test_9_ai_group_is_refused_for_one_name(self, grouped, group):
+        for scope in ({}, {"code_ids": [999]}, {"code_ids": [3]}):
+            answer = compare(coder_a=AI, coder_b=AI, ai_group=group, **scope)
+            assert answer == {"error": texts.COMPARE_GROUP_SAME_NAME}, scope
+
+    def test_9_an_empty_side_is_refused_in_words_of_its_own(self, grouped):
+        # Hope: the name's codings there are not marked
+        nothing_marked = compare(coder_a=AI, coder_b=AI, code_ids=[3])
+        assert nothing_marked == {
+            "error": texts.COMPARE_SAME_NAME_EMPTY["dictated"].format(name=AI)}
+        # File 2: the name's only coding there is marked
+        all_marked = compare(coder_a=AI, coder_b=AI, file_ids=[2])
+        assert all_marked == {"error": texts.COMPARE_SAME_NAME_EMPTY[
+            "ai_assisted"].format(name=AI)}
+        for answer in (nothing_marked, all_marked):
+            assert offered(answer["error"]) == []
+            assert "ai_group" not in answer["error"]
+        # after the scope's refusals
+        answer = compare(coder_a=AI, coder_b=AI, code_ids=[3, 999])
+        assert answer == {"error": "Code ID 999 does not exist"}
+
+    def test_9_a_code_the_name_never_used_has_zeros(self, grouped):
+        answer = compare(coder_a=AI, coder_b=AI, code_ids=[4])
+        [row] = answer["per_code"]
+        assert row_counts(row) == (0, 0, 0, 0)
+
+    def test_9_any_other_name_twice_meets_the_refusal_as_before(self,
+                                                                grouped):
+        plant(grouped, [(1, 2, 20, 30, HIDDEN_PERSON, "", "hand")])
+        hide(grouped, HIDDEN_PERSON)
+        for name in (PERSON, SECOND, HIDDEN_PERSON, AGENT, AI.lower(),
+                     AI.upper(), AI.replace(" ", "  ", 1),
+                     server.SPEAKER_SYSTEM_CODER):
+            for group in (None, "dictated"):
+                raw = raw_compare(coder_a=name, coder_b=name, ai_group=group)
+                assert json.loads(raw) == {"error": SAME_TWICE}, name
+
+    def test_9_the_refusal_as_before_where_the_coder_list_does_not_answer(
+            self, grouped):
+        hide(grouped, HIDDEN_PERSON)
+        H.execute(str(grouped), "DROP TABLE coder_names")
+        assert compare(coder_a=PERSON, coder_b=PERSON) == {
+            "error": SAME_TWICE}
+        # An AI coder name goes on to the coder list's refusal
+        assert compare(coder_a=AI, coder_b=AI) == {
+            "error": server.COMPARISON_VISIBILITY_UNREADABLE}
+
+    def test_9_an_ai_coder_name_without_text_codings(self, grouped):
+        answer = compare(coder_a=NO_CODINGS, coder_b=NO_CODINGS)
+        assert answer["error"].startswith(
+            f"coder_a '{NO_CODINGS}' has no text codings in this project.")
+
+    def test_9_a_hidden_ai_coder_name_twice(self, grouped):
+        hide(grouped, HIDDEN_AI)
+        for group in (None, *GROUPS):
+            raw = raw_compare(coder_a=HIDDEN_AI, coder_b=HIDDEN_AI,
+                              ai_group=group)
+            assert json.loads(raw) == {
+                "error": server.HIDDEN_COMPARISON_REFUSAL}, group
+            assert HIDDEN_AI not in raw
+        # On request: its only coding is not marked, so the marked side
+        # is empty, refused by name
+        answer = compare(coder_a=HIDDEN_AI, coder_b=HIDDEN_AI,
+                         allow_hidden_coder=True)
+        assert answer == {"error": texts.COMPARE_SAME_NAME_EMPTY[
+            "dictated"].format(name=HIDDEN_AI)}
+        # and compared once one of its codings is marked
+        plant(grouped, [(2, 1, 12, 20, HIDDEN_AI, MARK, "marked")])
+        answer = compare(coder_a=HIDDEN_AI, coder_b=HIDDEN_AI,
+                         allow_hidden_coder=True)
+        coping = next(r for r in answer["per_code"] if r["code_id"] == 2)
+        assert row_counts(coping) == (4, 8, 2, 1)
+        assert answer["coder_visibility"]["hidden_coder_filter"] == \
+            "bypassed"
+
+    @pytest.mark.parametrize("how", ["unreadable", "list", "newer", "raises",
+                                     "earlier file"])
+    def test_9_where_the_ai_coder_names_are_not_all_known(
+            self, grouped, monkeypatch, how):
+        from test_v0155_dictated_mark import names_not_all_known
+        before = compare(coder_a=AI, coder_b=AI)
+        file_name, kind = names_not_all_known(grouped, how, monkeypatch)
+        known = server._ai_names_for_comparison()[0]
+        assert AI in known and EARLIER not in known
+        # The built-in default, among the names still known, is compared
+        # in its two kinds, with no note that no group was applied
+        answer = compare(coder_a=AI, coder_b=AI)
+        assert (answer["group_a"], answer["group_b"]) == BOTH_KINDS
+        for key in ("per_code", "overall", "notes", "coder_roles",
+                    "files_coded_by_one_coder_only", "unit_of_analysis"):
+            assert answer[key] == before[key], key
+        assert compare(coder_a=AI, coder_b=AI, ai_group="dictated") == {
+            "error": texts.COMPARE_GROUP_SAME_NAME}
+        # A person's name, and an earlier AI coder name the file no
+        # longer shows: refused, naming the file and no coder
+        refusal = texts.COMPARE_SAME_NAME_NOT_ALL_KNOWN.format(
+            file=file_name, damage=texts.CODER_NAME_AI_FILE_DAMAGE[kind][0])
+        for name in (PERSON, EARLIER):
+            raw = raw_compare(coder_a=name, coder_b=name)
+            assert json.loads(raw) == {"error": refusal}, name
+            assert name not in raw
+
+    def test_9_its_texts_speak_of_two_kinds_and_never_of_the_ais(self):
+        for text in one_name_texts():
+            assert "two coders" not in text, text
+            assert "the AI's" not in text, text
+            assert not re.search(r"\bdictated (coding|one|side|kind)", text)
+
+    def test_9_the_description_and_the_help_offer_it(self):
+        description = server.mcp._tool_manager._tools[
+            "compare_coders"].description
+        entry = description[description.index("    ai_group:"):
+                            description.index("    code_ids:")]
+        assert "one AI coder name as both coders" in " ".join(entry.split())
+        # within the 4,096 characters Claude Code keeps of a description
+        assert len(description) <= 4096
+        help_text = json.loads(server.explain_ai_coding_tools())[
+            "comparing_coders"]
+        assert "one AI coder name as both coders" in help_text
+
+
+# The calls recorded at 6d823e76 for two different names, on the project
+# the groups are read on (tests/fixtures/compare_coders_6d823e76.json):
+# (how the project's AI coder names are made not all known, or None; the
+# call's arguments). The default's call stands for "ai_assisted" given,
+# which 6d823e76 answered alike
+RECORDED_AT_6D823E76 = REPO / "tests" / "fixtures" / \
+    "compare_coders_6d823e76.json"
+PERSON_AI = {"coder_a": PERSON, "coder_b": AI}
+TWO_AI = {"coder_a": EARLIER, "coder_b": AI}
+RECORDED_TWO_NAMES = {
+    "a person and the AI coder name": (None, PERSON_AI),
+    "a person and the AI coder name, dictated": (
+        None, dict(PERSON_AI, ai_group="dictated")),
+    "a person and the AI coder name, all": (
+        None, dict(PERSON_AI, ai_group="all")),
+    "two AI coder names": (None, TWO_AI),
+    "two AI coder names, dictated": (None, dict(TWO_AI, ai_group="dictated")),
+    "two AI coder names, all": (None, dict(TWO_AI, ai_group="all")),
+    "a person and the AI coder name, the file unreadable": (
+        "unreadable", PERSON_AI),
+    "two AI coder names, the file unreadable": ("unreadable", TWO_AI),
+    "a person and the AI coder name, dictated, the file unreadable": (
+        "unreadable", dict(PERSON_AI, ai_group="dictated")),
+    "a person and the AI coder name, the list unreadable": (
+        "list", PERSON_AI),
+    "two AI coder names, the list unreadable": ("list", TWO_AI),
+    "two AI coder names, dictated, the list unreadable": (
+        "list", dict(TWO_AI, ai_group="dictated")),
+}
+# The two notes as 6d823e76 gave them, which change for two names: the
+# note on files coded on one side only, where a side's group is not
+# "all", and the note where an AI coder name's side is "all"
+ONE_SIDE_FILES_AT_6D823E76 = (
+    " file(s) in scope hold text codings by only one of the two coders "
+    "(files_coded_by_one_coder_only). Every character there counts as 'not "
+    "coded' for the other, who may never have coded the file: that is not "
+    "a decision. Narrow file_ids to the files both coders worked on.")
+AI_ALL_NOTE_AT_6D823E76 = (
+    "Everything under an AI coder name is compared: the suggestions the "
+    "person approved (and perhaps edited) and any codings marked as "
+    "dictated. The assistant may have read each file with "
+    "read_file_with_codings before suggesting, which gives it every visible "
+    "coder's codings. The agreement is not between independent coders; do "
+    "not report it as intercoder reliability.")
+
+
+def with_the_two_notes_now(recorded):
+    """A recorded answer with the two notes in their words now."""
+    out = copy.deepcopy(recorded)
+    if "notes" not in out:
+        return out
+    split = (out["group_a"], out["group_b"]) != ("all", "all")
+    notes = []
+    for note in out["notes"]:
+        found = re.fullmatch(r"(\d+)" + re.escape(ONE_SIDE_FILES_AT_6D823E76),
+                             note)
+        if found and split:
+            note = texts.COMPARE_ONE_SIDE_FILES_GROUPS.format(
+                count=int(found.group(1)))
+        elif note == AI_ALL_NOTE_AT_6D823E76:
+            note = texts.COMPARE_AI_NOTE["all"]
+        notes.append(note)
+    out["notes"] = notes
+    return out
+
+
+class TestTwoNamesAsRecordedAt6d823e76:
+
+    @pytest.mark.parametrize("name", list(RECORDED_TWO_NAMES))
+    def test_9_equal_but_for_the_two_notes(self, grouped, monkeypatch, name):
+        """Answers and statements for two different names are those of
+        6d823e76, byte for byte, but for the two notes, by default and
+        under each group, where the AI coder names are all known and
+        where they are not."""
+        from test_v0155_dictated_mark import names_not_all_known
+        recorded = json.loads(RECORDED_AT_6D823E76.read_text(
+            encoding="utf-8"))
+        how, args = RECORDED_TWO_NAMES[name]
+        if how is not None:
+            names_not_all_known(grouped, how, monkeypatch)
+        tries = [args]
+        if how is None and "ai_group" not in args:
+            tries.append(dict(args, ai_group="ai_assisted"))
+        expected = with_the_two_notes_now(recorded["answers"][name])
+        for now_args in tries:
+            seen = []
+            server.db.conn.set_trace_callback(seen.append)
+            try:
+                answer = compare(**now_args)
+            finally:
+                server.db.conn.set_trace_callback(None)
+            assert answer == expected, now_args
+            assert seen == recorded["statements"][name], now_args
+
+    def test_9_the_note_on_everything_under_a_name_names_both_kinds(self):
+        note = texts.COMPARE_AI_NOTE["all"]
+        assert "marked as dictated" in note and "not marked" in note
+        assert note.endswith(texts._COMPARE_NOT_INDEPENDENT)
+
+    def test_9_the_two_notes_changed_where_recorded(self):
+        """The record holds each of the two notes, so the test above
+        compares them."""
+        recorded = json.loads(RECORDED_AT_6D823E76.read_text(
+            encoding="utf-8"))["answers"]
+        changed = {name for name, answer in recorded.items()
+                   if with_the_two_notes_now(answer) != answer}
+        assert changed >= {"a person and the AI coder name",
+                           "two AI coder names, dictated",
+                           "a person and the AI coder name, all"}
+        assert "two AI coder names, the list unreadable" in changed
 
 
 def _by_character(a_spans, b_spans):

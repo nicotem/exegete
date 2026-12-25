@@ -7,7 +7,7 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 222,766 | 214,132 |
+| `full` (80 tools) | 222,859 | 214,132 |
 | `core` (27 tools) | 84,504 | 78,208 |
 | The opening text | 2,045 | 2,047 |
 | The full brief | 38,451 | 14,630 |
@@ -260,4 +260,12 @@ Python 3.13 with the libraries in `uv.lock`:
   `ai_group`, takes 311, and the example is 4 characters shorter. The
   input schema's entry for `ai_group` takes 101, and the other 20 are
   the definition's escaping of 12 line breaks and 8 quotation marks.
+  `core`, the opening text and both briefs do not change.
+- One AI coder name compared with itself adds 93 characters to `full`,
+  all in compare_coders, which is in `full` alone. Its description
+  grows from 3,952 characters to 4,044, still within the 4,096
+  characters Claude Code keeps of a description: the entry of
+  `ai_group` gains a sentence saying that one AI coder name given as
+  both coders compares its two kinds with each other. The other
+  character is the definition's escaping of the sentence's line break.
   `core`, the opening text and both briefs do not change.

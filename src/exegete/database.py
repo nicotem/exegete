@@ -8627,6 +8627,11 @@ class QualcoderDatabase:
         counts, per side, the codings under its name in these codes and
         files that the side did not take. With both groups "all" the
         statements and the entries are those before 0.15.5.
+
+        With one name as both coders (0.15.5), the mark decides each
+        coding's side, read in the same statement: a coding not marked as
+        dictated goes to side a, a marked one to side b, so each is on
+        exactly one side and in that side's whole list alone.
         """
         left_out = {"a": 0, "b": 0}
         if not code_ids or not file_ids:
@@ -8634,7 +8639,8 @@ class QualcoderDatabase:
         out: Dict[Any, Dict[str, List[List[int]]]] = {}
         source = self.code_text_source(honor_visibility)
         group_a, group_b = groups
-        split = (group_a, group_b) != ("all", "all")
+        same_name = coder_a == coder_b
+        split = same_name or (group_a, group_b) != ("all", "all")
         marked, marked_params = dictated_sql("ct") if split else ("", [])
         for start in range(0, len(code_ids), 500):
             chunk = code_ids[start:start + 500]
@@ -8665,7 +8671,10 @@ class QualcoderDatabase:
                         "Failed to read the codings to compare")
                 for row in rows:
                     key = (int(row["cid"]), int(row["fid"]))
-                    side = "a" if row["owner"] == coder_a else "b"
+                    if same_name:
+                        side = "b" if row["dictated"] else "a"
+                    else:
+                        side = "a" if row["owner"] == coder_a else "b"
                     pair = [int(row["pos0"]), int(row["pos1"])]
                     if not split:
                         entry = out.setdefault(key, {"a": [], "b": []})

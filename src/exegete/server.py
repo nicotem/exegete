@@ -432,10 +432,19 @@ from .texts import (
     COMPARE_LEFT_OUT_HINT,
     _COMPARE_NOT_INDEPENDENT,
     COMPARE_AI_NOTE,
+    _COMPARE_DICTATED_SHOWS,
+    _COMPARE_NOT_RELIABILITY,
     COMPARE_DICTATED_NOTE,
     QUALCODER_WHOLE_NAMES_NOTE,
     COMPARE_GROUPS_NOT_APPLIED,
     COMPARE_GROUP_NAMES_NOT_ALL_KNOWN,
+    COMPARE_ONE_SIDE_FILES_GROUPS,
+    COMPARE_GROUP_SAME_NAME,
+    COMPARE_SAME_NAME_NOT_ALL_KNOWN,
+    COMPARE_SAME_NAME_EMPTY,
+    COMPARE_SAME_NAME_NOTE,
+    COMPARE_ONE_SIDE_FILES_SAME_NAME,
+    UNIT_OF_ANALYSIS_SAME_NAME,
     DICTATION_INSTRUCTION,
     CONTEXT_STALE_NOTE,
     CONTEXT_NOT_SHOWN_NOTE,
@@ -8297,6 +8306,57 @@ def _ai_side_note(coders: Sequence[str], groups: Sequence[str],
     return None
 
 
+# One AI coder name given as both coders (0.15.5): its codings not marked
+# as dictated are side a, those marked side b, so every coding under the
+# name in the codes and files compared is on exactly one side
+_SAME_NAME_GROUPS = ("ai_assisted", "dictated")
+
+
+def _same_name_refusal(name: str, ai_names: Sequence[str],
+                       unknown: Optional[str],
+                       file_name: str) -> Optional[str]:
+    """The refusal for one name given as both coders, or None when it is
+    one of the project's AI coder names, which is compared with itself.
+    Any other name meets the refusal it met before 0.15.5; where the AI
+    coder names are not all known, a name not among those still known
+    meets COMPARE_SAME_NAME_NOT_ALL_KNOWN, which names no coder."""
+    if name in ai_names:
+        return None
+    if unknown is None:
+        return "coder_a and coder_b must be two different coder names."
+    return COMPARE_SAME_NAME_NOT_ALL_KNOWN.format(
+        file=file_name, damage=CODER_NAME_AI_FILE_DAMAGE[unknown][0])
+
+
+def _same_name_empty_refusal(spans: Dict[Any, Dict[str, List[List[int]]]],
+                             name: str) -> Optional[str]:
+    """With one AI coder name on both sides, COMPARE_SAME_NAME_EMPTY where
+    one of its two kinds has codings in the codes and files compared and
+    the other none, decided from the spans' own rows; a name with none
+    there is compared, with zeros."""
+    taken = _taken_counts(spans)
+    if bool(taken["a"]) == bool(taken["b"]):
+        return None
+    empty = _SAME_NAME_GROUPS[0] if not taken["a"] else _SAME_NAME_GROUPS[1]
+    return COMPARE_SAME_NAME_EMPTY[empty].format(name=name)
+
+
+def _one_side_files_note(count: int, groups: Sequence[str],
+                         same_name: bool) -> str:
+    """The note on files_coded_by_one_coder_only: of the two kinds, for
+    one AI coder name on both sides; of the codings compared, where a
+    side's group is not "all"; otherwise as before 0.15.5."""
+    if same_name:
+        return COMPARE_ONE_SIDE_FILES_SAME_NAME.format(count=count)
+    if any(group != "all" for group in groups):
+        return COMPARE_ONE_SIDE_FILES_GROUPS.format(count=count)
+    return (f"{count} file(s) in scope hold text codings by only one of "
+            f"the two coders (files_coded_by_one_coder_only). Every "
+            f"character there counts as 'not coded' for the other, who may "
+            f"never have coded the file: that is not a decision. Narrow "
+            f"file_ids to the files both coders worked on.")
+
+
 def _clip_to_text(raw: Dict[str, List[List[int]]],
                   whole_a: List[List[int]], whole_b: List[List[int]],
                   length: int) -> int:
@@ -8342,9 +8402,16 @@ def compare_coders(coder_a: Optional[str] = None,
                     "error": f"{label} must be a non-empty coder name."})
         coder_a = coder_a.strip()
         coder_b = coder_b.strip()
-        if coder_a == coder_b:
-            return json.dumps({"error": (
-                "coder_a and coder_b must be two different coder names.")})
+    # One name on both sides is compared with itself only when it is one
+    # of the project's AI coder names: the call's one read of the AI coder
+    # name file is made here to decide it, and not again below
+    same_name = coder_a is not None and coder_a == coder_b
+    if same_name:
+        ai_names, unknown, sidecar = _ai_names_for_comparison()
+        refusal = _same_name_refusal(coder_a, ai_names, unknown,
+                                     sidecar.path.name)
+        if refusal is not None:
+            return json.dumps({"error": refusal})
 
     # One visibility read for the whole call, and it fails closed: on a
     # project whose probe says the capability is present but whose
@@ -8406,14 +8473,21 @@ def compare_coders(coder_a: Optional[str] = None,
                 f"{hidden_clause}.")})
 
     # --- the groups (v0.15.5) -------------------------------------------
-    ai_names, unknown, sidecar = _ai_names_for_comparison()
-    refusal = _group_argument_refusal(
-        ai_group, unknown, sidecar.path.name, (coder_a, coder_b), ai_names,
-        eligible, listed_hidden, hidden_clause)
-    if refusal is not None:
-        return json.dumps({"error": refusal})
-    groups = _comparison_groups((coder_a, coder_b), ai_group, ai_names,
-                                names_known=unknown is None)
+    if same_name:
+        # Its two kinds are the two sides, whether or not the AI coder
+        # names are all known, so no group is chosen
+        if ai_group is not None:
+            return json.dumps({"error": COMPARE_GROUP_SAME_NAME})
+        groups = _SAME_NAME_GROUPS
+    else:
+        ai_names, unknown, sidecar = _ai_names_for_comparison()
+        refusal = _group_argument_refusal(
+            ai_group, unknown, sidecar.path.name, (coder_a, coder_b),
+            ai_names, eligible, listed_hidden, hidden_clause)
+        if refusal is not None:
+            return json.dumps({"error": refusal})
+        groups = _comparison_groups((coder_a, coder_b), ai_group, ai_names,
+                                    names_known=unknown is None)
 
     # --- the scope ------------------------------------------------------
     try:
@@ -8473,8 +8547,11 @@ def compare_coders(coder_a: Optional[str] = None,
     spans, left_out = db_.comparison_spans(coder_a, coder_b,
                                            [c["code_id"] for c in codes],
                                            file_ids_in_scope, groups=groups)
-    refusal = _group_empty_refusal(spans, left_out, groups,
-                                   (coder_a, coder_b))
+    if same_name:
+        refusal = _same_name_empty_refusal(spans, coder_a)
+    else:
+        refusal = _group_empty_refusal(spans, left_out, groups,
+                                       (coder_a, coder_b))
     if refusal is not None:
         return json.dumps({"error": refusal})
     any_left_out = bool(left_out["a"] or left_out["b"])
@@ -8503,9 +8580,11 @@ def compare_coders(coder_a: Optional[str] = None,
             whole_a = raw.get("whole_a", raw["a"])
             whole_b = raw.get("whole_b", raw["b"])
             clipped_total += _clip_to_text(raw, whole_a, whole_b, length)
-            if db_._has_same_coder_overlap(whole_a):
+            # QualCoder's report compares two names, so with one name on
+            # both sides its figures are neither computed nor given
+            if not same_name and db_._has_same_coder_overlap(whole_a):
                 overlap_a.append(fid)
-            if db_._has_same_coder_overlap(whole_b):
+            if not same_name and db_._has_same_coder_overlap(whole_b):
                 overlap_b.append(fid)
             merged_a = db_._merge_spans(raw["a"])
             merged_b = db_._merge_spans(raw["b"])
@@ -8628,6 +8707,8 @@ def compare_coders(coder_a: Optional[str] = None,
             one_only.append({"file_id": fid,
                              "file_name": file_info["file_name"],
                              "coded_by": coder_a if in_a else coder_b})
+            if same_name:
+                one_only[-1]["group"] = groups[0] if in_a else groups[1]
         elif not in_a:
             coded_by_neither += 1
 
@@ -8648,7 +8729,8 @@ def compare_coders(coder_a: Optional[str] = None,
             "human_or_unknown is everything else."),
         "ai_coder_name": sidecar.name,
         "ai_coder_name_source": ("project" if sidecar.is_set else "unset"),
-        "unit_of_analysis": UNIT_OF_ANALYSIS,
+        "unit_of_analysis": (UNIT_OF_ANALYSIS_SAME_NAME if same_name
+                             else UNIT_OF_ANALYSIS),
         "method": COMPARISON_METHOD,
         "scope": {
             "files": len(files),
@@ -8673,18 +8755,17 @@ def compare_coders(coder_a: Optional[str] = None,
     if len(one_only) > 50:
         result["files_coded_by_one_coder_only_count"] = len(one_only)
     if one_only:
-        result["notes"].append(
-            f"{len(one_only)} file(s) in scope hold text codings by only "
-            f"one of the two coders (files_coded_by_one_coder_only). Every "
-            f"character there counts as 'not coded' for the other, who may "
-            f"never have coded the file: that is not a decision. Narrow "
-            f"file_ids to the files both coders worked on.")
-    ai_note = _ai_side_note((coder_a, coder_b), groups, ai_names)
+        result["notes"].append(_one_side_files_note(len(one_only), groups,
+                                                    same_name))
+    ai_note = (COMPARE_SAME_NAME_NOTE if same_name else
+               _ai_side_note((coder_a, coder_b), groups, ai_names))
     if ai_note is not None:
         result["notes"].append(ai_note)
     result["notes"].extend(_left_out_notes(spans, left_out, groups,
                                            (coder_a, coder_b)))
-    if unknown is not None:
+    # With one name on both sides its two kinds are compared whether or
+    # not the AI coder names are all known
+    if unknown is not None and not same_name:
         result["notes"].append(COMPARE_GROUPS_NOT_APPLIED.format(
             file=sidecar.path.name,
             damage=CODER_NAME_AI_FILE_DAMAGE[unknown][0]))
@@ -15759,7 +15840,10 @@ def explain_ai_coding_tools(tool_name: Optional[str] = None) -> str:
                                 "conversation it shaped) or with everything "
                                 "under the AI coder name together; it can "
                                 "also compare two models the project has "
-                                "used. None of these is two independent "
+                                "used, or, given one AI coder name as both "
+                                "coders, the approved suggestions with the "
+                                "codings marked as dictated. None of these "
+                                "is two independent "
                                 "coders, and the assistant may have read "
                                 "each file with read_file_with_codings "
                                 "before suggesting, which gives it every "

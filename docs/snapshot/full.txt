@@ -2076,7 +2076,8 @@ Args:
             "ai_assisted" (codings not marked as dictated, the default),
             "dictated" (those marked as dictated) or "all"; the codings
             left out are counted. Other coders are compared with all
-            their codings
+            their codings. Give one AI coder name as both coders to
+            compare its two kinds with each other
     code_ids: Restrict to these codes (at most 200)
     file_ids: Restrict to these text files (at most 500)
     case_ids: Restrict to the files linked to these cases

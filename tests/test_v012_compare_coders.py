@@ -930,6 +930,15 @@ class TestHouseRulesOnTheNewTexts:
             server.QUALCODER_WHOLE_NAMES_NOTE,
             server.COMPARE_GROUPS_NOT_APPLIED,
             server.COMPARE_GROUP_NAMES_NOT_ALL_KNOWN,
+            # (v0.15.5: one AI coder name on both sides, and the note on
+            # files coded on one side only under a group)
+            server.COMPARE_ONE_SIDE_FILES_GROUPS,
+            server.COMPARE_GROUP_SAME_NAME,
+            server.COMPARE_SAME_NAME_NOT_ALL_KNOWN,
+            *server.COMPARE_SAME_NAME_EMPTY.values(),
+            server.COMPARE_SAME_NAME_NOTE,
+            server.COMPARE_ONE_SIDE_FILES_SAME_NAME,
+            server.UNIT_OF_ANALYSIS_SAME_NAME,
             server.mcp._tool_manager._tools["compare_coders"].description,
         ] + list(server.COMPARISON_METHOD.values())
         _house_rules(texts)

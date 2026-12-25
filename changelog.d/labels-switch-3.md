@@ -9,8 +9,8 @@
   label written while the labels were on included. Exegete counts the
   labels as on when it cannot read `exegete.json`, or when a newer
   version wrote it, and a session's export then gives them: before you
-  export a session or share its file, you may want to ask the assistant
-  whether the labels are on.
+  export a session, you may want to ask the assistant whether the labels
+  are on.
 - `select_project` and `get_current_project` say whether the project's
   reading labels are on or off (`reading_labels`).
 - **A restore says when it changed the setting.** Restoring a backup

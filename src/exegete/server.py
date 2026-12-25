@@ -10653,7 +10653,8 @@ def _check_approved_codings(db_, approved, owner: str, *,
         if marker is not None:
             # a session recorded before v0.14 refused the marker
             problem = {"reason": marker + " Reject this suggestion and "
-                                          "record it again."}
+                                          "record it again in a new coding "
+                                          "session."}
         elif has_dictated_mark(sugg.reasoning):
             # The line reaches a memo through the flag alone (v0.15.5):
             # a reason recorded before, or a session file written by

@@ -337,6 +337,27 @@ class TestTheRecord:
         assert reason.endswith("record it again in a new coding session.")
         assert codings(project) == before and backups(project) == kept
 
+    @pytest.mark.parametrize("planted", ["reason #####her note", 7],
+                             ids=["the-private-note-marker", "not-text"])
+    def test_4_the_older_refusals_at_apply_give_the_same_way_on(
+            self, project, planted):
+        """A reason holding the private-note marker, or one that is not
+        text, planted in a session file: refused at apply, ending as the
+        refusal of a reason that holds the line does, with a new coding
+        session."""
+        sid = new_session()
+        [guid] = guids_of(record(sid, item()))
+        decide(sid, approve=[guid])
+
+        def plant(entry):
+            entry["reasoning"] = planted
+        changed_in_its_file(sid, guid, plant, approvals_marked_again=True)
+        before, kept = codings(project), backups(project)
+        [reason] = refused_for(apply(sid), guid)
+        assert reason.endswith(DICTATED_MARK_AT_APPLY)
+        assert "her note" not in reason
+        assert codings(project) == before and backups(project) == kept
+
     def test_5_beside_a_twin_not_recorded_as_dictated_or_rejected_it_is_refused(
             self, project):
         sid = new_session()

@@ -3799,7 +3799,7 @@ Example:
 # failing in the write after the backup or written as its printed form
 # (v0.15.1).
 REASONING_NOT_TEXT = ("its reasoning is not text. Reject this suggestion "
-                      "and record it again.")
+                      "and record it again in a new coding session.")
 
 # An approved suggestion without its reason or its reading (v0.15.5):
 # refused when it would be applied, so that every coding Exegete writes

@@ -1277,6 +1277,12 @@ QualCoder:
   private note exists on a row, though never its content. Exegete
   accepts this so that a private note is never destroyed without an
   explicit decision, and never without a backup.
+- **One refusal of `set_memo`** can show the same. On a coding marked
+  as dictated, whose memo begins with the line "Dictated code", a new
+  memo that is that line alone is refused in some cases where the memo
+  has a private note, and is always written where it has none. From
+  that difference the AI can tell that a private note exists on that
+  coding, never what it says.
 - **Exports keep memos whole**, deliberately. Exported files keep memos
   in full, the private part included, because QualCoder's own exports
   do, and Exegete keeps its exports the same. Those files are the

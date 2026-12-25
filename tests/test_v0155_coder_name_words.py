@@ -23,6 +23,8 @@ no behaviour, argument, answer field or constant's meaning changes.
 - The rows of AI_CODING_GUIDE.md and TOOLS.md, and the changelog's
   sentences, that the review of parts 2 and 3 found wider or narrower
   than the code, in the lead's words.
+- PRIVACY.md's bullet on what one refusal of set_memo can show; test 14
+  of tests/test_v0155_dictated_mark.py holds the behaviour it reports.
 
 The other changed sentences are held where their tests already were.
 """
@@ -196,3 +198,22 @@ def test_the_documents_rows_say_what_the_code_records():
     assert ("\"Dictated code\" in another letter case or spacing, or "
             "followed, after any spaces, by a full stop, a colon or another "
             "character that is neither a letter nor a digit" in changelog)
+
+
+def test_privacy_says_what_one_refusal_of_set_memo_can_show():
+    """A privacy claim; test 14 of tests/test_v0155_dictated_mark.py holds
+    the behaviour: the line alone refused on a coding whose memo has a
+    private note after a space, a tab or nothing, and written where the
+    note follows a line break or there is none."""
+    privacy = _flat((REPO / "PRIVACY.md").read_text(encoding="utf-8"))
+    bullet = ("- **One refusal of `set_memo`** can show the same. On a "
+              "coding marked as dictated, whose memo begins with the line "
+              "\"Dictated code\", a new memo that is that line alone is "
+              "refused in some cases where the memo has a private note, and "
+              "is always written where it has none. From that difference "
+              "the AI can tell that a private note exists on that coding, "
+              "never what it says.")
+    assert privacy.count(bullet) == 1
+    # after the bullet on whole-row deletes, the same kind of sign
+    assert privacy.index("- **Whole-row deletes**") < privacy.index(bullet) \
+        < privacy.index("- **Exports keep memos whole**")

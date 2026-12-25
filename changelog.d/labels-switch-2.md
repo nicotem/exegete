@@ -32,9 +32,10 @@
   while the labels were off. In a session kept in the project, this
   version then no longer counts that approval until it is given again.
   In a session kept on this computer, it counts the approval as one
-  given with the labels on, so applying it writes a label you did not
-  see when you decided. Reopening those suggestions and showing them
-  again before they are applied avoids that.
+  given with the labels on, so once the labels are on again, applying
+  it writes a label you did not see when you decided. Reopening those
+  suggestions and showing them again before they are applied avoids
+  that.
 - The brief follows the choice: rule 6 of the opening text now reads
   "Give each suggestion its reason and, if labels are on, its label.
   Never give a score.", and the brief's passages on the labels say what

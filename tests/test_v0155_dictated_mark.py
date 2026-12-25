@@ -1572,10 +1572,10 @@ def said_of_the_names(path):
 class TestWhatTheChangelogSaysOfTheNames:
 
     def test_it_names_the_answers_that_list_the_names(self, shared):
-        """Each sentence of the changelog on ai_coder_names names only
-        answers that carry it, a sentence that names no tool speaking of
-        every tool its item names; and none calls them the names counted,
-        since with a coder argument the list is whole."""
+        """Each sentence of the changelog on the count tools' ai_coder_names
+        names only answers that carry it, a sentence that names no tool
+        speaking of every tool its item names; and none calls them the
+        names counted, since with a coder argument the list is whole."""
         hide(shared)
         carrying = {tool for tool, args in COUNT_TOOLS.items()
                     if '"ai_coder_names"' in call(tool, **args)}
@@ -1584,12 +1584,14 @@ class TestWhatTheChangelogSaysOfTheNames:
         answer = frequencies(coder="TestCoder")
         assert answer["total_ai_assisted"] == answer["total_dictated"] == 0
         assert answer["ai_coder_names"] == ALL_AI_NAMES
-        said = said_of_the_names(
-            FRAGMENT if FRAGMENT.exists()
-            else FRAGMENT.parent.parent / "CHANGELOG.md")
+        said = [(sentence, {tool for tool in COUNT_TOOLS
+                            if f"`{tool}`" in sentence} or tools)
+                for sentence, tools in said_of_the_names(
+                    FRAGMENT if FRAGMENT.exists()
+                    else FRAGMENT.parent.parent / "CHANGELOG.md")]
+        # a sentence whose item names none of the four is on another tool
+        said = [(sentence, named) for sentence, named in said if named]
         assert said
-        for sentence, tools in said:
-            named = {tool for tool in COUNT_TOOLS
-                     if f"`{tool}`" in sentence} or tools
-            assert named and named <= carrying, sentence
+        for sentence, named in said:
+            assert named <= carrying, sentence
             assert not re.search(r"\bcounted\b", sentence), sentence

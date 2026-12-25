@@ -7,7 +7,7 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 221,874 | 214,132 |
+| `full` (80 tools) | 222,766 | 214,132 |
 | `core` (27 tools) | 84,504 | 78,208 |
 | The opening text | 2,045 | 2,047 |
 | The full brief | 38,451 | 14,630 |
@@ -247,3 +247,17 @@ Python 3.13 with the libraries in `uv.lock`:
   sets: its first line now reads "Set this project's AI coder name: it
   shows what was written through the assistant, not whose judgement it
   was." The briefs and the opening text do not change.
+- The groups under the AI coder name add 892 characters to `full`, all
+  in compare_coders, which is in `full` alone. Its description grows
+  from 3,181 characters to 3,952. Its paragraph on comparing a person
+  with the AI grows by 464: the codings under the AI coder name are of
+  two kinds, compared apart unless `ai_group` is "all"; those not marked
+  as dictated are, as Exegete writes them, suggestions the person
+  approved; those marked as dictated are passages and codes the
+  assistant reported the person named, in a conversation it shaped; and
+  a comparison shows where two ways of coding the same text meet and
+  part, not which of them is right. The entry of the new argument,
+  `ai_group`, takes 311, and the example is 4 characters shorter. The
+  input schema's entry for `ai_group` takes 101, and the other 20 are
+  the definition's escaping of 12 line breaks and 8 quotation marks.
+  `core`, the opening text and both briefs do not change.

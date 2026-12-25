@@ -379,6 +379,7 @@ e9e020a8a97521fa	TOOLS.md	document	qualcoder	about QualCoder itself: what it doe
 80f5516a123e5f0b	changelog.d/audit-wording.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	export_frequencies_csv: -- for each level is QualCoder 3.8.2's way of marking on
 d8173635a066f39b	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	merge_codes: it no longer says that it follows QualCoder's merge exactly, since 
 6bb759dd9455c49e	changelog.d/audit-wording.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	which codings merge_codes loses, and how it differs from QualCoder 4.0's merge;
+e239fb27506358ab	changelog.d/compare-groups-1.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	QualCoder's own figures, where the answer gives them, still take in every coding
 284fd62ebef0a7e9	changelog.d/doc-points-2.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	Exegete, and QualCoder's own files. PRIVACY.md calls an older copy of Exegete by
 92bbd1b9e1b10a17	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE also says how the brief's section on finding your way in the data departs
 22095400bf9cd7df	changelog.d/session-words.md	document	qualcoder	says where Exegete departs from QualCoder's brief, with the reason	NOTICE now says where Exegete departs from QualCoder's own brief, and why.

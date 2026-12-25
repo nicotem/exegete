@@ -140,36 +140,44 @@ SIDECAR_SET = "project"
 SIDECAR_UNREADABLE = "unreadable"
 SIDECAR_NEWER_FORMAT = "newer_format"
 
+# The three refusals below name the file in use: exegete.json, or the
+# earlier qualcoder_mcp.json when that is the only one. {labels} is the
+# clause on the reading labels setting where the file named is
+# exegete.json, the one file Exegete writes that setting to, and nothing
+# where it is the earlier file (v0.15.5).
+_LABELS_CLAUSE = ", which also holds its reading labels setting,"
+
 _UNREADABLE = (
     "The AI coder name file for this project ({file} in the "
-    "project folder), which also holds its reading labels setting, could "
-    "not be read. Ask the researcher to repair or remove "
-    "it; the next write will then ask for the name again. Nothing was "
-    "written.")
+    "project folder){labels} could not be read. Ask the researcher to "
+    "repair or remove it; the next write will then ask for the name "
+    "again. Nothing was written.")
 
 _NEWER_FORMAT = (
     "The AI coder name file for this project ({file} in the "
-    "project folder), which also holds its reading labels setting, was "
-    "written by a newer version of Exegete and this "
-    "one cannot write it safely. "
+    "project folder){labels} was written by a newer version of Exegete "
+    "and this one cannot write it safely. "
     f"Upgrade {names.SERVER_NAME}, or ask the "
     "researcher to move the file aside; the next write will then ask for the "
     "name again. Nothing was written.")
 
 _OVERSIZED = (
     "The AI coder name file for this project ({file} in the "
-    "project folder), which also holds its reading labels setting, is too "
-    "large to write: even with one history entry "
-    "it would be bigger than Exegete can read back. Ask the researcher to "
-    "remove the extra top-level keys in it, or to move the file aside; "
-    "the next write will then ask for the name again. Nothing was "
-    "written.")
+    "project folder){labels} is too large to write: even with one history "
+    "entry it would be bigger than Exegete can read back. Ask the "
+    "researcher to remove the extra top-level keys in it, or to move the "
+    "file aside; the next write will then ask for the name again. Nothing "
+    "was written.")
 
 
 
 def _naming(template: str, path: Any = None) -> str:
-    """A message naming the file in use (`path`), or the new file."""
-    return template.format(file=Path(path).name if path else SIDECAR_NAME)
+    """A message naming the file in use (`path`), or the new file, with
+    the clause on the reading labels setting where that file is
+    exegete.json (a template without {labels} takes no clause)."""
+    file = Path(path).name if path else SIDECAR_NAME
+    return template.format(
+        file=file, labels=_LABELS_CLAUSE if file == SIDECAR_NAME else "")
 
 
 _UNREADABLE_BESIDE_EARLIER = (

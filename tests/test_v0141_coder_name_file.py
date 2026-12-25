@@ -458,9 +458,12 @@ def test_a_file_too_large_beside_an_unmarked_earlier_one(folder, beside):
             f"aside alone would bring that name back without asking. "
             f"Nothing was written.") in said
     assert "the next write will then ask" not in said
-    # the earlier file itself in use: the usual message, naming it
+    # the earlier file itself in use: the usual message, naming it, and
+    # without the clause on the reading labels setting, which Exegete
+    # writes to exegete.json alone (v0.15.5)
     assert ps.oversized_message(folder / OLD) == \
-        ps.oversized_message().replace(NEW, OLD)
+        ps.oversized_message().replace(NEW, OLD).replace(
+            ", which also holds its reading labels setting,", "")
     # followed: both moved aside, nothing is set and the next write asks
     (folder / NEW).rename(folder / "aside-new.json")
     (folder / OLD).rename(folder / "aside-old.json")

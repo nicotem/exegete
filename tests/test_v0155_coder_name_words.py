@@ -26,6 +26,13 @@ no behaviour, argument, answer field or constant's meaning changes.
 - PRIVACY.md's bullet on what one refusal of set_memo can show; test 14
   of tests/test_v0155_dictated_mark.py holds the behaviour it reports.
 
+Corrected after part 4 (the lead, 25 December): the setter's first line,
+which the desktop extension's details page shows a researcher whole; the
+clause on the reading labels setting, said in the three refusals on the
+AI coder name file only where the file they name is exegete.json; and
+the words for the codings a researcher makes themselves, in two warnings
+and one question.
+
 The other changed sentences are held where their tests already were.
 """
 
@@ -155,6 +162,67 @@ class TestTheAnswers:
         assert ("It is the researcher's own name for the codings they make "
                 "themselves, not the one you write under, and must never be "
                 "guessed.") in answer["error"]
+
+
+class TestTheSettingsFileRefusals:
+    """The three refusals on the AI coder name file name the file in use:
+    exegete.json, or the earlier qualcoder_mcp.json where that is the only
+    one. The clause on the reading labels setting is said only of
+    exegete.json, the one file Exegete writes that setting to; naming the
+    earlier file, each refusal reads as before part 4 (corrected after
+    part 4, the lead, 25 December)."""
+
+    CLAUSE = ", which also holds its reading labels setting,"
+
+    def refusal(self, folder, file, kind):
+        """The refusal with `file` the AI coder name file in use, in the
+        state `kind` names; the file is unchanged by it."""
+        folder = Path(folder)
+        for each in (ps.SIDECAR_NAME, ps.OLD_SIDECAR_NAME):
+            if (folder / each).exists():
+                (folder / each).unlink()
+        path = folder / file
+        if kind == "damaged":
+            path.write_text("{damaged", encoding="utf-8")
+        else:
+            entry = {"name": "Earlier Name", "note": "",
+                     "set_at": "2026-09-01T10:00:00+01:00",
+                     "host_declaration": None}
+            newest = (ps.OLD_SIDECAR_MOVED_VERSION
+                      if file == ps.OLD_SIDECAR_NAME
+                      else ps.SIDECAR_FORMAT_VERSION)
+            data = {"format": ps.SIDECAR_FORMAT,
+                    "format_version": newest + 1 if kind == "newer" else 1,
+                    "ai_coder_name": entry, "ai_coder_name_history": [entry]}
+            if kind == "too large":
+                # readable, but no write of it fits Exegete's budget
+                data["annotation"] = "x" * 61000
+            path.write_text(json.dumps(data), encoding="utf-8")
+            assert path.stat().st_size < ps.SIDECAR_READ_MAX_BYTES
+        before = path.read_bytes()
+        if kind == "too large":
+            out = json.loads(server.set_project_ai_coder_name("Next Name"))
+        else:
+            out = json.loads(server.create_code("Refused Code"))
+        assert path.read_bytes() == before
+        assert not (folder / ps.SIDECAR_NAME).exists() or \
+            file == ps.SIDECAR_NAME
+        return out["error"]
+
+    @pytest.mark.parametrize("kind, words", [
+        ("damaged", "could not be read"),
+        ("newer", "was written by a newer version of Exegete"),
+        ("too large", "is too large to write")],
+        ids=["damaged", "written-by-a-newer-version", "too-large"])
+    def test_the_clause_only_where_the_file_named_is_exegete_json(
+            self, setup_server, qualcoder_db_path, kind, words):
+        said = self.refusal(qualcoder_db_path, ps.SIDECAR_NAME, kind)
+        assert f"({ps.SIDECAR_NAME} in the project folder){self.CLAUSE} " \
+            f"{words}" in said
+        said = self.refusal(qualcoder_db_path, ps.OLD_SIDECAR_NAME, kind)
+        assert f"({ps.OLD_SIDECAR_NAME} in the project folder) {words}" \
+            in said
+        assert self.CLAUSE not in said
 
 
 @pytest.mark.parametrize("mode", TOOL_SETS)

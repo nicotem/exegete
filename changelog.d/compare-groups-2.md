@@ -9,16 +9,19 @@
   marked as dictated, whose memo begins with the line "Dictated code"
   (`group_b` is `"dictated"`). Every coding under the name in the codes
   and files compared is on exactly one of the two sides, so none is
-  left out, and `ai_group` is refused. Where one of the two kinds has no
-  coding in the codes and files compared, the call is refused, and the
-  refusal says which kind has none. Each entry of
+  left out, and `ai_group` is refused. Where one of the two kinds has
+  codings in the codes and files compared and the other has none, the
+  call is refused, and the refusal says which kind has none; where
+  neither has any there, the answer gives zeros. Each entry of
   `files_coded_by_one_coder_only` gives the kind its file holds
-  (`group`). The answer gives none of QualCoder's figures, since
-  QualCoder's report compares two names. Any other name given as both
-  coder_a and coder_b is refused as before. Where the project's AI
-  coder name file cannot be read in full, a name given twice that is
-  not among the AI coder names still known is refused, and the refusal
-  says why. TOOLS.md says so.
+  (`group`). The answer leaves out the values QualCoder's own report
+  would give for the two names (`same_coder_overlap` and
+  `qualcoder_report_values`), since QualCoder's report compares two
+  names; each code's row is as for two names, `kappa_qualcoder`
+  included. Any other name given as both coder_a and coder_b is refused
+  as before. Where the project's AI coder name file cannot be read in
+  full, a name given twice that is not among the AI coder names still
+  known is refused, and the refusal says why. TOOLS.md says so.
 
 ### Changed
 

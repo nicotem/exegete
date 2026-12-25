@@ -3,7 +3,7 @@
     "brief_characters": 5275,
     "opening_text_characters": 2045,
     "tool_count": 27,
-    "tool_definitions_characters": 83720,
+    "tool_definitions_characters": 84103,
     "tools": {
       "apply_codings": {
         "definition_characters": 2721,
@@ -62,8 +62,8 @@
         "description_characters": 2726
       },
       "record_suggestions": {
-        "definition_characters": 6308,
-        "description_characters": 5687
+        "definition_characters": 6250,
+        "description_characters": 5630
       },
       "restore_backup": {
         "definition_characters": 4119,
@@ -90,8 +90,8 @@
         "description_characters": 2422
       },
       "set_memo": {
-        "definition_characters": 3273,
-        "description_characters": 2723
+        "definition_characters": 3487,
+        "description_characters": 2933
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
@@ -102,8 +102,8 @@
         "description_characters": 1371
       },
       "start_coding_session": {
-        "definition_characters": 8720,
-        "description_characters": 7744
+        "definition_characters": 8947,
+        "description_characters": 7966
       },
       "undo_changes": {
         "definition_characters": 1990,
@@ -120,7 +120,7 @@
     "brief_characters": 38272,
     "opening_text_characters": 2045,
     "tool_count": 80,
-    "tool_definitions_characters": 220767,
+    "tool_definitions_characters": 221150,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -347,8 +347,8 @@
         "description_characters": 1209
       },
       "record_suggestions": {
-        "definition_characters": 6308,
-        "description_characters": 5687
+        "definition_characters": 6250,
+        "description_characters": 5630
       },
       "rename_case": {
         "definition_characters": 2474,
@@ -403,8 +403,8 @@
         "description_characters": 1389
       },
       "set_memo": {
-        "definition_characters": 3273,
-        "description_characters": 2723
+        "definition_characters": 3487,
+        "description_characters": 2933
       },
       "set_project_ai_coder_name": {
         "definition_characters": 2672,
@@ -419,8 +419,8 @@
         "description_characters": 1371
       },
       "start_coding_session": {
-        "definition_characters": 8687,
-        "description_characters": 7711
+        "definition_characters": 8914,
+        "description_characters": 7933
       },
       "undo_changes": {
         "definition_characters": 1990,

@@ -7,8 +7,8 @@ Python 3.13 with the libraries in `uv.lock`:
 
 | | 0.15.5, Python 3.13 | 0.15.4, Python 3.13 |
 |---|---|---|
-| `full` (80 tools) | 220,767 | 214,132 |
-| `core` (27 tools) | 83,720 | 78,208 |
+| `full` (80 tools) | 221,150 | 214,132 |
+| `core` (27 tools) | 84,103 | 78,208 |
 | The opening text | 2,045 | 2,047 |
 | The full brief | 38,272 | 14,630 |
 | The brief in `core` | 5,275 | 1,928 |
@@ -197,3 +197,19 @@ Python 3.13 with the libraries in `uv.lock`:
   pseudonymise_source's description was 19,897 characters there; it is
   now 19,087 on every Python, within the 20,000 the Terminal guide
   gives. On 3.13 this change alters nothing.
+- The session for the codings the researcher dictates, and set_memo's
+  guard on the line that marks a coding as dictated, add 383
+  characters to each set, in three tools that are in both.
+  start_coding_session's description grows by 222, a sentence after
+  its three questions that offers the instruction "Codings the
+  researcher dictates" for a session that records only items recorded
+  as dictated, and its definition by 227 with the escaping of three
+  line breaks and two quotation marks. set_memo's description grows by
+  210, a paragraph before its arguments: a coding marked as dictated
+  keeps the line at the head of its new memo, and set_memo never adds
+  the line to another coding; its definition grows by 214.
+  record_suggestions' description is 57 characters shorter, and its
+  definition 58: the last sentences of its entry for `dictated` are
+  shorter, every rule kept, so that the entry ends at character 4,066
+  rather than 4,123, within the 4,096 characters Claude Code keeps of
+  a description. The briefs and the opening text do not change.

@@ -19,6 +19,7 @@ fb8b7a24e517328b	AI_CODING_GUIDE.md	document	qualcoder	a step or heading for a r
 14ce22d4e0a51260	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder's format: the folders, files and backups QualCoder makes in a project	It keeps the newest unless you ask it to keep none, and never removes QualCoder'
 f289344384efd493	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder's format: the folders, files and backups QualCoder makes in a project	QualCoder 3.8.2 makes them in the folder its settings show under "Default projec
 5312dbfae9f74602	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder's format: the folders, files and backups QualCoder makes in a project	QualCoder 4.0, by default, makes one beside the project when it opens it.
+32bb2d225bf00059	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	QualCoder's memo dialog can still change or remove the line: if you edit such a 
 e24c5e621b067c12	AI_CODING_GUIDE.md	document	qualcoder	a step or heading for a researcher who uses QualCoder, as its section says	So it is for you to make sure that no QualCoder 4.0 window has the project open
 e2adb8f67467a1e0	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	The limit is in the other direction: a QualCoder 4.0 window does not display cha
 6797a9e9d4a1e1df	AI_CODING_GUIDE.md	document	qualcoder	about QualCoder's format: the folders, files and backups QualCoder makes in a project	When it closes the project, it removes that one if nothing was changed in QualCo
@@ -369,10 +370,10 @@ ba0c8acfd75dccfc	TOOLS.md	document	qualcoder	a cell of the table comparing QualC
 c172eda2f0149005	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	search.sqlite is the AI search index, which QualCoder can rebuild, and it holds 
 27cb6ec2593a1499	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	select_project(project_path) - Open/switch to a different project (reports qualc
 a42800bb1496245c	TOOLS.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	set_attribute(target_type, target_id, attribute_name, value) - Writes to the dat
-e9337e3a55441222	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_memo(target_type, target_id, memo, allow_hidden_coder) - Writes to the datab
+48909ea76e41bf8c	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_memo(target_type, target_id, memo, allow_hidden_coder) - Writes to the datab
 a6c7336ad51e9f07	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	set_project_ai_coder_name(name, note, allow_hidden_coder) - Set the coder name t
 37813bf68c2a3e44	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_project_coder_name(name, preview_token) - Writes to the database (not in cor
-a39f6178e023c207	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	start_coding_session(file_ids, code_names, instruction, model, model_runs, files
+e9e020a8a97521fa	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	start_coding_session(file_ids, code_names, instruction, model, model_runs, files
 5b3462b6a0b34fe1	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	update_annotation(annotation_id, memo, allow_hidden_coder) - Writes to the datab
 18de36fd0818da2c	changelog.d/audit-wording.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	The sanitize_formulas of export_case_code_matrix_csv no longer says that QualCod
 80f5516a123e5f0b	changelog.d/audit-wording.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	export_frequencies_csv: -- for each level is QualCoder 3.8.2's way of marking on

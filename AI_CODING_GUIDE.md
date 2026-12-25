@@ -745,8 +745,8 @@ Applied 12 codings (ctid 445-456)
 
 | Tool | Purpose |
 |---|---|
-| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them |
-| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason |
+| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them. With the instruction "Codings the researcher dictates", the session records only the codings you dictate |
+| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason. A coding you dictate is recorded with `dictated` set to true; in a session for the codings you dictate, any other item is refused |
 | `review_suggestions(coding_session_id, suggestion_guids, show_context, context_sentences, limit, cursor)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
 | `update_suggestion_status(coding_session_id, approve, reject, reopen)` | Approve, reject, or reopen (back to pending, to edit and decide again) by GUID |
@@ -825,28 +825,41 @@ Applied 12 codings (ctid 445-456)
 5. **Codings you dictate**: when you name a passage and its code
    yourself, with no suggestion first, the assistant records the coding
    with `dictated` set to true, and your reason in your words, or "No
-   reason given.". You approve it as you would a suggestion. The applied
-   coding keeps the AI coder name, and its memo begins with the line
-   "Dictated code", which marks it as dictated by you. Exegete cannot
-   check who decided: the line records what the assistant reported. A
-   suggestion you change at review, however much, stays a suggestion:
-   to have it marked as dictated, reject it and dictate the coding
-   afresh. A wrong flag cannot be changed: reject the item, or delete
-   its applied coding, then have it recorded again in a new coding
-   session. A new pass with `replace` keeps items recorded as dictated.
-   Where you edit memos yourself, the line can be changed or removed,
-   and merging two codes, which keeps one coding where both hold the
-   same passage under the same coder name, or a pseudonymisation run
-   can take it away ("Can I pseudonymise transcripts that are already
-   coded?", below). An earlier version of Exegete (0.15.4 or before)
-   does not know the flag: it can apply such an item without the line,
-   and its save of a session drops the flag, after which this version
-   applies the item without the line too. You may prefer to apply the
-   codings you dictate before an earlier version opens the session. If
-   you use QualCoder, the note it shows when the pointer rests on a
-   coding gives the memo's first 150 characters: with the line, 75 of
-   them come before the reason after the explicit reading line, and 111
-   after the interpretive one
+   reason given.". You approve it as you would a suggestion. When you
+   dictate codings, the assistant can start a coding session for them
+   with the instruction "Codings the researcher dictates": your
+   dictation answers the three questions, and such a session records
+   only items recorded as dictated, so the phrase is never a way round
+   them. The applied coding keeps the AI coder name, and its memo begins
+   with the line "Dictated code", which marks it as dictated by you.
+   Exegete cannot check who decided: the line records what the assistant
+   reported. A suggestion you change at review, however much, stays a
+   suggestion: to have it marked as dictated, reject it and dictate the
+   coding afresh. A wrong flag cannot be changed: reject the item, or
+   delete its applied coding, then have it recorded again in a new
+   coding session. A new pass with `replace` keeps items recorded as
+   dictated. Where you edit memos yourself, the line can be changed or
+   removed, and merging two codes, which keeps one coding where both
+   hold the same passage under the same coder name, or a
+   pseudonymisation run can take it away ("Can I pseudonymise
+   transcripts that are already coded?", below). `set_memo`, the tool
+   the assistant writes memos with, keeps the line: it refuses a memo
+   that would drop the line from a coding marked as dictated, and one
+   that would add the line, or a line that reads like it, to another
+   coding, and such a refusal writes nothing. QualCoder's memo dialog
+   can still change or remove the line: if you edit such a memo there,
+   you may want to keep the line as its first line. An earlier version
+   of Exegete (0.15.4 or before) does not know the flag: it can apply
+   such an item without the line, and its save of a session drops the
+   flag, after which this version applies the item without the line too.
+   It also records any item in a session whose instruction is "Codings
+   the researcher dictates", so where computers with different versions
+   open one project, such a session can come to hold the assistant's
+   suggestions. You may prefer to apply the codings you dictate before
+   an earlier version opens the session. If you use QualCoder, the note
+   it shows when the pointer rests on a coding gives the memo's first
+   150 characters: with the line, 75 of them come before the reason
+   after the explicit reading line, and 111 after the interpretive one
 
 ### Reviewing suggestions
 

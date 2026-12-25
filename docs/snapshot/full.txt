@@ -2565,7 +2565,10 @@ as instruction:
 3. Whether a passage may carry more than one code; if so, a second
    code's reason says why both apply.
 If they are unsure, offer a short pilot on a few passages, then ask
-again.
+again. When the researcher dictates codings, naming each passage and
+its code, that answers these questions: pass
+"Codings the researcher dictates" as the instruction; such a session
+records only items with dictated set to true.
 
 Methodological judgement: before acting on a request, ask whether it is
 sound for this study; the project memo (exegete://project/info) may
@@ -2863,12 +2866,11 @@ Args:
         much, is still counted as an approved suggestion; to have
         it counted as dictated, they reject it and dictate the
         coding afresh. Its reasoning is the researcher's reason, in
-        their words, or "No reason given.", not the grounds
-        Grounding asks you to give for a suggestion. Exegete cannot
-        check who decided. A wrong flag cannot be changed: reject
-        the item, or delete its applied coding (delete_coding) on
-        the researcher's word, then record it again in a new coding
-        session.
+        their words, or "No reason given.", not a suggestion's
+        grounds. Exegete cannot check who decided. A wrong flag
+        cannot be changed: on the researcher's word, reject the
+        item or delete its applied coding, then record it again in
+        a new coding session.
         The text shown around each suggestion at review is read
         from the file; context_before and context_after are not
         taken (a value sent is set aside, and the answer says so)
@@ -5189,6 +5191,8 @@ or how many coders are hidden. Codes, categories, files and cases
 have no per-coder visibility and are unaffected.
 
 Text containing '#####', QualCoder's private-note marker, is refused before anything is written or backed up: what follows it is the researcher's own, not the assistant's to write.
+
+On a coding whose memo begins with the line "Dictated code", which marks it as dictated by the researcher, begin the new memo with that line, exactly as it is; set_memo never adds that line to another coding.
 
 Args:
     target_type: What to attach the memo to: one of 'code', 'category',

@@ -1520,7 +1520,7 @@ name can hold a participant's name ("File names travel everywhere", in
 from its memo inside the database. No memo or file path is ever given.
 Unless you ask to read the passages where the two sides differ, nothing
 else about the coding is given: no coded text, no character positions.
-With `passages=true` a page gives each passage's code and file names,
+With `passages=true`, a page gives each passage's code and file names,
 character positions and text, cut at 1,000 characters, all of which pass
 through the conversation ("How your data flows"). If you only want to
 know where they differ, the counts say how many passages differ for each

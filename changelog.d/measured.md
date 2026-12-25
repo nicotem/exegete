@@ -282,12 +282,11 @@ Python 3.13 with the libraries in `uv.lock`:
   the opening text and both briefs do not change.
 - The words on comparing codings add 467 characters to the full brief,
   and nothing to the tool sets. Its principle on the checks beyond the
-  assistant gains 296, three sentences: the assistant may be one of the
-  two coders in an agreement figure, as a convergence check, and any
-  comparison between the researcher's own coding and AI-assisted coding
-  is bound to be useful. Its bullet on compare_coders grows by 171: it
-  lists the three groups, the researcher's hand codings, the suggestions
-  they approved and the codings marked as dictated, and adds that the
-  tool says which it compares unless the researcher asks otherwise and
-  what such a comparison shows. The brief in `core` and the opening text
-  do not change.
+  assistant gains 296 characters, in three sentences on comparing
+  AI-assisted coding with the researcher's own, as a convergence check.
+  Its bullet on compare_coders grows by 171. It now lists three groups:
+  the researcher's hand codings, the suggestions they approved and the
+  codings marked as dictated. It adds that the tool says which groups it
+  compares unless the researcher asks otherwise, and what such a
+  comparison shows. The brief in `core` and the opening text do not
+  change.

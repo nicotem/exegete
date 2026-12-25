@@ -936,13 +936,14 @@ suggestions you approved, which is what it compares unless you ask
 otherwise; on request it compares your hand codings with the codings you
 dictated, which Exegete marks as dictated, or with everything under the
 AI coder name together; if you code only through Exegete, it can compare
-the approved suggestions with the dictated codings. It gives, code by
-code, how far the two agree and how many passages differ, and, if you
-ask to read them, those passages, whose text then passes through the
-conversation. None of these comparisons is between independent coders:
-approved suggestions are partly your own judgement, and the assistant
-shaped the conversation in which you dictated. It shows where two ways
-of coding the same text meet and part, for you to look at and discuss.
+the approved suggestions with the dictated codings. For each code, it
+says how far the two agree and how many passages differ. If you ask to
+read those passages, it lists them, and their text then passes through
+the conversation. None of these comparisons is between independent
+coders: approved suggestions are partly your own judgement, and the
+assistant shaped the conversation in which you dictated. Each comparison
+shows where two ways of coding the same text agree and where they
+differ, for you to look at and discuss.
 
 ## Sessions and backups
 

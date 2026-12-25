@@ -62,9 +62,10 @@ What this file pins, after the design's tests 1 to 17:
 15. get_coding_frequencies' share over codings under the project's AI
     coder names now and before, other names, the memos at the line's
     edges, a deleted source, a hidden AI coder name and a coder filter;
-    ai_coder_names without a name hiding shaped the count, and none
-    where who is hidden cannot be determined; no share, and the note
-    naming the file, when the names are not all known.
+    ai_coder_names without a name hiding shaped the count (a blank coder
+    argument read as none), and none where who is hidden cannot be
+    determined; no share, and the note naming the file, when the names
+    are not all known.
 16. The three case tools, as arrays and as objects, with codings inside
     two overlapping spans of one case: each part counts a coding once,
     classed as get_coding_frequencies classes it.
@@ -1239,6 +1240,21 @@ def frequencies(**args):
     return jcall("get_coding_frequencies", **args)
 
 
+# No coder argument, and the blank ones read as none (QA round 1, F10)
+NO_CODER = [None, "", "   "]
+NO_CODER_IDS = ["absent", "empty", "spaces"]
+
+
+def coder_args(coder):
+    """The tools' arguments for `coder`: none when it is None."""
+    return {} if coder is None else {"coder": coder}
+
+
+def counted_as(coder):
+    """The coder filter `coder` sets: a blank one sets none."""
+    return (coder or "").strip() or None
+
+
 def split_of(answer):
     """{code id: (count, ai_assisted, dictated)} as an answer gives them."""
     return {c["code_id"]: (c["frequency"], c["ai_assisted"], c["dictated"])
@@ -1347,16 +1363,20 @@ class TestTheShareInFrequencies:
         assert answer["ai_coder_names"] == ALL_AI_NAMES
         assert answer["ai_share_note"] == AI_SHARE_NOTE
 
+    @pytest.mark.parametrize("coder", NO_CODER, ids=NO_CODER_IDS)
     def test_15_a_hidden_ai_coder_name_is_out_of_count_split_and_list(
-            self, shared):
+            self, shared, coder):
+        # a blank coder argument is read as none (QA round 1, F10): the
+        # visible coders counted, so the hidden name is left out too
         hide(shared)
-        raw = call("get_coding_frequencies")
+        raw = call("get_coding_frequencies", **coder_args(coder))
         answer = json.loads(raw)
         assert split_of(answer) == expected()
         assert answer["ai_coder_names"] == [
             name for name in ALL_AI_NAMES if name != HIDDEN_AI]
         assert HIDDEN_AI not in raw
         assert answer["coder_visibility"]["hidden_coders"] == 1
+        assert answer["coder_visibility"]["hidden_coder_filter"] == "applied"
 
     @pytest.mark.parametrize("coder", [HIDDEN_AI, "Model A", "TestCoder"])
     def test_15_a_coder_filter_narrows_count_and_split_alike(self, shared,
@@ -1397,7 +1417,7 @@ class TestTheShareInFrequencies:
 def case_tools(coder=None):
     """The three case tools' answers on case 1 and on each code, each
     entry's count with its two parts."""
-    args = {} if coder is None else {"coder": coder}
+    args = coder_args(coder)
     matrix = jcall("get_case_code_matrix", **args)
     by_case = jcall("get_codes_by_case", case_id=1, **args)
     by_code = {code: jcall("get_cases_by_code", code_id=code, **args)
@@ -1429,7 +1449,7 @@ class TestTheShareInTheCaseTools:
         # Every coding counted lies in case 1, so each code's count and
         # parts there are those get_coding_frequencies gives it
         want = {code: counts for code, counts in expected(
-            coder=coder, hidden=hidden).items() if counts[0]}
+            coder=counted_as(coder), hidden=hidden).items() if counts[0]}
         assert cells(matrix) == want
         for part in ("ai_assisted", "dictated"):
             for case, codes in matrix[part].items():
@@ -1443,8 +1463,7 @@ class TestTheShareInTheCaseTools:
             assert [(e["case_id"], e["occurrence_count"], e["ai_assisted"],
                      e["dictated"]) for e in listed] == (
                 [(1, *want[code])] if code in want else [])
-        frequency_split = split_of(frequencies(
-            **({} if coder is None else {"coder": coder})))
+        frequency_split = split_of(frequencies(**coder_args(coder)))
         assert {code: counts for code, counts in frequency_split.items()
                 if counts[0]} == want
         for answer in (by_case, *by_code.values()):
@@ -1464,11 +1483,15 @@ class TestTheShareInTheCaseTools:
         matrix = self.check(None, (), as_objects=False)
         assert matrix["ai_coder_names"] == ALL_AI_NAMES
 
-    def test_16_as_objects_with_a_hidden_ai_coder_name(self, shared):
+    @pytest.mark.parametrize("coder", NO_CODER, ids=NO_CODER_IDS)
+    def test_16_as_objects_with_a_hidden_ai_coder_name(self, shared, coder):
+        # a blank coder argument is read as none, the hidden name left out
         hide(shared)
-        matrix = self.check(None, (HIDDEN_AI,), as_objects=True)
+        matrix = self.check(coder, (HIDDEN_AI,), as_objects=True)
         assert matrix["ai_coder_names"] == [
             name for name in ALL_AI_NAMES if name != HIDDEN_AI]
+        assert HIDDEN_AI not in json.dumps(matrix)
+        assert matrix["coder_visibility"]["hidden_coder_filter"] == "applied"
         filtered = self.check(HIDDEN_AI, (), as_objects=True)
         assert filtered["ai_coder_names"] == ALL_AI_NAMES
 

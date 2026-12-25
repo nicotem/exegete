@@ -17536,7 +17536,9 @@ def _listed_ai_names(db_, coder: Optional[str],
     the count reads the visible coders only, so a name the project hides
     is left out: hiding shaped the count, and a hidden coder is reported
     as a count, never by name. None at all where who is hidden cannot be
-    determined, filter or not. With a filter, whole."""
+    determined, filter or not. With a filter, whole. A blank coder is no
+    filter, as the count reads it (normalize_coder; QA round 1, F10)."""
+    coder = normalize_coder(coder)
     visibility = _visibility_map(db_)
     if visibility is _VISIBILITY_UNREADABLE:
         return []

@@ -347,7 +347,7 @@ d1086e2a5c665e1f	TOOLS.md	document	qualcoder	about QualCoder's format or convent
 45dec5e6142a5e63	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	export_codebook(output_path, format, include_memos, sanitize_formulas, overwrite
 3b9c8cb7f989a105	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	export_coded_segments_report(output_path, code_names, case_names, coder, file_id
 979e8597ba07ca2d	TOOLS.md	document	qualcoder	The programs that read the format, and what QualCoder's importer does with the first user, on the condition of importing the file there (the REFI-QDA fix, v0.15.3)	export_refi_qda(output_path, coding_session_id, overwrite) - Export the project,
-14a7c7d8fe26eceb	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	get_current_project() - Show which project is open, whether the project's lock f
+628c13f92007d5a7	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	get_current_project() - Show which project is open, whether the project's lock f
 6a3ad431aec466b8	TOOLS.md	document	qualcoder	a cell of the table comparing QualCoder 4.0's reading of a document with Exegete's	hostile and huge files; Exegete may refuse a file QualCoder would import, and sa
 da8827a062edd968	TOOLS.md	document	qualcoder	the brief's section on the project, Exegete and QualCoder, named	how the project, Exegete and QualCoder relate;
 2d0db6a5703c328f	TOOLS.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	import_documents reads each document following QualCoder 4.0's own import; where
@@ -367,7 +367,7 @@ ba0c8acfd75dccfc	TOOLS.md	document	qualcoder	a cell of the table comparing QualC
 2b8f8d4d35f3d24a	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	rename_file(file_id, new_name) - Writes to the database - Rename a file's entry,
 5e7ec73fd74a6e9b	TOOLS.md	document	qualcoder	says what was checked against QualCoder's own code and releases	scripts/qualcoder_parity.py runs QualCoder's own extraction functions on the tes
 c172eda2f0149005	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	search.sqlite is the AI search index, which QualCoder can rebuild, and it holds 
-b1786f8d3cce1e03	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	select_project(project_path) - Open/switch to a different project (reports qualc
+27cb6ec2593a1499	TOOLS.md	document	qualcoder	about the signs that QualCoder is in use, which Exegete looks for, or what Exegete does when it finds them	select_project(project_path) - Open/switch to a different project (reports qualc
 a42800bb1496245c	TOOLS.md	document	qualcoder	says where Exegete departs from QualCoder, with the reason	set_attribute(target_type, target_id, attribute_name, value) - Writes to the dat
 e9337e3a55441222	TOOLS.md	document	qualcoder	about QualCoder's format or conventions, which Exegete follows, as the sentence says	set_memo(target_type, target_id, memo, allow_hidden_coder) - Writes to the datab
 a6c7336ad51e9f07	TOOLS.md	document	qualcoder	about QualCoder itself: what it does, offers, keeps or shows	set_project_ai_coder_name(name, note, allow_hidden_coder) - Set the coder name t

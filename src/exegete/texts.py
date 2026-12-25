@@ -1891,6 +1891,21 @@ READING_LABELS_NEXT = {
     "unchanged": "Nothing was written: the labels were already {state}.",
 }
 
+# restore_backup's note when the restore changed the reading labels
+# setting (v0.15.5), each value "on" or "off"; READING_LABELS_NEXT for the
+# value now follows it
+RESTORE_READING_LABELS_NOTE = (
+    "The reading labels setting came back with the backup: the labels are "
+    "{now} now, and were {before} before the restore.")
+
+# set_project_ai_coder_name's warning, when it puts an unreadable
+# exegete.json aside, ends with this (v0.15.5): the new file holds no
+# reading labels setting, so the labels are on
+READING_LABELS_ON_AGAIN = (
+    "If the researcher had turned the reading labels off for this project, "
+    "they are on again: ask whether to turn them off again with "
+    "set_project_reading_labels.")
+
 
 # The researcher's own coder name, corrected while nothing is recorded
 # under it (v0.15.0, ruling 73, item 7): the refusals, the preview's

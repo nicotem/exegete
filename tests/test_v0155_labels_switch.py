@@ -19,7 +19,13 @@ it is labelled again. What this file pins:
   value twice; the lock file; a mark that fails, named without a path;
 - the coding loop while the labels are off;
 - an approval given while they are off, refused once they are on until
-  the researcher decides again.
+  the researcher decides again;
+- what else shows the label: while the labels are off,
+  get_coding_session_info and a session's REFI-QDA export give no
+  reading, a project's export its memos as they are; the setting in
+  select_project's and get_current_project's answers; the note of a
+  restore that changes it; the name setter's warning when it puts an
+  unreadable exegete.json aside; the help.
 """
 
 import json
@@ -28,15 +34,18 @@ import os
 import stat
 import sys
 import time
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import pytest
 
 import exegete.server as server
-from exegete import preview_tokens, private_files
+from exegete import database, preview_tokens, private_files
 from exegete import project_settings as ps
 from exegete import sessions, texts
-from exegete.database import QUALCODER_LOCK_FILENAME
+from exegete.database import DICTATED_MARKS, QUALCODER_LOCK_FILENAME
+from exegete.refi_export import NAMESPACE
 from exegete.sessions import (KEPT_IN_PROJECT, KEPT_ON_THIS_COMPUTER,
                               SessionManager, reading_in_words)
 
@@ -912,3 +921,188 @@ def test_the_documents_give_the_way_back_and_what_the_tool_returns():
     named = privacy[privacy.index("It is returned into the conversation"):]
     assert "set_project_reading_labels" in named[:named.index(
         "So the note reaches")]
+
+
+# ---------------------------------------------------------------------------
+# What else shows the label (tests 13 to 18)
+# ---------------------------------------------------------------------------
+
+DICTATED_LINE = DICTATED_MARKS[0]
+# The keys of a suggestion's entry that carry its label
+LABEL_KEYS = ("reading", "reading_cleared")
+
+
+def session_info(sid):
+    return jcall("get_coding_session_info", coding_session_id=sid)
+
+
+def descriptions_in(qdpx):
+    """Each text selection's Description in a REFI-QDA file."""
+    with zipfile.ZipFile(qdpx) as z:
+        root = ET.fromstring(z.read("project.qde"))
+    found = []
+    for selection in root.iter(f"{{{NAMESPACE}}}PlainTextSelection"):
+        description = selection.find(f"{{{NAMESPACE}}}Description")
+        if description is not None:
+            found.append(description.text)
+    return found
+
+
+def exported(target, **args):
+    answer = jcall("export_refi_qda", output_path=str(target), **args)
+    assert answer.get("success") is True, answer
+    return descriptions_in(target)
+
+
+def restored(backup):
+    """restore_backup's answer, the token of its preview given."""
+    preview = json.loads(server.restore_backup(str(backup)))
+    assert "preview_token" in preview, preview
+    answer = json.loads(server.restore_backup(
+        str(backup), preview_token=preview["preview_token"]))
+    assert answer.get("success") is True, answer
+    return answer
+
+
+def restore_note(now, before):
+    """The note a restore gives when it changed the setting, with the
+    next step the switch itself gives for the value now."""
+    return (texts.RESTORE_READING_LABELS_NOTE.format(now=now, before=before)
+            + " " + texts.READING_LABELS_NEXT[now])
+
+
+class TestWhatElseShowsTheLabel:
+
+    def test_13_the_session_info_gives_no_reading_while_off(self, project):
+        sid = new_session()
+        labelled, dictated, moved = [r["guid"] for r in record(
+            sid, item(), item(COPE, "Coping", dictated=True),
+            item(OPENING, "Coping"))["recorded"]]
+        # a reading cleared by a change of code while the labels are on
+        edited = jcall("edit_suggestion", coding_session_id=sid,
+                       suggestion_guid=moved, code_name="Stress")
+        assert "reading_cleared" in edited, edited
+        labels(False)
+        # recorded as dictated and approved while the labels are off
+        decide(sid, approve=[dictated])
+        off = session_info(sid)["suggestions"]
+        labels(True)
+        on = session_info(sid)["suggestions"]
+        assert [e["guid"] for e in on] == [labelled, dictated, moved]
+        assert [(e["reading"], e["reading_cleared"]) for e in on] == [
+            ("explicit", False), ("explicit", False), (None, True)]
+        # each entry while off is the same entry less its label, and
+        # nothing else
+        assert off == [{key: value for key, value in entry.items()
+                        if key not in LABEL_KEYS} for entry in on]
+        [kept] = [e for e in off if e["guid"] == dictated]
+        assert kept["dictated"] is True and kept[FIELD] is True
+        assert kept["status"] == "approved"
+        # the session's file keeps each label
+        assert in_its_file(sid, labelled)["reading"] == "explicit"
+        assert in_its_file(sid, moved)["reading_cleared"] is True
+
+    def test_14_a_sessions_export_gives_no_reading_while_off(self, project,
+                                                             tmp_path):
+        # a coding applied while the labels are on: its memo gives its
+        # reading
+        first = new_session()
+        applied = record(first, item())["recorded"][0]["guid"]
+        decide(first, approve=[applied])
+        assert "Codings applied" in apply(first)
+        sid = new_session()
+        record(sid, item(COPE, "Coping"),
+               item(OPENING, "Stress", dictated=True))
+        labels(False)
+        off = exported(tmp_path / "off.qdpx", coding_session_id=sid)
+        with zipfile.ZipFile(tmp_path / "off.qdpx") as z:
+            assert b"Reading:" not in z.read("project.qde")
+        [plain] = [d for d in off if d.endswith("reason for Coping")]
+        status, reason = plain.split("\n\n")
+        assert status.startswith("Status: ")
+        [line] = [d for d in off if d.endswith("reason for Stress")]
+        status, mark, reason = line.split("\n\n")
+        assert status.startswith("Status: ")
+        assert (mark, reason) == (DICTATED_LINE, "reason for Stress")
+        # the project's export carries each memo as it is, a label
+        # included
+        whole = exported(tmp_path / "project.qdpx")
+        assert EXPLICIT + "\n\nreason for Stress" in whole
+        # with the labels on, as before: the reading after the status,
+        # and after the line; nothing else differs
+        labels(True)
+        on = exported(tmp_path / "on.qdpx", coding_session_id=sid)
+        assert all(EXPLICIT in d for d in on), on
+        assert sorted(d.replace(EXPLICIT + "\n\n", "") for d in on) == \
+            sorted(off)
+
+    def test_15_the_project_reads_give_the_setting(self, project):
+        def setting(answer):
+            return json.loads(answer)["reading_labels"]
+
+        assert setting(server.get_current_project()) == "on"
+        assert setting(server.select_project(str(project))) == "on"
+        labels(False)
+        assert setting(server.get_current_project()) == "off"
+        assert setting(server.select_project(str(project))) == "off"
+        # read as every read takes it: a file that cannot be read is on
+        (project / NEW).write_text("{not json", encoding="utf-8")
+        assert setting(server.get_current_project()) == "on"
+        assert setting(server.select_project(str(project))) == "on"
+
+    def test_16_a_restore_that_changes_the_setting_says_so(self, project):
+        with_on = Path(database.backup_project(project))
+        labels(False)
+        with_off = Path(database.backup_project(project))
+        # a backup that holds no exegete.json, as one taken before the
+        # project had a setting: the labels are on in it
+        bare = Path(database.backup_project(project))
+        (bare / NEW).unlink()
+        (bare / OLD).unlink(missing_ok=True)
+        answer = restored(with_on)
+        assert answer["reading_labels_note"] == restore_note("on", "off")
+        assert ps.read_sidecar(project).reading_labels is True
+        answer = restored(with_off)
+        assert answer["reading_labels_note"] == restore_note("off", "on")
+        assert ps.read_sidecar(project).reading_labels is False
+        # none when the two agree
+        assert "reading_labels_note" not in restored(with_off)
+        answer = restored(bare)
+        assert answer["reading_labels_note"] == restore_note("on", "off")
+        assert "ai_coder_name_note" in answer
+        # the answer names no path in it
+        assert str(project.parent) not in answer["reading_labels_note"]
+
+    def test_17_the_name_setter_says_the_labels_are_on_again(self, project):
+        labels(False)
+        (project / NEW).write_text("{not json", encoding="utf-8")
+        answer = json.loads(server.set_project_ai_coder_name("Model Two"))
+        assert answer["success"] is True, answer
+        aside = Path(answer["replaced_unreadable_file"]).name
+        [warning] = [w for w in answer["warnings"] if aside in w]
+        assert warning.endswith(" " + texts.READING_LABELS_ON_AGAIN)
+        assert ps.read_sidecar(project).reading_labels is True
+        assert json.loads(server.get_current_project())[
+            "reading_labels"] == "on"
+
+    def test_17_an_earlier_file_put_aside_alone_says_nothing_of_them(
+            self, project):
+        # the setting is kept in exegete.json alone: with none, the
+        # labels were on
+        (project / NEW).unlink()
+        (project / OLD).write_text("{not json", encoding="utf-8")
+        answer = json.loads(server.set_project_ai_coder_name("Model Two"))
+        assert answer["success"] is True, answer
+        aside = Path(answer["replaced_unreadable_file"]).name
+        [warning] = [w for w in answer["warnings"] if aside in w]
+        assert OLD in warning
+        assert texts.READING_LABELS_ON_AGAIN not in warning
+
+    def test_18_the_help_says_the_labels_can_be_turned_off(self):
+        overview = json.loads(server.explain_ai_coding_tools())
+        [feature] = [f for f in overview["key_features"]
+                     if "there is no score" in f]
+        assert "turn off for the project" in feature, feature
+        why = json.loads(server.explain_ai_coding_tools(
+            "grounding_rules"))["why"]
+        assert "unless the labels are off" in why, why

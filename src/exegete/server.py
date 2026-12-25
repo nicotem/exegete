@@ -345,6 +345,8 @@ from .texts import (
     RESEARCHER_CODER_NAME_UNKNOWN,
     VISIBILITY_UNREADABLE_SUFFIX,
     READING_LABELS_NEXT,
+    RESTORE_READING_LABELS_NOTE,
+    READING_LABELS_ON_AGAIN,
     CODER_NAME_IS_AI_REFUSAL,
     CODER_NAME_SPEAKER_REFUSAL,
     CODER_NAME_UNCHANGED,
@@ -3339,6 +3341,9 @@ def _ai_coder_name_report() -> Dict[str, Any]:
         pass
     block["ai_coder_name_rows_present"] = rows_present
     block["legacy_import_owner_present"] = legacy_present
+    # The reading labels setting, stored beside the name and read with it
+    # (v0.15.5): on unless the researcher has turned the labels off
+    block["reading_labels"] = _on_or_off(state.reading_labels)
     return block
 
 
@@ -5219,7 +5224,11 @@ def set_project_ai_coder_name(name: str, note: str = "",
             f"The previous {state.path.name} could not be read, so it was "
             f"renamed to {kept_aside.name} and a new one written. Nothing "
             f"was deleted: tell the researcher, in case that file held a history "
-            f"they want back."]
+            f"they want back."
+            # The reading labels setting is kept in exegete.json alone, and
+            # the new one holds none, so the labels are on (v0.15.5)
+            + (" " + READING_LABELS_ON_AGAIN
+               if state.path.name == SIDECAR_NAME else "")]
     return json.dumps(result, indent=2)
 
 
@@ -7489,8 +7498,13 @@ def export_refi_qda(
         # Read before the file is made, as every read of the export is
         media = read_for_export("codings", ro_db.count_media_codings)
 
-    exporter = RefiQdaExporter(ro_db, ai_user_name=_default_owner())
     whole_project = session_id is None
+    # A session's export follows the reading labels setting, read now
+    # (v0.15.5): while it is off, no Description gives a reading. A
+    # project's rows carry no reading of their own, so the setting is
+    # not read for them.
+    exporter = RefiQdaExporter(ro_db, ai_user_name=_default_owner(),
+                               with_reading=whole_project or _labels_on())
     result_path = exporter.export_to_qdpx(
         suggestions, str(out_file), project_name=project_name,
         owners=owners, coder_name=coder_name, whole_project=whole_project,
@@ -13788,8 +13802,11 @@ def restore_backup(backup_path: str,
             # The AI coder name before the swap: the restore replaces the
             # whole project folder, sidecar included, so the setting
             # reverts to the backup's version and the result has to say
-            # so (B1.14).
-            name_before = read_sidecar(project_folder).name
+            # so (B1.14). The reading labels setting too, kept in the same
+            # file (v0.15.5).
+            sidecar_before = read_sidecar(project_folder)
+            name_before = sidecar_before.name
+            labels_before = sidecar_before.reading_labels
             # The same for pseudonyms.json, which the swap replaces with
             # the backup's (or removes): the result says so, because the
             # file the project had may be the only record of a
@@ -14060,7 +14077,16 @@ def restore_backup(backup_path: str,
         result["counts"] = project_counts(project_folder)
         if result["counts"] is None:
             result["counts_note"] = COUNTS_NOT_READ["project"]
-        name_after = read_sidecar(project_folder).name
+        sidecar_after = read_sidecar(project_folder)
+        name_after = sidecar_after.name
+        if sidecar_after.reading_labels != labels_before:
+            # Said with the next step the switch itself gives for the
+            # value now (v0.15.5)
+            now = _on_or_off(sidecar_after.reading_labels)
+            result["reading_labels_note"] = (
+                RESTORE_READING_LABELS_NOTE.format(
+                    now=now, before=_on_or_off(labels_before))
+                + " " + READING_LABELS_NEXT[now])
         if name_after != name_before:
             if name_after is None:
                 result["ai_coder_name_note"] = (
@@ -15189,6 +15215,13 @@ def get_coding_session_info(coding_session_id: str) -> str:
                 if session.shown_status(item) != item.status:
                     entry["status"] = session.shown_status(item)
                     entry["recorded_status"] = item.status
+        # While the project's reading labels are off, no suggestion's
+        # reading is shown (v0.15.5), as the review shows none; the
+        # session's file keeps each one
+        if not _labels_on():
+            for entry in payload.get("suggestions", []):
+                entry.pop("reading", None)
+                entry.pop("reading_cleared", None)
         payload["statistics"] = session.get_statistics()
         payload["proposal_statistics"] = session.proposal_statistics()
         # What the assistant reported at the start, as checked (v0.15.5),
@@ -15553,7 +15586,7 @@ def explain_ai_coding_tools(tool_name: Optional[str] = None) -> str:
                 f"Suggest coded segments, each marked "
                 f"{reading_in_words('explicit')} or "
                 f"{reading_in_words('interpretive')}, the researcher's to "
-                f"change; there is no score",
+                f"change or to turn off for the project; there is no score",
                 "Every suggestion verified against the file text before storage",
                 "Review, then record the researcher's decision on each "
                 "suggestion before applying (Exegete writes what is "
@@ -15609,9 +15642,9 @@ def explain_ai_coding_tools(tool_name: Optional[str] = None) -> str:
             ],
             "why": "Suggestions become the AI coder's rows in the project "
                    "once applied, and proposals its codes once created; the "
-                   "quote, the explicit or interpretive label and the "
-                   "reasoning are what later readers of the project will "
-                   "rely on, not the chat"
+                   "quote, the reasoning and, unless the labels are off, the "
+                   "explicit or interpretive label are what later readers "
+                   "of the project will rely on, not the chat"
         },
         "methodology_vocabulary": {
             "purpose": "How to respond when a request is methodologically "

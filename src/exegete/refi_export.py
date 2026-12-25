@@ -624,7 +624,8 @@ class RefiQdaExporter:
     project."""
 
     def __init__(self, db: QualcoderDatabase,
-                 ai_user_name: str = "AI Coding Assistant"):
+                 ai_user_name: str = "AI Coding Assistant",
+                 with_reading: bool = True):
         """Initialise exporter with database connection.
 
         Args:
@@ -633,9 +634,14 @@ class RefiQdaExporter:
                 (P1-2: the server passes the configured coder name).
                 The deterministic GUID key stays "ai_coder" so the
                 same project always exports the same User guid.
+            with_reading: Whether a suggestion's Description gives its
+                reading. False for a session's export while the
+                project's reading labels are off (v0.15.5): each
+                Description then gives the status and the reason alone.
         """
         self.db = db
         self.ai_user_name = ai_user_name
+        self.with_reading = with_reading
         # What the last file built holds and leaves out, by count
         self.counts: Dict[str, Any] = {}
         # The session's suggestions the last export left out, each as the
@@ -1280,9 +1286,12 @@ class RefiQdaExporter:
         # writes (an identical coding already in the project keeps its
         # own memo, as it keeps its own reading and reason); a project
         # export's rows carry no flag, their memos holding the line
-        # already.
+        # already. While the project's reading labels are off, a
+        # session's export gives no reading (v0.15.5): the memo is made
+        # here as when there is none, the reason as given.
         memo_text = memo_with_reading(
-            suggestion.reasoning or "", suggestion.reading,
+            suggestion.reasoning or "",
+            suggestion.reading if self.with_reading else None,
             dictated=getattr(suggestion, "dictated", False))
         if status is not None:
             memo_text = "\n\n".join(

@@ -1,19 +1,24 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """v0.15.5: a coding the researcher dictates is recorded as dictated, and
-the memo of its coding begins with the line "Dictated code" (part 1 of
-qc40-ai-study/v015/DESIGN_0155_dictated-mark.md).
+the memo of its coding begins with the line "Dictated code" (parts 1, 2
+and 3 of qc40-ai-study/v015/DESIGN_0155_dictated-mark.md).
 
 The owner's choices of 24 December 2026: the mark is the first line of
 the coding's memo, exactly the two words "Dictated code"; a suggestion
 changed at review stays a suggestion; a coding recorded as dictated
 keeps the AI coder name. record_suggestions takes `dictated`, true or
-false, absent meaning false; it refuses a reason holding the line alone
-on one of its lines, and an item recorded as dictated beside a twin that
-is not one, or is rejected. The approval's mark covers the flag;
-apply_codings writes the line first; the review, the apply's answer, the
-batch's journal entry and a session's REFI-QDA export say so.
+false, absent meaning false; it refuses a reason with a line read as the
+line (in any letter case or spacing, alone or followed by a character
+that is neither a letter nor a digit), and an item recorded as dictated
+beside a twin that is not one, or is rejected. The approval's mark
+covers the flag; apply_codings writes the line first; the review, the
+apply's answer, the batch's journal entry and a session's REFI-QDA
+export say so. A session whose instruction is "Codings the researcher
+dictates" records only items recorded as dictated (part 2), and set_memo
+keeps the line at the head of a marked coding's memo and adds it to no
+other coding (part 3).
 
-What this file pins, after the design's tests 1 to 12:
+What this file pins, after the design's tests 1 to 14:
 
 1. The memo of an item recorded as dictated: the line, a blank line,
    then the memo as merged, with the labels on and off.
@@ -21,8 +26,9 @@ What this file pins, after the design's tests 1 to 12:
    approval's mark as the merged code made them.
 3. `dictated` as anything but true or false refused, the call's other
    items recorded.
-4. A reason holding the line alone on one of its lines refused at the
-   record, and at the apply when planted in a session file.
+4. A reason with a line read as the line refused at the record, and at
+   the apply when planted in a session file; the apply's refusals of a
+   reason holding '#####' or not text end as that one does.
 5. Twins: refused beside one not recorded as dictated, or rejected, the
    refusal naming it; counted when resent; `replace` keeps a pending
    item recorded as dictated.
@@ -30,7 +36,8 @@ What this file pins, after the design's tests 1 to 12:
 7. A file without the key; the flag read from true alone; edits and
    decisions keep the flag.
 8. `is_dictated` and `dictated_sql` agree; `has_dictated_mark` is true
-   of every text `is_dictated` reads as marked.
+   of every text `is_dictated` reads as marked, and of a line read as the
+   line, which never marks.
 9. The review's line, for an item recorded as dictated only: what its
    apply will write while it is pending or approved, and how it was
    recorded alone once it is applied, rejected or removed.
@@ -41,6 +48,13 @@ What this file pins, after the design's tests 1 to 12:
     dictated: without them, as merged, byte for byte.
 12. A project export's Description begins with the line; a session
     export puts it after the status.
+13. A session whose instruction is the phrase, however written within
+    its reading: only items recorded as dictated are recorded; any other
+    instruction, or one that is not text, takes both.
+14. set_memo on a coding marked as dictated keeps the line, and on any
+    other adds none and moves none first; a refusal writes nothing and
+    begins no backup, and a memo marked meanwhile is refused under the
+    lock, the backup's folder removed.
 
 The tests pin facts and refusals; the served sentences are read from
 texts.py, except the apply's sentences for a batch without codings

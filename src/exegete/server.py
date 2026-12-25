@@ -9657,8 +9657,9 @@ def record_suggestions(
             continue
         # --- recorded as dictated (v0.15.5): the line that marks such a
         # coding reaches a memo through the flag alone, so a reason with
-        # it alone on one of its lines is refused; and the flag is true
-        # or false, absent meaning false, any other value refused ---
+        # a line read as it (has_dictated_mark) is refused; and the flag
+        # is true or false, absent meaning false, any other value
+        # refused ---
         if has_dictated_mark(item.get("reasoning")):
             rejected.append({"index": idx, "reason":
                              DICTATED_MARK_IN_REASON.format(

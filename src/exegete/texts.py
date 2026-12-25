@@ -3845,11 +3845,11 @@ DICTATION_SESSION_ONLY = (
     "records only items with dictated set to true. For suggestions of your "
     "own, start a session with the researcher's answers to the three "
     "questions.")
-# A reason holding the line that marks a coding recorded as dictated
-# (v0.15.5), alone on one of its lines: refused at record, and at the
-# apply (a session file written by hand, or a reason recorded before),
-# where it is followed by DICTATED_MARK_AT_APPLY, so that the line
-# reaches a memo through the flag alone. {mark} is the line
+# A reason with a line read as the line that marks a coding recorded as
+# dictated (v0.15.5, database.has_dictated_mark): refused at record, and
+# at the apply (a session file written by hand, or a reason recorded
+# before), where it is followed by DICTATED_MARK_AT_APPLY, so that the
+# line reaches a memo through the flag alone. {mark} is the line
 DICTATED_MARK_IN_REASON = (
     "reasoning must not hold the line \"{mark}\": Exegete writes that "
     "line itself, at the head of the memo, for an item recorded with "

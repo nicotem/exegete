@@ -745,8 +745,8 @@ Applied 12 codings (ctid 445-456)
 
 | Tool | Purpose |
 |---|---|
-| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them. With the instruction "Codings the researcher dictates", the session records only the codings you dictate |
-| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason. A coding you dictate is recorded with `dictated` set to true; in a session for the codings you dictate, any other item is refused |
+| `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them. With the instruction "Codings the researcher dictates", the session records only items recorded as dictated |
+| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason. A coding you dictate is recorded with `dictated` set to true; in a session for the codings you dictate, an item not recorded as dictated is refused |
 | `review_suggestions(coding_session_id, suggestion_guids, show_context, context_sentences, limit, cursor)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
 | `update_suggestion_status(coding_session_id, approve, reject, reopen)` | Approve, reject, or reopen (back to pending, to edit and decide again) by GUID |

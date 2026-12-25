@@ -18,16 +18,16 @@
   On any other coding, a memo that would begin with it, or that adds a
   line that reads like it, is refused, so the assistant cannot mark a
   coding as dictated by writing its memo. A line like it that the memo
-  already holds further down stays as it is. A refusal writes nothing
-  and makes no backup. Where you edit memos yourself, the line can
+  already holds may stay as it is. A refusal writes nothing and makes
+  no backup. Where you edit memos yourself, the line can
   still be changed or removed; you may want to keep it as the memo's
   first line.
 - A reason is now refused also when one of its lines reads as the line
-  "Dictated code" in another letter case or spacing, or with a full
-  stop, a colon or another character that is neither a letter nor a
-  digit after it, such as "Dictated code." or "Dictated code: she said
-  so". "Dictated codes" and "a dictated code, as she said" are recorded
-  as before.
+  "Dictated code" in another letter case or spacing, or followed, after
+  any spaces, by a full stop, a colon or another character that is
+  neither a letter nor a digit, such as "Dictated code." or "Dictated
+  code: she said so". "Dictated codes" and "a dictated code, as she
+  said" are recorded as before.
 - When an approved suggestion is refused at apply because its reason
   holds '#####' or is not text, the refusal now says to record it again
   in a new coding session, as the refusal of a reason that holds the

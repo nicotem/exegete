@@ -20,6 +20,9 @@ no behaviour, argument, answer field or constant's meaning changes.
   AI coder name, and create_project's question for the researcher's
   own name.
 - None of the old phrases remains in what Exegete serves.
+- The rows of AI_CODING_GUIDE.md and TOOLS.md, and the changelog's
+  sentences, that the review of parts 2 and 3 found wider or narrower
+  than the code, in the lead's words.
 
 The other changed sentences are held where their tests already were.
 """
@@ -156,3 +159,40 @@ def test_no_served_text_says_the_old_words(mode):
     served += answer_texts()
     for old in OLD:
         assert not [text for text in served if old in text], old
+
+
+def _row(path, start):
+    (row,) = [line for line in (REPO / path).read_text(
+        encoding="utf-8").splitlines() if line.startswith(start)]
+    return row
+
+
+def test_the_documents_rows_say_what_the_code_records():
+    """The review's rows 8 to 10 of parts 2 and 3, corrected in the lead's
+    words. A session for the codings the researcher dictates records the
+    items the assistant records as dictated (Exegete cannot check who
+    decided); such a line a memo already holds, first or further down,
+    may stay, since set_memo lets it stay without keeping it (test 14 of
+    tests/test_v0155_dictated_mark.py); a reason's line reads as the mark
+    when what follows it, after any spaces, is neither a letter nor a
+    digit (test 4 there)."""
+    guide = "AI_CODING_GUIDE.md"
+    assert ("the session records only items recorded as dictated |"
+            in _row(guide, "| `start_coding_session("))
+    assert ("in a session for the codings you dictate, an item not "
+            "recorded as dictated is refused |"
+            in _row(guide, "| `record_suggestions("))
+    assert ("alone or followed, after any spaces, by a character that is "
+            "neither a letter nor a digit"
+            in _row("TOOLS.md", "- `record_suggestions("))
+    assert ("while such a line the memo already holds may stay as it is."
+            in _row("TOOLS.md", "- `set_memo("))
+    # the fragment, or CHANGELOG.md once the release is assembled
+    fragment = REPO / "changelog.d" / "dictated-mark-23.md"
+    changelog = _flat((fragment if fragment.exists()
+                       else REPO / "CHANGELOG.md").read_text(encoding="utf-8"))
+    assert ("A line like it that the memo already holds may stay as it "
+            "is." in changelog)
+    assert ("\"Dictated code\" in another letter case or spacing, or "
+            "followed, after any spaces, by a full stop, a colon or another "
+            "character that is neither a letter nor a digit" in changelog)

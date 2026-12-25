@@ -1918,6 +1918,20 @@ class TestTheWalksCursor:
         self.assert_noted(compare(passages=True, limit=1, cursor=cursor,
                                   **args))
 
+    def test_14_a_change_is_said_once(self, grouped, monkeypatch):
+        """The page after one that said the project changed, nothing
+        changed since, does not say it again, and its count follows the
+        list as it now stands."""
+        args, cursor = self.walk_to_coping(monkeypatch)
+        write(grouped, [coding(4, 2, 0, 5, PERSON, TEXTS[2])])
+        noted = compare(passages=True, limit=1, cursor=cursor, **args)
+        self.assert_noted(noted)
+        assert noted["page"]["has_more"] is True
+        after = compare(passages=True, limit=1,
+                        cursor=noted["page"]["next_cursor"], **args)
+        assert "database_changed_since_cursor" not in after
+        assert after["page"]["returned_so_far"] == 5
+
     def test_14_a_stamp_that_moved_is_said(self, grouped, monkeypatch):
         args, cursor = self.walk_to_coping(monkeypatch)
         held_stamp(monkeypatch, [2, 2])

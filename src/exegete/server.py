@@ -8655,7 +8655,9 @@ def _passages_page(db_: Any, sides: _Sides, walk: Dict[str, Any],
     or kappa. The walk's note that the project changed rests on the stamp
     and also on the passages up to the cursor's numbering its count, so
     that a code or file renamed, or a coding added or deleted, before the
-    cursor's passage is said even where the stamp did not move.
+    cursor's passage is said even where the stamp did not move. The count
+    a page gives and passes on is the list's as it now stands, so that
+    the page after one that said so does not say it again.
     """
     codes, files = scope["codes"], scope["files"]
     request = walk["request"]
@@ -8730,11 +8732,10 @@ def _passages_page(db_: Any, sides: _Sides, walk: Dict[str, Any],
             next_cursor = encode_cursor(
                 TAG_COMPARE_CODERS, walk["fingerprint"],
                 [last["code_id"], last["file_id"], last["position_start"]],
-                walk["so_far"] + count, walk["stamp"])
+                first + count, walk["stamp"])
         _attach_paging(answer, "compare_coders", request, walk["cursor"],
-                       page_block(walk["limit"], count,
-                                  walk["so_far"] + count, has_more,
-                                  next_cursor, not has_more),
+                       page_block(walk["limit"], count, first + count,
+                                  has_more, next_cursor, not has_more),
                        changed)
         return answer
 

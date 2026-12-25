@@ -2026,15 +2026,22 @@ It gives how much of each file each coder coded with a code, how much
 they agreed, and two agreement coefficients: the statistics of
 QualCoder's Coder comparison dialogs, in one tool.
 
-Comparing a person with the AI: the AI's codings in the
-project are the suggestions the person approved (and perhaps edited),
-so their agreement partly counts the person's own judgement twice,
-and the suggestions they rejected are not in the project at all. The
-assistant that suggested them may also have read each file with
-read_file_with_codings first, which shows every visible coder's
-codings, the person's included unless their coder was hidden. Such a
-comparison is not intercoder reliability between independent coders;
-say so whenever you report it.
+Comparing a person with the AI: the codings under the AI coder name
+are of two kinds, compared apart unless ai_group is "all". Those not
+marked as dictated (ai_assisted, the default) are, as Exegete writes
+them, suggestions the person approved (and perhaps edited), so their
+agreement with the person's own codings partly counts the person's
+judgement twice, and the suggestions they rejected are not in the
+project at all. Those marked as dictated are passages and codes the
+assistant reported the person named, in a conversation it shaped:
+against a coder's own codings they show one judgement reached two ways
+only if that coder is the person who dictated them. The assistant may
+also have read each file with read_file_with_codings first, which
+shows every visible coder's codings. Such a comparison is not
+intercoder reliability between independent coders; say so whenever
+you report it. It shows where two ways of coding the same text meet
+and part, for the person to look at and discuss, not which of them is
+right.
 
 Two kappas, both always present, because they answer different
 questions and QualCoder's own column is not the textbook statistic.
@@ -2065,6 +2072,11 @@ never a string in a number's place.
 Args:
     coder_a: First coder's name (exact, after trimming spaces)
     coder_b: Second coder's name; give both or neither
+    ai_group: For a coder who is one of this project's AI coder names:
+            "ai_assisted" (codings not marked as dictated, the default),
+            "dictated" (those marked as dictated) or "all"; the codings
+            left out are counted. Other coders are compared with all
+            their codings
     code_ids: Restrict to these codes (at most 200)
     file_ids: Restrict to these text files (at most 500)
     case_ids: Restrict to the files linked to these cases
@@ -2081,7 +2093,7 @@ Returns:
     and the method texts that say exactly what each number means
 
 Example:
-    "Compare my coding with the AI's for the Stress code"
+    "Compare my coding with the approved suggestions"
 
 
 ==== Tool compare_coders: the rest of its entry ====
@@ -2172,6 +2184,18 @@ Example:
         "default": false,
         "title": "Allow Hidden Coder",
         "type": "boolean"
+      },
+      "ai_group": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Ai Group"
       }
     },
     "title": "compare_codersArguments",

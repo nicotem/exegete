@@ -2492,6 +2492,14 @@ def dictated_sql(alias: str = "ct") -> Tuple[str, List[Any]]:
     return "(" + " OR ".join(clauses) + ")", params
 
 
+def _group_takes(group: str, dictated: Any) -> bool:
+    """Whether a side of compare_coders whose group is `group` takes a
+    coding, `dictated` being dictated_sql's column for it (v0.15.5):
+    "all" takes every coding, "dictated" the marked, "ai_assisted" the
+    rest."""
+    return group == "all" or (group == "dictated") == bool(dictated)
+
+
 def ai_split_sql(ai_names: Sequence[str], counted: str,
                  distinct: bool = False) -> Tuple[str, List[Any]]:
     """The AI-assisted share of a count of codings under the alias ``ct``,
@@ -8597,31 +8605,59 @@ class QualcoderDatabase:
 
     def comparison_spans(self, coder_a: str, coder_b: str,
                          code_ids: List[int], file_ids: List[int],
-                         honor_visibility: bool = False
-                         ) -> Dict[Any, Dict[str, List[List[int]]]]:
-        """Raw spans per (code, file) per coder, clipped to the text.
+                         honor_visibility: bool = False,
+                         groups: Sequence[str] = ("all", "all")
+                         ) -> Tuple[Dict[Any, Dict[str, List[List[int]]]],
+                                    Dict[str, int]]:
+        """Raw spans per (code, file) per coder, and the codings each side
+        left out.
 
         Read from the BASE table for the two NAMED owners: both coders are
         explicit, which is the read override v0.11 already defines, and
         the server layer decides whether naming a hidden coder was
         allowed before we get here.
+
+        `groups` says which of its codings each side takes (v0.15.5):
+        "all" every coding under its name, "ai_assisted" those not marked
+        as dictated, "dictated" those marked, the mark read by
+        dictated_sql inside the statement, so no memo reaches Python.
+        When a group is not "all", each entry also holds "whole_a" and
+        "whole_b", every coding under each name, a side's pairs being the
+        same lists as in its whole list, and the second value returned
+        counts, per side, the codings under its name in these codes and
+        files that the side did not take. With both groups "all" the
+        statements and the entries are those before 0.15.5.
         """
+        left_out = {"a": 0, "b": 0}
         if not code_ids or not file_ids:
-            return {}
+            return {}, left_out
         out: Dict[Any, Dict[str, List[List[int]]]] = {}
         source = self.code_text_source(honor_visibility)
+        group_a, group_b = groups
+        split = (group_a, group_b) != ("all", "all")
+        marked, marked_params = dictated_sql("ct") if split else ("", [])
         for start in range(0, len(code_ids), 500):
             chunk = code_ids[start:start + 500]
             marks = ",".join("?" for _ in chunk)
             for fstart in range(0, len(file_ids), 500):
                 fchunk = file_ids[fstart:fstart + 500]
                 fmarks = ",".join("?" for _ in fchunk)
-                try:
-                    rows = self.conn.execute(
+                if split:
+                    statement = (
+                        f"SELECT ct.cid, ct.fid, ct.pos0, ct.pos1, ct.owner, "
+                        f"{marked} AS dictated FROM {source} AS ct "
+                        f"WHERE ct.cid IN ({marks}) AND ct.fid IN ({fmarks}) "
+                        f"AND ct.owner IN (?, ?)")
+                else:
+                    statement = (
                         f"SELECT cid, fid, pos0, pos1, owner FROM {source} "
                         f"WHERE cid IN ({marks}) AND fid IN ({fmarks}) "
-                        f"AND owner IN (?, ?)",
-                        tuple(chunk) + tuple(fchunk) + (coder_a, coder_b)
+                        f"AND owner IN (?, ?)")
+                try:
+                    rows = self.conn.execute(
+                        statement,
+                        tuple(marked_params) + tuple(chunk) + tuple(fchunk)
+                        + (coder_a, coder_b)
                     ).fetchall()
                 except sqlite3.Error as e:
                     _raise_query_error(
@@ -8629,36 +8665,66 @@ class QualcoderDatabase:
                         "Failed to read the codings to compare")
                 for row in rows:
                     key = (int(row["cid"]), int(row["fid"]))
-                    entry = out.setdefault(key, {"a": [], "b": []})
                     side = "a" if row["owner"] == coder_a else "b"
-                    entry[side].append([int(row["pos0"]), int(row["pos1"])])
-        return out
+                    pair = [int(row["pos0"]), int(row["pos1"])]
+                    if not split:
+                        entry = out.setdefault(key, {"a": [], "b": []})
+                        entry[side].append(pair)
+                        continue
+                    entry = out.setdefault(key, {"a": [], "b": [],
+                                                 "whole_a": [], "whole_b": []})
+                    entry["whole_" + side].append(pair)
+                    group = group_a if side == "a" else group_b
+                    if _group_takes(group, row["dictated"]):
+                        entry[side].append(pair)
+                    else:
+                        left_out[side] += 1
+        return out, left_out
 
-    def files_with_text_codings_by(self, coders: List[str],
-                                   file_ids: List[int]
-                                   ) -> Dict[str, set]:
-        """Which of these files each named coder has any text coding in,
-        of any code, from the BASE table (the coders are named, as in
+    def files_with_text_codings_by(self, sides: Sequence[Tuple[str, str]],
+                                   file_ids: List[int]) -> List[set]:
+        """Which of these files each side has any text coding in, of any
+        code, from the BASE table (the coders are named, as in
         comparison_spans). compare_coders uses it to name the files where
         only one of the two coded anything: there, every character counts
-        as a "no" for the other, who may never have coded the file."""
-        out: Dict[str, set] = {c: set() for c in coders}
-        if not coders or not file_ids:
+        as a "no" for the other, who may never have coded the file.
+
+        Each side is (coder, group), the group read as comparison_spans
+        reads it (v0.15.5); one set per side, in their order. With every
+        group "all" the statement is the one before 0.15.5."""
+        out: List[set] = [set() for _ in sides]
+        if not sides or not file_ids:
             return out
+        coders = [owner for owner, _ in sides]
         omarks = ",".join("?" for _ in coders)
+        split = any(group != "all" for _, group in sides)
+        marked, marked_params = dictated_sql("ct") if split else ("", [])
         for start in range(0, len(file_ids), 500):
             chunk = file_ids[start:start + 500]
             fmarks = ",".join("?" for _ in chunk)
+            if split:
+                statement = (
+                    f"SELECT DISTINCT ct.owner, ct.fid, {marked} AS dictated "
+                    f"FROM code_text AS ct WHERE ct.fid IN ({fmarks}) "
+                    f"AND ct.owner IN ({omarks})")
+            else:
+                statement = (
+                    f"SELECT DISTINCT owner, fid FROM code_text "
+                    f"WHERE fid IN ({fmarks}) AND owner IN ({omarks})")
             try:
                 rows = self.conn.execute(
-                    f"SELECT DISTINCT owner, fid FROM code_text "
-                    f"WHERE fid IN ({fmarks}) AND owner IN ({omarks})",
-                    tuple(chunk) + tuple(coders)).fetchall()
+                    statement,
+                    tuple(marked_params) + tuple(chunk) + tuple(coders)
+                ).fetchall()
             except sqlite3.Error as e:
                 _raise_query_error(e, "files_with_text_codings_by",
                                    "Failed to read which files are coded")
             for row in rows:
-                out[row["owner"]].add(int(row["fid"]))
+                for index, (owner, group) in enumerate(sides):
+                    if row["owner"] == owner and (
+                            group == "all"
+                            or _group_takes(group, row["dictated"])):
+                        out[index].add(int(row["fid"]))
         return out
 
     def coders_with_text_codings_including_hidden(self) -> List[str]:

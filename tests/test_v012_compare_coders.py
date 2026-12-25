@@ -918,5 +918,18 @@ class TestHouseRulesOnTheNewTexts:
             cc.NOTE_BOTH_CODED_ALL,
             cc.SAME_CODER_OVERLAP_NOTE,
             server.compare_coders.__doc__ or "",
+            # (v0.15.5: the groups' refusals and notes)
+            server.COMPARE_GROUP_VALUE,
+            server.COMPARE_GROUP_NOT_AI,
+            *server.COMPARE_GROUP_EMPTY.values(),
+            *server.COMPARE_GROUP_EMPTY_HINT.values(),
+            server.COMPARE_LEFT_OUT_NOTE,
+            server.COMPARE_LEFT_OUT_HINT,
+            *server.COMPARE_AI_NOTE.values(),
+            server.COMPARE_DICTATED_NOTE,
+            server.QUALCODER_WHOLE_NAMES_NOTE,
+            server.COMPARE_GROUPS_NOT_APPLIED,
+            server.COMPARE_GROUP_NAMES_NOT_ALL_KNOWN,
+            server.mcp._tool_manager._tools["compare_coders"].description,
         ] + list(server.COMPARISON_METHOD.values())
         _house_rules(texts)

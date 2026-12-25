@@ -3264,6 +3264,86 @@ COMPARISON_VISIBILITY_UNREADABLE = (
     "Could not determine coder visibility for this project (its "
     "coder-visibility table did not answer); nothing was computed.")
 
+# compare_coders' groups (v0.15.5). Under an AI coder name, the codings
+# marked as dictated and the rest are compared apart unless ai_group is
+# "all"; every other coder is compared with all its codings.
+COMPARE_GROUP_VALUE = (
+    'ai_group must be "ai_assisted", "dictated" or "all", or left out.')
+COMPARE_GROUP_NOT_AI = (
+    "ai_group applies only to a coder that is one of this project's AI "
+    "coder names; neither '{coder_a}' nor '{coder_b}' is one, so leave "
+    "ai_group out. This project's AI coder names {scope}: "
+    "{names}{hidden_clause}.")
+# Refused when a side's group takes none of the codings under its name in
+# the codes and files compared. The hint, after the semicolon, is offered
+# only where the other group would leave no side empty.
+COMPARE_GROUP_EMPTY = {
+    "dictated": (
+        "{label} '{name}' has text codings in the codes and files "
+        "compared, but none marked as dictated. To compare every coding "
+        'under the name, set ai_group to "all"{hint}.'),
+    "ai_assisted": (
+        "{label} '{name}' has text codings in the codes and files "
+        "compared, but none that are not marked as dictated. To compare "
+        'every coding under the name, set ai_group to "all"{hint}.'),
+}
+COMPARE_GROUP_EMPTY_HINT = {
+    "dictated": '; to compare those not marked as dictated, to "ai_assisted"',
+    "ai_assisted": '; to compare those marked as dictated, to "dictated"',
+}
+COMPARE_LEFT_OUT_NOTE = (
+    "{count} coding(s) under '{name}' in the codes and files compared "
+    "{kind} marked as dictated and were left out, since under an AI coder "
+    "name the two kinds are compared apart (codings_left_out). To compare "
+    'every coding under the name, call again with ai_group "all"{hint}.')
+COMPARE_LEFT_OUT_KIND = {"ai_assisted": "are", "dictated": "are not"}
+COMPARE_LEFT_OUT_HINT = '; to compare those instead, with "{other}"'
+_COMPARE_NOT_INDEPENDENT = (
+    "The assistant may have read each file with read_file_with_codings "
+    "before suggesting, which gives it every visible coder's codings. The "
+    "agreement is not between independent coders; do not report it as "
+    "intercoder reliability.")
+# Given when a side is an AI coder name, by its group ("dictated" has
+# COMPARE_DICTATED_NOTE instead)
+COMPARE_AI_NOTE = {
+    "ai_assisted": (
+        "Under an AI coder name, the codings compared are those not marked "
+        "as dictated: as Exegete writes them, the suggestions the person "
+        "approved (and perhaps edited), and any the person dictated before "
+        "Exegete marked such codings. " + _COMPARE_NOT_INDEPENDENT),
+    "all": (
+        "Everything under an AI coder name is compared: the suggestions the "
+        "person approved (and perhaps edited) and any codings marked as "
+        "dictated. " + _COMPARE_NOT_INDEPENDENT),
+}
+COMPARE_DICTATED_NOTE = (
+    "Codings marked as dictated are compared: the assistant reported that "
+    "the person named each passage and code, in a conversation the "
+    "assistant shaped, and they carry the AI coder name because they were "
+    "written through it. Against a coder's own codings they show one "
+    "judgement reached two ways only if that coder is the person who "
+    "dictated them. The agreement is not between independent coders; do "
+    "not report it as intercoder reliability.")
+# After SAME_CODER_OVERLAP_NOTE when codings were left out
+QUALCODER_WHOLE_NAMES_NOTE = (
+    "These values take in every coding under each name, the codings this "
+    "comparison left out included, as QualCoder's report reads a name.")
+# Where the project's AI coder names are not all known (the file
+# damaged, its list of earlier names unreadable, or a read that raises),
+# no group is applied, in the family of AI_SHARE_NOT_GIVEN
+COMPARE_GROUPS_NOT_APPLIED = (
+    "No group was applied: this project's AI coder name file ({file} in "
+    "the project folder) {damage}, so not every AI coder name this project "
+    "has used is known, and a group could be applied to one name and not "
+    'to another. Every coding under each name is compared (group_a and '
+    'group_b are "all").')
+COMPARE_GROUP_NAMES_NOT_ALL_KNOWN = (
+    'ai_group "{group}" cannot be applied: this project\'s AI coder name '
+    "file ({file} in the project folder) {damage}, so not every AI coder "
+    "name this project has used is known, and the group could be applied "
+    "to one name and not to another. Leave ai_group out, or set it to "
+    '"all", to compare every coding under each name.')
+
 
 COMPARE_CODERS_DESCRIPTION = """Compare two coders' text coding, code by code (read-only).
 
@@ -3271,15 +3351,22 @@ It gives how much of each file each coder coded with a code, how much
 they agreed, and two agreement coefficients: the statistics of
 QualCoder's Coder comparison dialogs, in one tool.
 
-Comparing a person with the AI: the AI's codings in the
-project are the suggestions the person approved (and perhaps edited),
-so their agreement partly counts the person's own judgement twice,
-and the suggestions they rejected are not in the project at all. The
-assistant that suggested them may also have read each file with
-read_file_with_codings first, which shows every visible coder's
-codings, the person's included unless their coder was hidden. Such a
-comparison is not intercoder reliability between independent coders;
-say so whenever you report it.
+Comparing a person with the AI: the codings under the AI coder name
+are of two kinds, compared apart unless ai_group is "all". Those not
+marked as dictated (ai_assisted, the default) are, as Exegete writes
+them, suggestions the person approved (and perhaps edited), so their
+agreement with the person's own codings partly counts the person's
+judgement twice, and the suggestions they rejected are not in the
+project at all. Those marked as dictated are passages and codes the
+assistant reported the person named, in a conversation it shaped:
+against a coder's own codings they show one judgement reached two ways
+only if that coder is the person who dictated them. The assistant may
+also have read each file with read_file_with_codings first, which
+shows every visible coder's codings. Such a comparison is not
+intercoder reliability between independent coders; say so whenever
+you report it. It shows where two ways of coding the same text meet
+and part, for the person to look at and discuss, not which of them is
+right.
 
 Two kappas, both always present, because they answer different
 questions and QualCoder's own column is not the textbook statistic.
@@ -3310,6 +3397,11 @@ never a string in a number's place.
 Args:
     coder_a: First coder's name (exact, after trimming spaces)
     coder_b: Second coder's name; give both or neither
+    ai_group: For a coder who is one of this project's AI coder names:
+            "ai_assisted" (codings not marked as dictated, the default),
+            "dictated" (those marked as dictated) or "all"; the codings
+            left out are counted. Other coders are compared with all
+            their codings
     code_ids: Restrict to these codes (at most 200)
     file_ids: Restrict to these text files (at most 500)
     case_ids: Restrict to the files linked to these cases
@@ -3326,7 +3418,7 @@ Returns:
     and the method texts that say exactly what each number means
 
 Example:
-    "Compare my coding with the AI's for the Stress code"
+    "Compare my coding with the approved suggestions"
 """
 
 

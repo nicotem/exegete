@@ -952,7 +952,9 @@ class TestComparingCodersSaysWhatItCannotShow:
              "coded_by": "AI Coding Assistant"}]
         assert out["files_coded_by_neither"] == 0
         assert any("not a decision" in n for n in out["notes"])
-        ai_note = next(n for n in out["notes"] if "One coder is the AI" in n)
+        # (v0.15.5: the note on an AI coder name's side opens with it)
+        ai_note = next(n for n in out["notes"]
+                       if n.startswith("Under an AI coder name"))
         assert "the suggestions the person approved" in ai_note
         assert "every visible coder's codings" in ai_note
         # the warning with its negation: the phrase alone would hold a

@@ -120,7 +120,7 @@
     "brief_characters": 38451,
     "opening_text_characters": 2045,
     "tool_count": 80,
-    "tool_definitions_characters": 221874,
+    "tool_definitions_characters": 222766,
     "tools": {
       "add_annotation": {
         "definition_characters": 2177,
@@ -143,8 +143,8 @@
         "description_characters": 750
       },
       "compare_coders": {
-        "definition_characters": 4252,
-        "description_characters": 3181
+        "definition_characters": 5144,
+        "description_characters": 3952
       },
       "copy_project_to_workspace": {
         "definition_characters": 3029,

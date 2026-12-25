@@ -258,9 +258,11 @@ def walked_project(long_file):
 # must find (fix round 1).
 REACHED_IN_A_STATE = {
     # (v0.15.5, the session's words: the files are read fresh or with
-    # their codings, as agreed, so the assistant may have read them so)
+    # their codings, as agreed, so the assistant may have read them so;
+    # and the groups: the words open a sentence of the note on an AI
+    # coder name's side)
     "compare_coders, one coder the AI": (
-        "the assistant may have read each file with "
+        "The assistant may have read each file with "
         "read_file_with_codings before suggesting"),
     "get_project_summary": "read_file_with_codings says more for each.",
     "record_suggestions, a scope that cannot be read": (

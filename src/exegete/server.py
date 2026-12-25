@@ -423,6 +423,18 @@ from .texts import (
     COMPARISON_METHOD,
     HIDDEN_COMPARISON_REFUSAL,
     COMPARISON_VISIBILITY_UNREADABLE,
+    COMPARE_GROUP_VALUE,
+    COMPARE_GROUP_NOT_AI,
+    COMPARE_GROUP_EMPTY,
+    COMPARE_GROUP_EMPTY_HINT,
+    COMPARE_LEFT_OUT_NOTE,
+    COMPARE_LEFT_OUT_KIND,
+    COMPARE_LEFT_OUT_HINT,
+    COMPARE_AI_NOTE,
+    COMPARE_DICTATED_NOTE,
+    QUALCODER_WHOLE_NAMES_NOTE,
+    COMPARE_GROUPS_NOT_APPLIED,
+    COMPARE_GROUP_NAMES_NOT_ALL_KNOWN,
     DICTATION_INSTRUCTION,
     CONTEXT_STALE_NOTE,
     CONTEXT_NOT_SHOWN_NOTE,
@@ -8167,6 +8179,138 @@ def _differing_passages_total(per_code: Sequence[Dict[str, Any]]) -> int:
     return sum(entry["differing_passages"] for entry in per_code)
 
 
+# compare_coders' groups (v0.15.5): under one of the project's AI coder
+# names, the codings marked as dictated (DICTATED_MARKS) and the rest are
+# compared apart, as ai_group chooses; "all" takes every coding under the
+# name, as before. Every other coder is compared with all its codings.
+AI_GROUPS = ("ai_assisted", "dictated", "all")
+AI_GROUP_DEFAULT = "ai_assisted"
+_SIDES = ("a", "b")
+
+
+def _comparison_groups(coders: Sequence[str], ai_group: Optional[str],
+                       ai_names: Sequence[str],
+                       names_known: bool) -> Tuple[str, str]:
+    """Each side's group: ai_group, or AI_GROUP_DEFAULT when it is left
+    out, for a coder that is one of the project's AI coder names, so with
+    two of them one value applies to both; "all" for every other coder,
+    and for every coder where the names are not all known."""
+    group = ai_group or AI_GROUP_DEFAULT
+    first, second = (group if names_known and coder in ai_names else "all"
+                     for coder in coders)
+    return first, second
+
+
+def _group_argument_refusal(ai_group: Optional[str], unknown: Optional[str],
+                            file_name: str, coders: Sequence[str],
+                            ai_names: Sequence[str], eligible: List[str],
+                            listed_hidden: bool,
+                            hidden_clause: str) -> Optional[str]:
+    """The refusals of ai_group once the coders are known: where the AI
+    coder names are not all known, any group but "all"; where they are,
+    ai_group given though neither coder is one of them, the listing
+    naming those among the coders the caller may name, as the other
+    listings do."""
+    if ai_group is None:
+        return None
+    if unknown is not None:
+        if ai_group == "all":
+            return None
+        return COMPARE_GROUP_NAMES_NOT_ALL_KNOWN.format(
+            group=ai_group, file=file_name,
+            damage=CODER_NAME_AI_FILE_DAMAGE[unknown][0])
+    if any(coder in ai_names for coder in coders):
+        return None
+    listed = [name for name in eligible if name in ai_names]
+    return COMPARE_GROUP_NOT_AI.format(
+        coder_a=coders[0], coder_b=coders[1],
+        scope=_listing_scope(listed_hidden),
+        names=_coder_listing(listed) if listed else "none",
+        hidden_clause=hidden_clause)
+
+
+def _taken_counts(spans: Dict[Any, Dict[str, List[List[int]]]]
+                  ) -> Dict[str, int]:
+    """How many codings each side took, from comparison_spans' rows."""
+    return {side: sum(len(entry[side]) for entry in spans.values())
+            for side in _SIDES}
+
+
+def _other_group_serves(groups: Sequence[str], taken: Dict[str, int],
+                        left_out: Dict[str, int]) -> bool:
+    """Whether the other of "ai_assisted" and "dictated" would leave no
+    side empty. Under it a side takes what it now leaves out, so a side
+    that takes codings now and leaves none out would be refused."""
+    return not any(group != "all" and taken[side] and not left_out[side]
+                   for group, side in zip(groups, _SIDES))
+
+
+def _group_empty_refusal(spans: Dict[Any, Dict[str, List[List[int]]]],
+                         left_out: Dict[str, int], groups: Sequence[str],
+                         coders: Sequence[str]) -> Optional[str]:
+    """COMPARE_GROUP_EMPTY, decided from the spans' own rows: refused when
+    a side's group takes none of the codings its name has in the codes
+    and files compared, naming the first such side. A name with none
+    there is compared, with zeros."""
+    taken = _taken_counts(spans)
+    for index, side in enumerate(_SIDES):
+        group = groups[index]
+        if group != "all" and not taken[side] and left_out[side]:
+            hint = (COMPARE_GROUP_EMPTY_HINT[group]
+                    if _other_group_serves(groups, taken, left_out) else "")
+            return COMPARE_GROUP_EMPTY[group].format(
+                label=f"coder_{side}", name=coders[index], hint=hint)
+    return None
+
+
+def _left_out_notes(spans: Dict[Any, Dict[str, List[List[int]]]],
+                    left_out: Dict[str, int], groups: Sequence[str],
+                    coders: Sequence[str]) -> List[str]:
+    """COMPARE_LEFT_OUT_NOTE for each side that left codings out, its
+    hint offered as COMPARE_GROUP_EMPTY's is."""
+    serves = _other_group_serves(groups, _taken_counts(spans), left_out)
+    notes = []
+    for index, side in enumerate(_SIDES):
+        group = groups[index]
+        if not left_out[side]:
+            continue
+        other = "dictated" if group == "ai_assisted" else "ai_assisted"
+        notes.append(COMPARE_LEFT_OUT_NOTE.format(
+            count=left_out[side], name=coders[index],
+            kind=COMPARE_LEFT_OUT_KIND[group],
+            hint=COMPARE_LEFT_OUT_HINT.format(other=other) if serves
+            else ""))
+    return notes
+
+
+def _ai_side_note(coders: Sequence[str], groups: Sequence[str],
+                  ai_names: Sequence[str]) -> Optional[str]:
+    """The note when a side is one of the project's AI coder names, by
+    that side's group: COMPARE_DICTATED_NOTE for "dictated", otherwise
+    COMPARE_AI_NOTE in the group's form."""
+    for coder, group in zip(coders, groups):
+        if _coder_role(coder, ai_names) == "ai_this_server":
+            if group == "dictated":
+                return COMPARE_DICTATED_NOTE
+            return COMPARE_AI_NOTE[group]
+    return None
+
+
+def _clip_to_text(raw: Dict[str, List[List[int]]],
+                  whole_a: List[List[int]], whole_b: List[List[int]],
+                  length: int) -> int:
+    """Clip every coding under the two names in one code and file to the
+    file's text, before anything reads them, and return how many of the
+    codings the sides took reached beyond it. A side's pairs are the same
+    lists as in its name's whole list, so they are clipped with it."""
+    clipped = sum(1 for side in _SIDES for pair in raw[side]
+                  if pair[1] > length or pair[0] < 0)
+    for pair in whole_a + whole_b:
+        pair[0] = max(0, min(pair[0], length))
+        pair[1] = max(0, min(pair[1], length))
+    return clipped
+
+
 @mcp.tool(annotations=TOOL_READS)
 @_tool_guard
 @_with_description(texts.COMPARE_CODERS_DESCRIPTION)
@@ -8177,9 +8321,11 @@ def compare_coders(coder_a: Optional[str] = None,
                    case_ids: Optional[List[int]] = None,
                    include_subcodes: bool = False,
                    per_file: bool = False,
-                   allow_hidden_coder: bool = False) -> str:
+                   allow_hidden_coder: bool = False,
+                   ai_group: Optional[str] = None) -> str:
+    if ai_group is not None and ai_group not in AI_GROUPS:
+        return json.dumps({"error": COMPARE_GROUP_VALUE})
     db_ = get_db()
-    ai_names = _ai_names_for_project()
 
     # --- the two coders -------------------------------------------------
     if (coder_a is None) != (coder_b is None):
@@ -8258,6 +8404,16 @@ def compare_coders(coder_a: Optional[str] = None,
                 f"{_coder_listing(eligible)}"
                 f"{hidden_clause}.")})
 
+    # --- the groups (v0.15.5) -------------------------------------------
+    ai_names, unknown, sidecar = _ai_names_for_comparison()
+    refusal = _group_argument_refusal(
+        ai_group, unknown, sidecar.path.name, (coder_a, coder_b), ai_names,
+        eligible, listed_hidden, hidden_clause)
+    if refusal is not None:
+        return json.dumps({"error": refusal})
+    groups = _comparison_groups((coder_a, coder_b), ai_group, ai_names,
+                                names_known=unknown is None)
+
     # --- the scope ------------------------------------------------------
     try:
         codes_requested = _validate_id_list(
@@ -8313,9 +8469,14 @@ def compare_coders(coder_a: Optional[str] = None,
             f"rows; the maximum is {MAX_LIMIT}. Narrow the request with "
             f"code_ids, file_ids or case_ids.")})
 
-    spans = db_.comparison_spans(coder_a, coder_b,
-                                 [c["code_id"] for c in codes],
-                                 file_ids_in_scope)
+    spans, left_out = db_.comparison_spans(coder_a, coder_b,
+                                           [c["code_id"] for c in codes],
+                                           file_ids_in_scope, groups=groups)
+    refusal = _group_empty_refusal(spans, left_out, groups,
+                                   (coder_a, coder_b))
+    if refusal is not None:
+        return json.dumps({"error": refusal})
+    any_left_out = bool(left_out["a"] or left_out["b"])
 
     per_code: List[Dict[str, Any]] = []
     pooled_totals = {"characters": 0, "coded_a": 0, "coded_b": 0, "both": 0}
@@ -8336,17 +8497,14 @@ def compare_coders(coder_a: Optional[str] = None,
             fid = file_info["file_id"]
             length = file_info["characters"]
             raw = spans.get((cid, fid), {"a": [], "b": []})
-            clipped = []
-            for side in ("a", "b"):
-                for pair in raw[side]:
-                    if pair[1] > length or pair[0] < 0:
-                        clipped.append(1)
-                    pair[0] = max(0, min(pair[0], length))
-                    pair[1] = max(0, min(pair[1], length))
-            clipped_total += len(clipped)
-            if db_._has_same_coder_overlap(raw["a"]):
+            # Every coding under each name, the sides' and those they left
+            # out: QualCoder's figures read a name whole
+            whole_a = raw.get("whole_a", raw["a"])
+            whole_b = raw.get("whole_b", raw["b"])
+            clipped_total += _clip_to_text(raw, whole_a, whole_b, length)
+            if db_._has_same_coder_overlap(whole_a):
                 overlap_a.append(fid)
-            if db_._has_same_coder_overlap(raw["b"]):
+            if db_._has_same_coder_overlap(whole_b):
                 overlap_b.append(fid)
             merged_a = db_._merge_spans(raw["a"])
             merged_b = db_._merge_spans(raw["b"])
@@ -8356,11 +8514,11 @@ def compare_coders(coder_a: Optional[str] = None,
             differing = len(db_._differing_passages(merged_a, merged_b))
             if coded_a or coded_b:
                 files_with_codings += 1
-                if fid in overlap_a or fid in overlap_b:
-                    overlap_pairs.append({
-                        "file_id": fid,
-                        "values": qualcoder_report_values(length, raw["a"],
-                                                          raw["b"])})
+            if fid in overlap_a or fid in overlap_b:
+                overlap_pairs.append({
+                    "file_id": fid,
+                    "values": qualcoder_report_values(length, whole_a,
+                                                      whole_b)})
             totals["coded_a"] += coded_a
             totals["coded_b"] += coded_b
             totals["both"] += both
@@ -8403,8 +8561,9 @@ def compare_coders(coder_a: Optional[str] = None,
                     combined = {k: values.get(k) for k in combined}
                 entry["qualcoder_report_values"] = combined
                 entry["qualcoder_report_values"]["per_file"] = overlap_pairs
-                entry["qualcoder_report_values"]["note"] = \
-                    SAME_CODER_OVERLAP_NOTE
+                entry["qualcoder_report_values"]["note"] = (
+                    SAME_CODER_OVERLAP_NOTE + " " + QUALCODER_WHOLE_NAMES_NOTE
+                    if any_left_out else SAME_CODER_OVERLAP_NOTE)
         per_code.append(entry)
 
         if totals["coded_a"] or totals["coded_b"]:
@@ -8457,13 +8616,13 @@ def compare_coders(coder_a: Optional[str] = None,
     # Files where only one of the two has any text coding, of any code:
     # there every character is a "no" for the other, who may never have
     # coded the file (a character not coded is not a decision)
-    coded_in = db_.files_with_text_codings_by([coder_a, coder_b],
-                                              file_ids_in_scope)
+    coded_in = db_.files_with_text_codings_by(
+        [(coder_a, groups[0]), (coder_b, groups[1])], file_ids_in_scope)
     one_only: List[Dict[str, Any]] = []
     coded_by_neither = 0
     for file_info in files:
         fid = file_info["file_id"]
-        in_a, in_b = fid in coded_in[coder_a], fid in coded_in[coder_b]
+        in_a, in_b = fid in coded_in[0], fid in coded_in[1]
         if in_a != in_b:
             one_only.append({"file_id": fid,
                              "file_name": file_info["file_name"],
@@ -8471,17 +8630,21 @@ def compare_coders(coder_a: Optional[str] = None,
         elif not in_a:
             coded_by_neither += 1
 
-    sidecar = read_sidecar(_current_project_folder())
     result: Dict[str, Any] = {
         "coder_a": coder_a,
         "coder_b": coder_b,
+        "group_a": groups[0],
+        "group_b": groups[1],
         "coder_roles": {coder_a: _coder_role(coder_a, ai_names),
                         coder_b: _coder_role(coder_b, ai_names)},
         "coder_roles_note": (
             "Labels, not facts about who typed: ai_this_server means the "
-            "name is one this project's AI work is or was stored under, "
-            "known_ai_assistant is the name QualCoder 4.0's own assistant "
-            "writes under, and human_or_unknown is everything else."),
+            "name is one that this project keeps, or kept, for what was "
+            "written through the assistant, which says nothing of whose "
+            "judgement it was (group_a and group_b say which of its "
+            "codings are compared); known_ai_assistant is the name "
+            "QualCoder 4.0's own assistant writes under, and "
+            "human_or_unknown is everything else."),
         "ai_coder_name": sidecar.name,
         "ai_coder_name_source": ("project" if sidecar.is_set else "unset"),
         "unit_of_analysis": UNIT_OF_ANALYSIS,
@@ -8501,6 +8664,9 @@ def compare_coders(coder_a: Optional[str] = None,
         "overall": overall,
         "files_coded_by_one_coder_only": one_only[:50],
         "files_coded_by_neither": coded_by_neither,
+        **({"codings_left_out": {"coder_a": left_out["a"],
+                                 "coder_b": left_out["b"]}}
+           if any_left_out else {}),
         "notes": [],
     }
     if len(one_only) > 50:
@@ -8512,15 +8678,15 @@ def compare_coders(coder_a: Optional[str] = None,
             f"character there counts as 'not coded' for the other, who may "
             f"never have coded the file: that is not a decision. Narrow "
             f"file_ids to the files both coders worked on.")
-    if _coder_role(coder_a, ai_names) == "ai_this_server" or \
-            _coder_role(coder_b, ai_names) == "ai_this_server":
-        result["notes"].append(
-            "One coder is the AI: its codings are the suggestions "
-            "the person approved (and perhaps edited), and the assistant "
-            "may have read each file with read_file_with_codings before "
-            "suggesting, which gives it every visible coder's codings. The "
-            "agreement is not between independent coders; do not report it "
-            "as intercoder reliability.")
+    ai_note = _ai_side_note((coder_a, coder_b), groups, ai_names)
+    if ai_note is not None:
+        result["notes"].append(ai_note)
+    result["notes"].extend(_left_out_notes(spans, left_out, groups,
+                                           (coder_a, coder_b)))
+    if unknown is not None:
+        result["notes"].append(COMPARE_GROUPS_NOT_APPLIED.format(
+            file=sidecar.path.name,
+            damage=CODER_NAME_AI_FILE_DAMAGE[unknown][0]))
     if clipped_total:
         result["notes"].append(
             f"{clipped_total} coding(s) reach beyond the end of their "
@@ -15577,19 +15743,31 @@ def explain_ai_coding_tools(tool_name: Optional[str] = None) -> str:
                              "widening the search until something turns "
                              "up.",
             "comparing_coders": "compare_coders reports how much two coders' "
-                                "text coding agrees, per code. It can "
-                                "compare a person with the AI, or two models "
-                                "the project has used, but a person with the "
-                                "AI is not two independent coders: the AI's "
-                                "codings in the project are the suggestions "
-                                "the person approved (the ones they kept, "
-                                "perhaps edited), and the assistant may "
-                                "have read each file with "
-                                "read_file_with_codings before suggesting, "
-                                "which gives it every visible coder's codings, "
-                                "so "
-                                "never report that agreement as intercoder "
-                                "reliability. A character a coder did not "
+                                "text coding agrees, per code. Unless the "
+                                "researcher asks otherwise, it compares "
+                                "their hand codings (made by hand under "
+                                "their own name, in any software) with the "
+                                "approved suggestions: the codings under "
+                                "the AI coder name not marked as dictated, "
+                                "which, as Exegete writes them, are "
+                                "suggestions the person approved, perhaps "
+                                "edited. On request, with ai_group, it "
+                                "compares them with the codings marked as "
+                                "dictated (passages and codes the assistant "
+                                "reported the person named, in a "
+                                "conversation it shaped) or with everything "
+                                "under the AI coder name together; it can "
+                                "also compare two models the project has "
+                                "used. None of these is two independent "
+                                "coders, and the assistant may have read "
+                                "each file with read_file_with_codings "
+                                "before suggesting, which gives it every "
+                                "visible coder's codings, so never report "
+                                "that agreement as intercoder reliability; "
+                                "it shows where two ways of coding the same "
+                                "text meet and part, for the researcher to "
+                                "look at and discuss. "
+                                "A character a coder did not "
                                 "code is not a decision: in a file that coder "
                                 "never coded it only means they did not code "
                                 "there, so narrow the scope to the files both "
@@ -17527,6 +17705,29 @@ def _ai_names_for_counts() -> Tuple[List[str], Optional[str]]:
         kind = "unreadable"
     return [], AI_SHARE_NOT_GIVEN.format(
         file=file_name, damage=CODER_NAME_AI_FILE_DAMAGE[kind][0])
+
+
+def _ai_names_for_comparison() -> Tuple[List[str], Optional[str], Any]:
+    """compare_coders' one read of the AI coder name file (v0.15.5).
+
+    From that read come the project's AI coder names
+    (ai_coder_names_for_project, from that state), which decide the
+    groups, coder_roles, the AI note and COMPARE_GROUP_NOT_AI's listing;
+    whether they are all known (_ai_names_unknown: None, or the damage's
+    kind); and the read itself, whose name, state and file the answer
+    gives. Anything raising after the read counts as "unreadable", the
+    names then being the built-in default, as _ai_names_for_project
+    gives them. Where the names are not all known they are given as far
+    as they are known, and no group is applied.
+    """
+    folder = _current_project_folder()
+    sidecar = read_sidecar(folder)
+    try:
+        unknown = _ai_names_unknown(sidecar)
+        names = list(ai_coder_names_for_project(folder, state=sidecar))
+    except Exception:                                   # noqa: BLE001
+        return [DEFAULT_AI_CODER_NAME], "unreadable", sidecar
+    return names, unknown, sidecar
 
 
 def _listed_ai_names(db_, coder: Optional[str],

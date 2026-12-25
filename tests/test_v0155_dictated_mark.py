@@ -70,7 +70,8 @@ What this file pins, after the design's tests 1 to 17:
     two overlapping spans of one case: each part counts a coding once,
     classed as get_coding_frequencies classes it.
 17. The two CSV exports and get_project_summary, byte for byte as
-    without the share.
+    without the share; and the changelog names the answers that list
+    ai_coder_names.
 
 The tests pin facts and refusals; the served sentences are read from
 texts.py, except the apply's sentences for a batch without codings
@@ -84,6 +85,7 @@ test says otherwise; test 8 reads its SQL on a project in QualCoder
 
 import asyncio
 import json
+import re
 import sqlite3
 import xml.etree.ElementTree as ET
 import zipfile
@@ -1540,3 +1542,54 @@ class TestTheShareStaysOutOfTheExports:
         for text in (*[data.decode("utf-8") for data in now[0].values()],
                      now[1]):
             assert "ai_assisted" not in text and "ai_coder_names" not in text
+
+
+# Part 5's changelog fragment, or CHANGELOG.md once the release is
+# assembled and the fragments deleted
+FRAGMENT = (Path(__file__).resolve().parent.parent / "changelog.d"
+            / "dictated-mark-5.md")
+# The four count tools, each with the arguments it needs
+COUNT_TOOLS = {"get_coding_frequencies": {}, "get_case_code_matrix": {},
+               "get_codes_by_case": {"case_id": 1},
+               "get_cases_by_code": {"code_id": 1}}
+
+
+def said_of_the_names(path):
+    """Each sentence of `path` that names `ai_coder_names`, with the count
+    tools its list item names: each item's lines joined, then split after
+    a full stop or a semicolon."""
+    found = []
+    for paragraph in re.split(r"\n\s*\n", path.read_text(encoding="utf-8")):
+        for part in re.split(r"\n(?=- )", paragraph):
+            joined = re.sub(r"\s*\n\s*", " ", part.strip())
+            tools = {tool for tool in COUNT_TOOLS if f"`{tool}`" in joined}
+            found += [(sentence, tools)
+                      for sentence in re.split(r"(?<=[.;])\s+", joined)
+                      if "`ai_coder_names`" in sentence]
+    return found
+
+
+class TestWhatTheChangelogSaysOfTheNames:
+
+    def test_it_names_the_answers_that_list_the_names(self, shared):
+        """Each sentence of the changelog on ai_coder_names names only
+        answers that carry it, a sentence that names no tool speaking of
+        every tool its item names; and none calls them the names counted,
+        since with a coder argument the list is whole."""
+        hide(shared)
+        carrying = {tool for tool, args in COUNT_TOOLS.items()
+                    if '"ai_coder_names"' in call(tool, **args)}
+        assert carrying == {"get_coding_frequencies", "get_case_code_matrix"}
+        # a coder argument: none of the names' codings counted, all listed
+        answer = frequencies(coder="TestCoder")
+        assert answer["total_ai_assisted"] == answer["total_dictated"] == 0
+        assert answer["ai_coder_names"] == ALL_AI_NAMES
+        said = said_of_the_names(
+            FRAGMENT if FRAGMENT.exists()
+            else FRAGMENT.parent.parent / "CHANGELOG.md")
+        assert said
+        for sentence, tools in said:
+            named = {tool for tool in COUNT_TOOLS
+                     if f"`{tool}`" in sentence} or tools
+            assert named and named <= carrying, sentence
+            assert not re.search(r"\bcounted\b", sentence), sentence

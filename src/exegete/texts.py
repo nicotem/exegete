@@ -2017,11 +2017,13 @@ CODER_NAME_NEW_WORK_UNCHECKED_WARNING = (
 # the tag 4.0), so "hidden there too" would not be true.
 CODER_NAME_NEW_HIDDEN_WARNING = (
     "\"{new}\" is marked hidden in this project's coder list, so the "
-    "researcher's own codings would be hidden in Exegete's default reads.")
+    "codings the researcher makes themselves would be hidden in Exegete's "
+    "default reads.")
 CODER_NAME_TAKES_HIDDEN_WARNING = (
     "\"{new}\" would be hidden in this project's coder list after the "
     "change, because the entry it takes over is marked hidden, so the "
-    "researcher's own codings would be hidden in Exegete's default reads.")
+    "codings the researcher makes themselves would be hidden in Exegete's "
+    "default reads.")
 CODER_NAME_HIDDEN_UNCHECKED_END = (
     ", so whether the new name is hidden could not be checked.")
 CODER_NAME_CORRECTED_NOTE = (
@@ -7514,11 +7516,11 @@ Args:
 # the tag 4.0); in Exegete, set_project_coder_name corrects it while
 # nothing is recorded under it (v0.15.0).
 CODER_NAME_ASK = (
-    "Ask the researcher what name their own codings should carry; if they "
-    "use QualCoder, the name in its settings (\"Current coder\"), exactly "
-    "as there; if not, any name they choose. Call again with it as "
-    "coder_name. It is the researcher's own name for the codings they make "
-    "themselves, not the one you write under, and must never be guessed. "
+    "Ask the researcher what name the codings they make themselves should "
+    "carry; if they use QualCoder, the name in its settings (\"Current "
+    "coder\"), exactly as there; if not, any name they choose. Call again "
+    "with it as coder_name. It is the researcher's own name, not the one "
+    "you write under, and must never be guessed. "
     "The name can be corrected later "
     "with set_project_coder_name only while nothing is recorded under it, "
     "so ask for the name as they want it to stay. If they do not know it "

@@ -159,9 +159,12 @@ class TestTheAnswers:
     def test_create_project_asks_for_the_researchers_own_name(self):
         answer = json.loads(server.create_project("Study"))
         assert answer["action_required"] == "ask_researcher_coder_name"
-        assert ("It is the researcher's own name for the codings they make "
-                "themselves, not the one you write under, and must never be "
-                "guessed.") in answer["error"]
+        # as corrected after part 4 (the lead, 25 December)
+        assert answer["error"].startswith(
+            "Ask the researcher what name the codings they make themselves "
+            "should carry;")
+        assert ("It is the researcher's own name, not the one you write "
+                "under, and must never be guessed.") in answer["error"]
 
 
 class TestTheSettingsFileRefusals:

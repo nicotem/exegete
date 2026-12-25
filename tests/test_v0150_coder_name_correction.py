@@ -791,12 +791,12 @@ WORK_UNDER_NEW = (
 # says it would be hidden in QualCoder, which shows its current coder)
 HIDDEN = {
     "new": (f"\"{NEW}\" is marked hidden in this project's coder list, so "
-            f"the researcher's own codings would be hidden in Exegete's "
-            f"default reads."),
+            f"the codings the researcher makes themselves would be hidden "
+            f"in Exegete's default reads."),
     "old": (f"\"{NEW}\" would be hidden in this project's coder list after "
             f"the change, because the entry it takes over is marked hidden, "
-            f"so the researcher's own codings would be hidden in Exegete's "
-            f"default reads."),
+            f"so the codings the researcher makes themselves would be "
+            f"hidden in Exegete's default reads."),
 }
 
 

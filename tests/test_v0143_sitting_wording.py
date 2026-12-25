@@ -108,9 +108,11 @@ class TestTheCoderNameQuestion:
 
     def test_the_question_does_not_presume_qualcoder(self):
         text = json.loads(server.create_project("Study"))["error"]
+        # v0.15.5: "the codings they make themselves" (corrected after
+        # the review of the words on the AI coder name)
         assert text.startswith(
-            "Ask the researcher what name their own codings should carry; "
-            "if they use QualCoder, the name in its settings "
+            "Ask the researcher what name the codings they make themselves "
+            "should carry; if they use QualCoder, the name in its settings "
             '("Current coder"), exactly as there; if not, any name they '
             "choose."), text
         # A researcher without QualCoder chooses a name; the flag is for
@@ -139,7 +141,10 @@ class TestTheCoderNameQuestion:
         d = _flat(_descriptions()["create_project"])
         # v0.15.0: the question is the one the answer gives, when the
         # researcher's own coder name is not in Exegete's settings
-        # (tests/test_v0150_coder_name_settings.py pins the paragraph)
+        # (tests/test_v0150_coder_name_settings.py pins the paragraph).
+        # v0.15.5: the answer's question says "the codings they make
+        # themselves"; the description keeps these words, so that nothing
+        # sent with every request grows
         assert ("the answer gives the question to ask: what name their own "
                 "codings should carry; if they use QualCoder, the "
                 'name in its settings ("Current coder"), exactly as there; '

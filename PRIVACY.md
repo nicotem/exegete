@@ -1511,24 +1511,24 @@ that approval yours.
 
 `compare_coders` reports how much two named coders' text coding agrees.
 Its result carries counts, percentages, two agreement coefficients, and
-the name of each code and of its category. It also gives the names of
-the files in scope that only one of the two coders coded, so that a
-reader knows where a "not coded" is not a decision. With
-`per_file=true`, it also names, under each code, every file either coder
-coded, and a file's name can hold a participant's name ("File names
-travel everywhere", in "Bringing documents in"). Nothing else about the
-coding is given: no coded text, no memo, no character positions, no file
-paths. This limits how much passes through the conversation ("How your
-data flows"). On a project that hides coders, naming a hidden coder is
+the name of each code and of its category. It also lists the files in
+scope that only one of the two coders coded, so that a reader knows
+where a "not coded" is not a decision. With `per_file=true`, it also
+names, under each code, every file either coder coded, and a file's name
+can hold a participant's name ("File names travel everywhere", in
+"Bringing documents in"). Whether a coding is marked as dictated is read
+from its memo inside the database. Nothing else about the coding is
+given: no coded text, no memo, no character positions, no file paths.
+This limits what passes through the conversation ("How your data
+flows"). On a project that hides coders, naming a hidden coder is
 refused unless you pass `allow_hidden_coder=true`. The refusal says only
-that a named coder is hidden, never which of the two, and never how many
-coders are hidden. Its other error messages, such as the one for a
-coder with no codings, list the coders it can compare. They name the
-visible coders and give the hidden ones as a count. With
-`allow_hidden_coder=true`, they name the hidden coders too, and say so.
-If Exegete cannot read which coders the project hides, the tool compares
-nothing and says so. The tool's log lines carry the number of codes and
-files, never a coder's name.
+that a named coder is hidden, never which of the two, nor how many are
+hidden. Its other error messages, such as the one for a coder with no
+codings, list the coders it can compare. They name the visible coders
+and give the hidden ones as a count; with `allow_hidden_coder=true`,
+they name them too, and say so. If Exegete cannot read which coders the
+project hides, it compares nothing and says so. Its log lines carry the
+number of codes and files, never a coder's name.
 
 ## Coder visibility: reading and writing hidden coders' work
 

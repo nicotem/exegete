@@ -3433,7 +3433,14 @@ Returns:
 # AI-ASSISTED CODING TOOLS (NEW CONVERSATIONAL WORKFLOW)
 # ============================================================================
 
-START_CODING_SESSION_DESCRIPTION = """Start an AI coding session for the files and codes the researcher named.
+# The instruction of a session for dictation (v0.15.5), offered only in
+# start_coding_session's description: a session whose instruction is this
+# phrase records only items recorded as dictated, and record_suggestions
+# refuses any other with DICTATION_SESSION_ONLY. server.py's
+# _is_dictation_instruction holds how an instruction is read as the phrase
+DICTATION_INSTRUCTION = "Codings the researcher dictates"
+
+START_CODING_SESSION_DESCRIPTION = f"""Start an AI coding session for the files and codes the researcher named.
 
 Before calling, ask the researcher three things and pass the answers
 as instruction:
@@ -3446,7 +3453,10 @@ as instruction:
 3. Whether a passage may carry more than one code; if so, a second
    code's reason says why both apply.
 If they are unsure, offer a short pilot on a few passages, then ask
-again.
+again. When the researcher dictates codings, naming each passage and
+its code, that answers these questions: pass
+"{DICTATION_INSTRUCTION}" as the instruction; such a session
+records only items with dictated set to true.
 
 It reads no file and returns no suggestion. It records the scope and
 the instruction, and returns the session id, the project memo's public
@@ -3827,6 +3837,14 @@ APPROVED_WHILE_LABELS_OFF = (
 DICTATED_NOT_BOOLEAN = (
     "dictated must be true or false: true only for a coding the "
     "researcher dictated")
+# An item not recorded as dictated in a session whose instruction is
+# DICTATION_INSTRUCTION (v0.15.5): refused under its index, that item
+# alone, so that the phrase is never a way round the three questions
+DICTATION_SESSION_ONLY = (
+    f"this session's instruction is \"{DICTATION_INSTRUCTION}\", so it "
+    "records only items with dictated set to true. For suggestions of your "
+    "own, start a session with the researcher's answers to the three "
+    "questions.")
 # A reason holding the line that marks a coding recorded as dictated
 # (v0.15.5), alone on one of its lines: refused at record, and at the
 # apply (a session file written by hand, or a reason recorded before),

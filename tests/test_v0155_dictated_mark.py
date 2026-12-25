@@ -52,6 +52,7 @@ test says otherwise; test 8 reads its SQL on a project in QualCoder
 4.0's format.
 """
 
+import asyncio
 import json
 import sqlite3
 import xml.etree.ElementTree as ET
@@ -72,7 +73,8 @@ from exegete.texts import (APPLY_JOURNAL_LINES, DICTATED_DUPLICATE,
                            DICTATED_MEMOS_BEGIN, DICTATED_MEMOS_LABELS_OFF,
                            DICTATED_MEMOS_LABELS_ON, DICTATED_NOT_BOOLEAN,
                            DICTATED_REVIEW_LINE, DICTATED_REVIEW_RECORDED,
-                           DICTATED_WRITTEN_LINE)
+                           DICTATED_WRITTEN_LINE, DICTATION_INSTRUCTION,
+                           DICTATION_SESSION_ONLY)
 
 from test_v014_coding_loop import (COPE, EXPLICIT, STRESSED,
                                    approve_and_apply, call, item, jcall,
@@ -777,3 +779,93 @@ class TestTheExports:
                                            "reason for Stress")
         [theirs] = [d for d in descriptions if "reason for Coping" in d]
         assert not any(is_dictated(part) for part in theirs.split("\n\n"))
+
+
+# =============================================================================
+# 13. THE SESSION FOR DICTATION (part 2)
+# =============================================================================
+
+PHRASE = DICTATION_INSTRUCTION
+# The phrase as a session's instruction may give it: as given, in other
+# letter case, with a final full stop, with white space around it, and in
+# straight and curly quotation marks with the full stop inside or outside
+AS_THE_PHRASE = [
+    PHRASE, PHRASE.upper(), PHRASE.lower(), PHRASE + ".",
+    "  " + PHRASE + " \n", "\t" + PHRASE + ".\r\n",
+    '"' + PHRASE + '"', '"' + PHRASE + '."', '"' + PHRASE + '".',
+    "'" + PHRASE + "'", "' " + PHRASE + ". '",
+    "\u201c" + PHRASE + "\u201d", "\u201c" + PHRASE + ".\u201d",
+    "\u201c" + PHRASE + "\u201d.", "\u2018" + PHRASE + "\u2019."]
+# Instructions that are not the phrase: words added, and others
+NOT_THE_PHRASE = [
+    PHRASE + ", and your own suggestions too",
+    "Codings the researcher dictates and the ones you suggest",
+    "Stress and coping; whole sentences; one code each",
+    "test"]
+
+
+def instruction_in_its_file(sid, value):
+    """The session's instruction written by hand in its file, the file
+    sealed again with this installation's key, as only a hand with that
+    key could."""
+    path = Path(session_file(sid))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["instruction"] = value
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    seal_session_file(path)
+
+
+class TestTheSessionForDictation:
+
+    @pytest.mark.parametrize("instruction", AS_THE_PHRASE)
+    def test_13_only_items_recorded_as_dictated_are_recorded(
+            self, setup_server, instruction):
+        sid = new_session(instruction=instruction)
+        out = record(sid, item(),                               # 0 absent
+                     item(COPE, "Coping", dictated=False),      # 1 false
+                     dictated(OPENING, "Stress"))               # 2 true
+        assert refusals(out) == {0: DICTATION_SESSION_ONLY,
+                                 1: DICTATION_SESSION_ONLY}
+        [kept] = loaded(sid).suggestions
+        assert kept.dictated is True and kept.segment_text == OPENING
+        assert guids_of(out) == [kept.guid]
+        # a call whose every item is refused leaves the file as it was
+        sid = new_session(instruction=instruction)
+        before = Path(session_file(sid)).read_bytes()
+        refused = record(sid, item())
+        assert refusals(refused) == {0: DICTATION_SESSION_ONLY}
+        assert Path(session_file(sid)).read_bytes() == before
+
+    @pytest.mark.parametrize("instruction", NOT_THE_PHRASE)
+    def test_13_any_other_instruction_takes_both(self, setup_server,
+                                                 instruction):
+        sid = new_session(instruction=instruction)
+        out = record(sid, item(), dictated(OPENING, "Stress"))
+        assert out["rejected"] == [] and out["recorded_count"] == 2
+
+    @pytest.mark.parametrize("value", [None, 7, ["x"]],
+                             ids=["null", "a-number", "a-list"])
+    def test_13_an_instruction_that_is_not_text_takes_both(
+            self, setup_server, value):
+        sid = new_session(instruction=PHRASE)
+        instruction_in_its_file(sid, value)
+        assert loaded(sid).instruction == value
+        out = record(sid, item(), dictated(OPENING, "Stress"))
+        assert out["rejected"] == [] and out["recorded_count"] == 2
+        assert loaded(sid).instruction == value
+
+    def test_13_the_phrase_as_the_description_offers_it(self, setup_server):
+        """start_coding_session's description gives the phrase in
+        quotation marks, and alone among the served descriptions; passed
+        as it shows it, it starts a session for dictation."""
+        quoted = f'"{PHRASE}"'
+        served = {t.name: t.description or "" for t in asyncio.run(
+            server.mcp.list_tools())}
+        assert quoted in " ".join(served["start_coding_session"].split())
+        assert [name for name, text in served.items()
+                if PHRASE.casefold() in " ".join(text.split()).casefold()
+                ] == ["start_coding_session"]
+        sid = new_session(instruction=quoted)
+        out = record(sid, item(), dictated(OPENING, "Stress"))
+        assert refusals(out) == {0: DICTATION_SESSION_ONLY}
+        assert out["recorded_count"] == 1

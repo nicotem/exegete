@@ -436,6 +436,8 @@ from .texts import (
     READING_MISSING,
     APPROVED_WHILE_LABELS_OFF,
     DICTATED_NOT_BOOLEAN,
+    DICTATION_INSTRUCTION,
+    DICTATION_SESSION_ONLY,
     DICTATED_MARK_IN_REASON,
     DICTATED_MARK_AT_APPLY,
     DICTATED_DUPLICATE,
@@ -9622,6 +9624,9 @@ def record_suggestions(
     # reading labels off, no reading is required and one given is set
     # aside, never stored
     labels_on = _labels_on()
+    # A session started for dictation (v0.15.5) records only items
+    # recorded as dictated
+    for_dictation = _is_dictation_instruction(session.instruction)
 
     removed_pending = session.remove_pending_suggestions() if replace else 0
 
@@ -9662,6 +9667,9 @@ def record_suggestions(
         dictated = item.get("dictated", False)
         if dictated is not True and dictated is not False:
             rejected.append({"index": idx, "reason": DICTATED_NOT_BOOLEAN})
+            continue
+        if for_dictation and dictated is not True:
+            rejected.append({"index": idx, "reason": DICTATION_SESSION_ONLY})
             continue
 
         # --- file ---
@@ -18007,6 +18015,33 @@ def _journal_instruction(instruction: Any) -> str:
     if not instruction.strip():
         return NO_INSTRUCTION
     return _without_lone_surrogates(instruction)
+
+
+# The quotation marks one pair of which is set aside around a session's
+# instruction (v0.15.5): straight or curly, double or single
+_INSTRUCTION_QUOTES = ("\"\u201c\u201d", "'\u2018\u2019")
+
+
+def _is_dictation_instruction(instruction: Any) -> bool:
+    """Whether a session's instruction is DICTATION_INSTRUCTION, the
+    phrase start_coding_session offers for a session that records only
+    items recorded as dictated (v0.15.5). An instruction that is not text
+    (a damaged or hand-made session file) is not the phrase. A text is
+    trimmed and one final full stop set aside; then one pair of quotation
+    marks around what is left, straight or curly, double or single, with
+    the white space and one final full stop inside them; what remains is
+    the phrase when it equals it, letter case set aside."""
+    if not isinstance(instruction, str):
+        return False
+    text = instruction.strip()
+    if text.endswith("."):
+        text = text[:-1]
+    if len(text) >= 2 and any(text[0] in marks and text[-1] in marks
+                              for marks in _INSTRUCTION_QUOTES):
+        text = text[1:-1].strip()
+        if text.endswith("."):
+            text = text[:-1]
+    return text.casefold() == DICTATION_INSTRUCTION.casefold()
 
 
 def _apply_journal_counts(to_write: Sequence[Any],

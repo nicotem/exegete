@@ -98,10 +98,11 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 
 import exegete.server as server
 import track5_helpers as H
-from exegete import texts
+from exegete import parts, texts
 from exegete.coder_comparison import (SAME_CODER_OVERLAP_NOTE,
                                       qualcoder_report_values)
-from exegete.database import DICTATED_MARKS, QualcoderDatabase
+from exegete.database import (DICTATED_MARKS, PDF_STORED_AS_TEXT,
+                               QualcoderDatabase)
 from exegete.project_settings import (DEFAULT_AI_CODER_NAME, read_sidecar,
                                       write_ai_coder_name)
 
@@ -1238,8 +1239,9 @@ class TestOneNameOnBothSides:
         entry = description[description.index("    ai_group:"):
                             description.index("    code_ids:")]
         assert "one AI coder name as both coders" in " ".join(entry.split())
-        # within the 4,096 characters Claude Code keeps of a description
-        assert len(description) <= 4096
+        # The entry ends within the 4,096 characters Claude Code keeps of
+        # a description, which the whole passes since passages was added
+        assert description.index(entry) + len(entry.rstrip()) <= 4096
         help_text = json.loads(server.explain_ai_coding_tools())[
             "comparing_coders"]
         assert "one AI coder name as both coders" in help_text
@@ -1554,3 +1556,689 @@ class TestTheCountsAddUp:
         assert overall == sum(sum(files.values())
                               for files in expected.values())
         assert overall > 0
+
+
+# =============================================================================
+# 12 TO 18. THE PASSAGES WHERE THE TWO SIDES DIFFER, A PAGE AT A TIME
+# =============================================================================
+
+# Codes whose names Python's lower-casing and SQLite's lower order
+# differently ("éa" before "Ébène" in Python, after it in SQLite), and a
+# code with no name, with codings of each, as in EVERY_CODING
+NAMED_APART = {5: "Ébène", 6: "éa", 7: None}
+APART_CODINGS = [
+    (5, 1, 0, 10, PERSON, "", "hand"),
+    (5, 1, 5, 20, AI, None, "unmarked"),
+    (5, 1, 30, 40, AI, MARK, "marked"),
+    (6, 1, 2, 8, PERSON, "", "hand"),
+    (6, 2, 0, 5, AI, "", "unmarked"),
+    (6, 2, 3, 9, AI, MARK, "marked"),
+    (7, 1, 40, 50, PERSON, "", "hand"),
+    (7, 1, 45, 55, AI, None, "unmarked"),
+    (7, 2, 1, 4, AI, MARK, "marked"),
+    (7, 1, 60, 65, EARLIER, "", "unmarked"),
+]
+GREEK = "αβγδεζηθικλμνξοπρστυφχψω"
+# A page's own keys, and a passage's, which the figures never carry (the
+# figures' a_only and b_only are counts of characters, a passage's runs)
+PAGE_KEYS = {"passages", "position_start", "position_end", "text",
+             "text_truncated", "text_full_length", "runs_truncated",
+             "runs_full_count", "unusable_pdf", "position_safety_warning",
+             "page", "request", "next_request"}
+
+
+def named_apart(project):
+    """The project the groups are read on, with NAMED_APART's codes."""
+    groups(project)
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        conn.executemany(
+            "INSERT INTO code_name (cid, name, memo, catid, owner, date, "
+            "color) VALUES (?, ?, '', 1, 'TestCoder', '2026-12-25', "
+            "'#00FF00')", sorted(NAMED_APART.items()))
+        conn.commit()
+    plant(project, APART_CODINGS)
+
+
+def write(project, statements):
+    """(statement, values) pairs run on data.qda, as another program
+    writes it, the project then opened again."""
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        for statement, values in statements:
+            conn.execute(statement, values)
+        conn.commit()
+    _reopen(str(project))
+
+
+def source(fid, name, text, mediapath=None):
+    return ("INSERT INTO source (id, name, fulltext, mediapath, memo, owner, "
+            "date) VALUES (?, ?, ?, ?, 'a file memo', 'TestCoder', "
+            "'2026-12-25')", (fid, name, text, mediapath))
+
+
+def code(cid, name):
+    return ("INSERT INTO code_name (cid, name, memo, catid, owner, date, "
+            "color) VALUES (?, ?, 'a code memo', 1, 'TestCoder', "
+            "'2026-12-25', '#00FF00')", (cid, name))
+
+
+def coding(cid, fid, start, end, owner, text, memo=""):
+    """A coding whose stored passage is the text over its positions."""
+    return ("INSERT INTO code_text (cid, fid, seltext, pos0, pos1, owner, "
+            "date, memo, important) VALUES (?, ?, ?, ?, ?, ?, '2026-12-25', "
+            "?, 0)", (cid, fid, text[max(0, start):end], start, end, owner,
+                      memo))
+
+
+def greek_name(number):
+    """A name of 300 Greek letters, its first two telling it apart."""
+    return (GREEK[number % 24] + GREEK[number // 24 % 24]) + "α" * 298
+
+
+def walk(**args):
+    """Every page of a walk, each asked for by the previous page's
+    next_request, as an assistant asks for it; the raw answers too."""
+    raws = [raw_compare(passages=True, **args)]
+    pages = [json.loads(raws[0])]
+    while "next_request" in pages[-1]:
+        assert len(pages) < 1000
+        request = pages[-1]["next_request"]
+        assert request["tool"] == "compare_coders"
+        raws.append(raw_compare(**request["arguments"]))
+        pages.append(json.loads(raws[-1]))
+    for page in pages:
+        assert "error" not in page, page
+    return pages, raws
+
+
+def passages_of(pages):
+    return [passage for page in pages for passage in page["passages"]]
+
+
+def keys_in(value):
+    """Every key of every mapping in a JSON value."""
+    if isinstance(value, dict):
+        return set(value).union(*(keys_in(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(keys_in(v) for v in value))
+    return set()
+
+
+def counted_by_character(side_a, side_b, figures, codings):
+    """The passages a walk should give, in the per_code rows' order, each
+    found one character at a time from the codings each side takes,
+    clipped to the file's text."""
+    expected = []
+    for row in figures["per_code"]:
+        for file_row in row["files"]:
+            fid = file_row["file_id"]
+
+            def clip(spans):
+                return [(min(start, LENGTHS[fid]), min(end, LENGTHS[fid]))
+                        for start, end in spans]
+            found = _by_character(
+                clip(taken(*side_a, row["code_id"], fid, codings)),
+                clip(taken(*side_b, row["code_id"], fid, codings)))
+            assert len(found) == file_row["differing_passages"]
+            for start, end, a_only, b_only in found:
+                expected.append({
+                    "code_id": row["code_id"], "code_name": row["code_name"],
+                    "file_id": fid, "file_name": file_row["file_name"],
+                    "position_start": start, "position_end": end,
+                    "a_only": a_only, "b_only": b_only,
+                    "text": TEXTS[fid][start:end]})
+    assert len(expected) == figures["overall"]["differing_passages"]
+    return expected
+
+
+# Each form Parts 1 and 2 built: (the call's arguments, side a and side b
+# as (coder, group))
+FORMS = {
+    "a person and the AI coder name": (
+        {"coder_a": PERSON, "coder_b": AI}, (PERSON, "all"),
+        (AI, "ai_assisted")),
+    "a person and the AI coder name, ai_assisted": (
+        {"coder_a": PERSON, "coder_b": AI, "ai_group": "ai_assisted"},
+        (PERSON, "all"), (AI, "ai_assisted")),
+    "a person and the AI coder name, dictated": (
+        {"coder_a": PERSON, "coder_b": AI, "ai_group": "dictated"},
+        (PERSON, "all"), (AI, "dictated")),
+    "a person and the AI coder name, all": (
+        {"coder_a": PERSON, "coder_b": AI, "ai_group": "all"},
+        (PERSON, "all"), (AI, "all")),
+    "two AI coder names": (
+        {"coder_a": EARLIER, "coder_b": AI}, (EARLIER, "ai_assisted"),
+        (AI, "ai_assisted")),
+    "one AI coder name as both coders": (
+        {"coder_a": AI, "coder_b": AI}, (AI, "ai_assisted"),
+        (AI, "dictated")),
+}
+# Where the AI coder names are not all known: no group, and one name on
+# both sides still in its two kinds
+NOT_ALL_KNOWN_FORMS = {
+    "a person and the AI coder name": (
+        {"coder_a": PERSON, "coder_b": AI}, (PERSON, "all"), (AI, "all")),
+    "one AI coder name as both coders": (
+        {"coder_a": AI, "coder_b": AI}, (AI, "ai_assisted"),
+        (AI, "dictated")),
+}
+
+
+def assert_a_whole_walk(args, side_a, side_b):
+    figures = compare(per_file=True, **args)
+    expected = counted_by_character(side_a, side_b, figures,
+                                    EVERY_CODING + APART_CODINGS)
+    assert expected, args
+    pages, raws = walk(limit=1, **args)
+    assert passages_of(pages) == expected, args
+    for page, raw in zip(pages, raws):
+        assert len(page["passages"]) == 1
+        assert page["differing_passages"] == len(expected)
+        for key in ("group_a", "group_b", "notes", "coder_roles",
+                    "files_coded_by_one_coder_only",
+                    "files_coded_by_neither"):
+            assert page[key] == figures[key], (args, key)
+        assert page.get("codings_left_out") == figures.get(
+            "codings_left_out"), args
+        for words in (MARK, *MEMO_WORDS):
+            assert words not in raw, (args, words)
+    assert pages[-1]["page"]["has_more"] is False
+    assert pages[-1]["page"]["returned_so_far"] == len(expected)
+
+
+class TestThePassages:
+
+    @pytest.mark.parametrize("form", list(FORMS))
+    def test_12_a_walk_gives_every_passage_once_in_the_rows_order(
+            self, project, form):
+        named_apart(project)
+        args, side_a, side_b = FORMS[form]
+        order = [row["code_id"] for row in compare(**args)["per_code"]]
+        # SQLite's order of the names, which Python's lower-casing does not
+        # give, and the code with no name first
+        assert order.index(5) < order.index(6) and order[0] == 7
+        assert "éa" < "ébène"
+        assert_a_whole_walk(args, side_a, side_b)
+
+    @pytest.mark.parametrize("form", list(NOT_ALL_KNOWN_FORMS))
+    def test_12_where_the_ai_coder_names_are_not_all_known(
+            self, project, monkeypatch, form):
+        from test_v0155_dictated_mark import names_not_all_known
+        named_apart(project)
+        names_not_all_known(project, "unreadable", monkeypatch)
+        args, side_a, side_b = NOT_ALL_KNOWN_FORMS[form]
+        assert_a_whole_walk(args, side_a, side_b)
+
+    def test_13_no_name_enters_the_cursor(self, project):
+        text = "Some words to code here, and some there, and more."
+        write(project, [
+            code(8, "α" * 300), source(3, "β" * 300, text),
+            coding(8, 3, 0, 4, PERSON, text),
+            coding(8, 3, 10, 14, PERSON, text),
+            coding(8, 3, 20, 24, PERSON, text),
+            coding(8, 3, 2, 12, SECOND, text)])
+        pages, _ = walk(limit=1, coder_a=PERSON, coder_b=SECOND)
+        cursors = [page["page"]["next_cursor"] for page in pages[:-1]]
+        assert cursors and all(len(cursor) < 200 for cursor in cursors)
+        assert pages[-1]["page"]["next_cursor"] is None
+        found = passages_of(pages)
+        assert len(found) == pages[0]["differing_passages"] == len(pages)
+        assert {p["code_name"] for p in found} >= {"α" * 300}
+        assert {p["file_name"] for p in found} >= {"β" * 300}
+
+
+def cursor_after(pages_wanted, **args):
+    """The cursor after the first `pages_wanted` pages of a walk with
+    limit=1, and the passages they gave."""
+    seen, cursor = [], None
+    for _ in range(pages_wanted):
+        page = compare(passages=True, limit=1, cursor=cursor, **args)
+        seen += page["passages"]
+        cursor = page["page"]["next_cursor"]
+    return cursor, seen
+
+
+def held_stamp(monkeypatch, stamp):
+    """data.qda's stamp held at `stamp`, whatever is written."""
+    monkeypatch.setattr(server, "_cursor_stamp", lambda: list(stamp))
+
+
+class TestTheWalksCursor:
+
+    INVALID = {"error": server.cursor_invalid_message("compare_coders")}
+
+    @pytest.mark.parametrize("change", [
+        {"ai_group": "dictated"}, {"ai_group": "all"}, {"code_ids": [1, 2]},
+        {"file_ids": [1]}, {"case_ids": [1]}, {"include_subcodes": True},
+        {"allow_hidden_coder": True}, {"limit": 2},
+        {"coder_a": SECOND, "coder_b": AI}])
+    def test_14_refused_with_another_argument(self, grouped, change):
+        args = {"coder_a": PERSON, "coder_b": AI}
+        cursor, _ = cursor_after(1, **args)
+        answer = compare(passages=True, cursor=cursor,
+                         **{"limit": 1, **args, **change})
+        assert answer == self.INVALID, change
+
+    def test_14_refused_when_the_names_become_not_all_known(self, grouped,
+                                                             monkeypatch):
+        from test_v0155_dictated_mark import names_not_all_known
+        args = {"coder_a": PERSON, "coder_b": AI}
+        cursor, _ = cursor_after(1, **args)
+        names_not_all_known(grouped, "unreadable", monkeypatch)
+        assert compare(passages=True, limit=1, cursor=cursor,
+                       **args) == self.INVALID
+
+    def test_14_refused_when_a_name_becomes_an_ai_coder_name(self,
+                                                              grouped):
+        args = {"coder_a": PERSON, "coder_b": AGENT}
+        cursor, _ = cursor_after(1, **args)
+        write_ai_coder_name(grouped, AGENT, note="test")
+        assert compare(passages=True, limit=1, cursor=cursor,
+                       **args) == self.INVALID
+
+    def test_14_refused_from_another_tool_damaged_or_too_long(self, grouped):
+        args = {"coder_a": PERSON, "coder_b": AI}
+        other = jcall("get_coded_segments", code_id=1,
+                      limit=1)["page"]["next_cursor"]
+        assert other
+        cursor, _ = cursor_after(1, **args)
+        for given in (other, cursor[:-6] + "AAAAAA", "c1:not a cursor",
+                      cursor + "x"):
+            assert compare(passages=True, limit=1, cursor=given,
+                           **args) == self.INVALID, given
+        assert compare(passages=True, limit=1, cursor="c" * 2000,
+                       **args) == {"error": server.CURSOR_TOO_LONG}
+
+    @pytest.mark.parametrize("gone", ["code", "file"])
+    def test_14_refused_when_its_code_or_file_is_deleted(self, grouped,
+                                                          gone):
+        # Every coding under the name, so that both sides keep codings
+        # in the file left
+        args = {"coder_a": PERSON, "coder_b": AI, "ai_group": "all"}
+        cursor, seen = cursor_after(1, **args)
+        last = seen[-1]
+        write(grouped, [("DELETE FROM code_name WHERE cid = ?",
+                         (last["code_id"],))] if gone == "code" else
+              [("DELETE FROM source WHERE id = ?", (last["file_id"],))])
+        assert compare(passages=True, limit=1, cursor=cursor,
+                       **args) == self.INVALID
+
+    def test_14_ai_group_given_as_the_default_it_had_is_one_walk(
+            self, grouped, monkeypatch):
+        held_stamp(monkeypatch, [1, 1])
+        args = {"coder_a": PERSON, "coder_b": AI}
+        pages, _ = walk(limit=1, **args)
+        cursor = pages[0]["page"]["next_cursor"]
+        page = compare(passages=True, limit=1, cursor=cursor,
+                       ai_group="ai_assisted", **args)
+        assert page["passages"] == pages[1]["passages"]
+        assert "database_changed_since_cursor" not in page
+
+    def walk_to_coping(self, monkeypatch):
+        """The cursor after the first passage of Coping in interview.txt,
+        the stamp held: Calm's one passage comes first, then Coping's in
+        each file."""
+        held_stamp(monkeypatch, [1, 1])
+        args = {"coder_a": PERSON, "coder_b": AI}
+        cursor, seen = cursor_after(2, **args)
+        assert [(p["code_id"], p["file_id"]) for p in seen] == [(4, 1),
+                                                               (2, 1)]
+        return args, cursor
+
+    def assert_noted(self, page):
+        assert page["database_changed_since_cursor"] is True
+        assert page["database_changed_note"] == server.DATABASE_CHANGED_NOTE
+
+    def test_14_nothing_changed_no_note(self, grouped, monkeypatch):
+        args, cursor = self.walk_to_coping(monkeypatch)
+        page = compare(passages=True, limit=1, cursor=cursor, **args)
+        assert (page["passages"][0]["code_id"],
+                page["passages"][0]["file_id"]) == (2, 2)
+        assert "database_changed_since_cursor" not in page
+
+    def test_14_a_code_renamed_before_the_key_is_said(self, grouped,
+                                                       monkeypatch):
+        args, cursor = self.walk_to_coping(monkeypatch)
+        write(grouped, [("UPDATE code_name SET name = 'A stress' "
+                         "WHERE cid = 1", ())])
+        self.assert_noted(compare(passages=True, limit=1, cursor=cursor,
+                                  **args))
+
+    def test_14_a_file_renamed_before_the_key_is_said(self, grouped,
+                                                       monkeypatch):
+        args, cursor = self.walk_to_coping(monkeypatch)
+        write(grouped, [("UPDATE source SET name = 'a notes.txt' "
+                         "WHERE id = 2", ())])
+        self.assert_noted(compare(passages=True, limit=1, cursor=cursor,
+                                  **args))
+
+    def test_14_a_coding_added_before_the_key_is_said(self, grouped,
+                                                       monkeypatch):
+        args, cursor = self.walk_to_coping(monkeypatch)
+        write(grouped, [coding(4, 2, 0, 5, PERSON, TEXTS[2])])
+        self.assert_noted(compare(passages=True, limit=1, cursor=cursor,
+                                  **args))
+
+    def test_14_a_stamp_that_moved_is_said(self, grouped, monkeypatch):
+        args, cursor = self.walk_to_coping(monkeypatch)
+        held_stamp(monkeypatch, [2, 2])
+        self.assert_noted(compare(passages=True, limit=1, cursor=cursor,
+                                  **args))
+
+
+class TestAPassagesText:
+
+    def test_15_a_long_passage_is_cut_and_its_runs_locate_the_difference(
+            self, project):
+        five = "abcdefghij" * 600
+        ten = "klmnopqrst" * 1200
+        sixty = "uvwxyz" * 400
+        far = "a short text"
+        write(project, [
+            source(3, "five.txt", five), source(4, "ten.txt", ten),
+            source(5, "sixty.txt", sixty), source(6, "far.txt", far),
+            coding(1, 3, 100, 5100, PERSON, five),
+            coding(2, 4, 0, 10000, PERSON, ten),
+            coding(2, 4, 0, 9990, AI, ten),
+            coding(1, 5, 0, 1200, PERSON, sixty),
+            *[coding(1, 5, 20 * k + 10, 20 * k + 20, AI, sixty)
+              for k in range(60)],
+            coding(1, 6, 5, 1_000_000_000, PERSON, far)])
+        page = compare(coder_a=PERSON, coder_b=AI, passages=True,
+                       file_ids=[3, 4, 5, 6])
+        by_file = {p["file_id"]: p for p in page["passages"]}
+        assert sorted(by_file) == [3, 4, 5, 6]
+        cut = by_file[3]
+        assert (cut["position_start"], cut["position_end"]) == (100, 5100)
+        assert cut["text"] == five[100:1100]
+        assert cut["text_truncated"] is True
+        assert cut["text_full_length"] == 5000
+        # The difference lies past the cut: the runs locate it
+        past = by_file[4]
+        assert past["a_only"] == [[9990, 10000]] and past["b_only"] == []
+        assert past["text"] == ten[:1000]
+        assert past["text_full_length"] == 10000
+        runs = by_file[5]
+        assert runs["a_only"] == [[20 * k, 20 * k + 10] for k in range(50)]
+        assert runs["runs_truncated"] is True
+        assert runs["runs_full_count"] == {"a_only": 60, "b_only": 0}
+        assert runs["text"] == sixty[:1000]
+        assert runs["text_full_length"] == 1200
+        ends = by_file[6]
+        assert (ends["position_start"], ends["position_end"]) == (5, len(far))
+        assert ends["text"] == far[5:]
+        assert "runs_truncated" not in ends
+
+    def test_15_the_text_is_counted_as_positions_are(self, project):
+        mixed = ("Καλημέρα 😀 cafe\u0301 ναι 👍🏽 τέλος, «λόγια» 🇬🇷 και "
+                 "e\u0301\u0302 end")
+        spans = [(0, 8), (mixed.index("😀"), mixed.index("ναι")),
+                 (mixed.index("👍"), mixed.index(",")),
+                 (mixed.index("🇬"), len(mixed))]
+        write(project, [source(3, "mixed.txt", mixed),
+                        *[coding(1, 3, start, end, PERSON, mixed)
+                          for start, end in spans],
+                        coding(1, 1, 0, 4, AI, TEXTS[1])])
+        page = compare(coder_a=PERSON, coder_b=AI, passages=True,
+                       file_ids=[3])
+        segments = jcall("get_coded_segments", code_id=1, coder=PERSON,
+                         file_ids=[3])["segments"]
+        assert len(page["passages"]) == len(spans) == len(segments)
+        for passage, segment, (start, end) in zip(page["passages"],
+                                                  segments, spans):
+            assert (passage["position_start"], passage["position_end"]) == (
+                segment["position_start"], segment["position_end"]) == (
+                start, end)
+            assert passage["text"] == segment["text"] == mixed[start:end]
+
+    def test_15_a_file_an_editor_counts_otherwise_is_warned_of(self,
+                                                                project):
+        words = "these words"
+        files = {3: ("emoji.txt", "Hi 😀 there, we chose these words.", 1),
+                 4: ("crlf.txt", "Line one\r\nLine two\r\nwe chose these "
+                                 "words.", -2),
+                 5: ("bom.txt", "\ufeffA mark first, we chose these words.",
+                     -1)}
+        statements = []
+        for fid, (name, text, shift) in files.items():
+            at = text.index(words)
+            statements += [
+                source(fid, name, text),
+                # The hand coding where an editor that counts otherwise
+                # stores it, and the approved suggestion over the same words
+                coding(1, fid, at + shift, at + shift + len(words), PERSON,
+                       text),
+                coding(1, fid, at, at + len(words), AI, text)]
+        write(project, statements)
+        page = compare(coder_a=PERSON, coder_b=AI, passages=True,
+                       file_ids=[3, 4])
+        assert {p["file_id"] for p in page["passages"]} == {3, 4}
+        assert page["position_safety_warning"] == \
+            texts.COMPARE_POSITIONS_WARNING.format(
+                files="'crlf.txt' and 'emoji.txt'")
+        page = compare(coder_a=PERSON, coder_b=AI, passages=True,
+                       file_ids=[3, 4, 5])
+        assert page["position_safety_warning"] == \
+            texts.COMPARE_POSITIONS_WARNING.format(
+                files="'bom.txt', 'crlf.txt' and 'emoji.txt'")
+        # One page of the walk names only the files its passages are in
+        pages, _ = walk(limit=1, coder_a=PERSON, coder_b=AI,
+                        file_ids=[1, 5])
+        for page in pages:
+            names = {p["file_name"] for p in page["passages"]}
+            if names == {"bom.txt"}:
+                assert page["position_safety_warning"] == \
+                    texts.COMPARE_POSITIONS_WARNING.format(files="'bom.txt'")
+            else:
+                assert names == {"interview.txt"}
+                assert "position_safety_warning" not in page
+        figures = compare(coder_a=PERSON, coder_b=AI, file_ids=[3, 4, 5])
+        assert not keys_in(figures) & PAGE_KEYS
+
+    def test_15_a_pdfs_own_bytes_never_reach_a_page(self, project):
+        stored = "%PDF-1.4\n%binary\n1 0 obj << /Type /Catalog >> endobj\n"
+        write(project, [source(3, "paper.pdf", stored, "/docs/paper.pdf"),
+                        coding(1, 3, 0, 8, PERSON, stored),
+                        coding(1, 1, 0, 4, AI, TEXTS[1])])
+        raw = raw_compare(coder_a=PERSON, coder_b=AI, passages=True,
+                          file_ids=[3])
+        page = json.loads(raw)
+        [passage] = page["passages"]
+        assert "text" not in passage
+        assert passage["unusable_pdf"] == server.unusable_pdf_block(
+            PDF_STORED_AS_TEXT)
+        assert "%PDF" not in raw and "Catalog" not in raw
+
+    def test_15_one_statement_reads_the_pages_texts_and_no_memo(
+            self, grouped):
+        seen = []
+        server.db.conn.set_trace_callback(seen.append)
+        try:
+            raw = raw_compare(coder_a=PERSON, coder_b=AI, passages=True,
+                              limit=1)
+        finally:
+            server.db.conn.set_trace_callback(None)
+        page = json.loads(raw)
+        reads = [s for s in seen if re.search(r"SELECT [^;]*\bfulltext\b",
+                                              s)
+                 and "LENGTH(fulltext)" not in s]
+        assert len(reads) == 1, reads
+        assert "memo" not in reads[0] and "owner" not in reads[0]
+        listed = re.search(r"IN \(([\d, ]+)\)", reads[0]).group(1)
+        assert {int(i) for i in listed.split(",")} == {
+            p["file_id"] for p in page["passages"]}
+        for words in ("Test memo", "key passage", *MEMO_WORDS):
+            assert words not in raw
+
+    def test_15_each_page_stays_within_the_bound(self, project):
+        """With every id list at its cap, 50 files coded on one side only
+        and passages of 1,000 emoji with 50 runs a side."""
+        emoji = "😀" * 1000
+        statements = [code(cid, f"Code {cid:03d}") for cid in range(3, 201)]
+        statements += [source(fid, f"file {fid:03d}.txt",
+                              emoji if fid <= 6 else "Some words.")
+                       for fid in range(3, 501)]
+        statements += [("INSERT INTO cases (caseid, name, memo, owner, date) "
+                        "VALUES (?, ?, '', 'TestCoder', '2026-12-25')",
+                        (caseid, f"Case {caseid:03d}"))
+                       for caseid in range(2, 201)]
+        statements += [("INSERT INTO case_text (caseid, fid, pos0, pos1, "
+                        "memo, owner, date) VALUES (1, ?, 0, 1, '', "
+                        "'TestCoder', '2026-12-25')", (fid,))
+                       for fid in range(2, 501)]
+        for fid in range(3, 7):
+            for k in range(50):
+                statements += [
+                    coding(1, fid, 20 * k, 20 * k + 10, PERSON, emoji),
+                    coding(1, fid, 20 * k + 10, 20 * k + 20, SECOND, emoji)]
+        statements += [coding(2, fid, 0, 4, PERSON, "Some words.")
+                       for fid in range(7, 57)]
+        write(project, statements)
+        args = {"coder_a": PERSON, "coder_b": SECOND,
+                "code_ids": list(range(1, 201)),
+                "file_ids": list(range(1, 501)),
+                "case_ids": list(range(1, 201))}
+        figures = compare(**args)
+        assert figures["files_coded_by_one_coder_only_count"] > 50
+        pages, raws = walk(limit=200, **args)
+        assert len(pages) > 1
+        for raw in raws:
+            assert parts.host_bytes(raw) <= parts.BOUND
+        found = passages_of(pages)
+        assert len(found) == figures["overall"]["differing_passages"]
+        emoji_passages = [p for p in found if 3 <= p["file_id"] <= 6]
+        assert len(emoji_passages) == 4
+        for passage in emoji_passages:
+            assert passage["text"] == emoji
+            assert len(passage["a_only"]) == len(passage["b_only"]) == 50
+
+    def test_15_with_names_past_the_bound_each_page_gives_one(self,
+                                                              project):
+        statements = [source(fid, greek_name(fid), "Some words.")
+                      for fid in range(3, 53)]
+        statements += [coding(1, fid, 0, 4, PERSON, "Some words.")
+                       for fid in range(3, 53)]
+        statements.append(coding(1, 1, 0, 4, SECOND, TEXTS[1]))
+        write(project, statements)
+        pages, raws = walk(limit=200, coder_a=PERSON, coder_b=SECOND)
+        assert len(pages[0]["files_coded_by_one_coder_only"]) == 50
+        assert parts.host_bytes(raws[0]) > parts.BOUND
+        assert all(len(page["passages"]) == 1 for page in pages)
+        assert len(pages) == pages[0]["differing_passages"]
+        assert pages[-1]["page"]["has_more"] is False
+
+
+class TestAHiddenCodersPassages:
+
+    def test_16_given_only_on_request_and_said(self, project):
+        hidden_override(project)
+        plant(project, [(1, 2, 0, 10, HIDDEN, "", "hand"),
+                        (2, 2, 20, 30, HIDDEN, "", "hand")])
+        args = {"coder_a": PERSON, "coder_b": HIDDEN}
+        figures = compare(allow_hidden_coder=True, **args)
+        assert figures["coder_visibility"]["hidden_coder_filter"] == \
+            "bypassed"
+        pages, raws = walk(limit=1, allow_hidden_coder=True, **args)
+        assert len(pages) == figures["overall"]["differing_passages"] > 1
+        for page, raw in zip(pages, raws):
+            assert page["coder_visibility"] == figures["coder_visibility"]
+            assert "hidden memo" not in raw
+        # Without it, the hidden coder's refusal comes before any page
+        cursor = pages[0]["page"]["next_cursor"]
+        for given in ({}, {"limit": 1, "cursor": cursor}):
+            raw = raw_compare(passages=True, **args, **given)
+            assert json.loads(raw) == {
+                "error": server.HIDDEN_COMPARISON_REFUSAL}, given
+            assert TEXTS[2][:10] not in raw
+
+
+class TestAPagesOwnRefusals:
+
+    @pytest.mark.parametrize("given, refusal", [
+        ({"passages": True, "limit": 0}, texts.COMPARE_LIMIT),
+        ({"passages": True, "limit": 201}, texts.COMPARE_LIMIT),
+        ({"passages": True, "limit": -5}, texts.COMPARE_LIMIT),
+        ({"passages": True, "limit": True}, texts.COMPARE_LIMIT),
+        ({"passages": True, "limit": "5"}, texts.COMPARE_LIMIT),
+        ({"passages": True, "limit": 5.0}, texts.COMPARE_LIMIT),
+        ({"cursor": "c1:abc"}, texts.COMPARE_PAGE_ONLY),
+        ({"limit": 5}, texts.COMPARE_PAGE_ONLY),
+        ({"passages": False, "limit": 5, "cursor": "c1:abc"},
+         texts.COMPARE_PAGE_ONLY),
+        ({"passages": True, "per_file": True}, texts.COMPARE_PER_FILE_PAGE),
+        ({"passages": True, "per_file": True, "limit": 0},
+         texts.COMPARE_PER_FILE_PAGE),
+    ])
+    def test_17_refused_before_any_statement(self, grouped, monkeypatch,
+                                             given, refusal):
+        def no_read(*args, **kwargs):
+            raise AssertionError("read")
+        monkeypatch.setattr(server, "get_db", no_read)
+        monkeypatch.setattr(server, "read_sidecar", no_read)
+        monkeypatch.setattr(server, "_cursor_stamp", no_read)
+        for coders in ({}, {"coder_a": PERSON, "coder_b": AI}):
+            answer = json.loads(server.compare_coders(**coders, **given))
+            assert answer == {"error": refusal}, (coders, given)
+
+    @pytest.mark.parametrize("limit", [0, 201])
+    def test_17_through_the_call_path_too(self, grouped, limit):
+        assert compare(coder_a=PERSON, coder_b=AI, passages=True,
+                       limit=limit) == {"error": texts.COMPARE_LIMIT}
+        # true where a number goes meets the call path's own refusal
+        answer = compare(coder_a=PERSON, coder_b=AI, passages=True,
+                         limit=True)
+        assert answer["given_true_or_false"] == ["limit"]
+
+
+class TestTheFiguresAsBefore:
+
+    @pytest.mark.parametrize("name", list(RECORDED))
+    def test_18_without_passages_the_figures_as_recorded(self, project,
+                                                          caplog, name):
+        recorded = json.loads(RECORDED_FILE.read_text(encoding="utf-8"))
+        builder, args = RECORDED[name]
+        BUILDERS[builder](project)
+        if AI in args.values() or builder == "groups":
+            args = dict(args, ai_group="all")
+        caplog.set_level("INFO")
+        assert statements_run(project, passages=False,
+                              **args) == recorded["statements"][name]
+        left_out = compare(**args)
+        assert compare(passages=False, **args) == left_out
+        assert not keys_in(left_out) & PAGE_KEYS
+        logged = [r.getMessage() for r in caplog.records
+                  if r.getMessage().startswith("compare_coders")]
+        assert set(logged) == {
+            f"compare_coders over {left_out['scope']['codes']} code(s) and "
+            f"{left_out['scope']['files']} file(s)"}
+
+    @pytest.mark.parametrize("name", list(RECORDED_TWO_NAMES))
+    def test_18_without_passages_as_recorded_at_6d823e76(
+            self, grouped, monkeypatch, name):
+        from test_v0155_dictated_mark import names_not_all_known
+        recorded = json.loads(RECORDED_AT_6D823E76.read_text(
+            encoding="utf-8"))
+        how, args = RECORDED_TWO_NAMES[name]
+        if how is not None:
+            names_not_all_known(grouped, how, monkeypatch)
+        seen = []
+        server.db.conn.set_trace_callback(seen.append)
+        try:
+            answer = compare(passages=False, **args)
+        finally:
+            server.db.conn.set_trace_callback(None)
+        assert answer == with_the_two_notes_now(recorded["answers"][name])
+        assert seen == recorded["statements"][name]
+        assert not keys_in(answer) & PAGE_KEYS
+
+    def test_18_a_page_logs_its_count_and_no_name(self, grouped, caplog):
+        caplog.set_level("INFO")
+        pages, _ = walk(limit=3, coder_a=PERSON, coder_b=AI)
+        logged = [r.getMessage() for r in caplog.records
+                  if r.getMessage().startswith("compare_coders")]
+        assert logged == [
+            f"compare_coders over 4 code(s) and 2 file(s), "
+            f"{len(page['passages'])} passage(s) on the page"
+            for page in pages]
+        for words in (PERSON, AI, *FILE_NAMES.values(), *CODES.values(),
+                      "Stress", "Coping", TEXTS[1][:12], *MEMO_WORDS):
+            assert not any(words in line for line in logged)

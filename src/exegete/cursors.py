@@ -49,6 +49,9 @@ TAG_CODED_SEGMENTS = "gcs"
 # context_sentences and limit choose how much a page shows, never which
 # list is walked, so they may change between pages
 TAG_REVIEW_SUGGESTIONS = "rs"
+# compare_coders' page of passages (v0.15.5): its key is a passage's code,
+# file and start, three numbers, so no name enters the cursor
+TAG_COMPARE_CODERS = "cc"
 
 CURSOR_TOO_LONG = "cursor is too long (limit 1024 characters)."
 # The running total a cursor carries is the caller's claim about the

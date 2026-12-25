@@ -3413,6 +3413,27 @@ UNIT_OF_ANALYSIS_SAME_NAME = (
     "where a coding not marked and a marked one overlap, those characters "
     "count on both sides. Statistics are pooled over the files in scope "
     "per code, and per file with per_file=true. Text codings only.")
+# compare_coders' page of passages (v0.15.5): the refusals of its own
+# arguments, which read nothing, the sentence a page adds to the method
+# text on differing passages, and its warning on the files whose text
+# some editors count otherwise ({files}: their names, quoted, once each in
+# the page's order)
+COMPARE_PAGE_ONLY = "cursor and limit apply only with passages=true."
+COMPARE_PER_FILE_PAGE = (
+    "per_file applies to the figures, not to passages=true, where each "
+    "passage names its file.")
+COMPARE_LIMIT = "limit must be a whole number from 1 to 200."
+COMPARE_PASSAGES_METHOD = (
+    "In a list of passages, a_only and b_only are the runs one side alone "
+    "coded.")
+COMPARE_POSITIONS_WARNING = (
+    "The text of {files} holds Windows line breaks, characters beyond "
+    "U+FFFF (such as emoji) or a byte-order mark at its start, which some "
+    "editors count differently when they store a coding: there a coding "
+    "may stand at other words than its coder selected, so a passage may "
+    "show words its coder did not select, or a difference where both "
+    "sides chose the same words. read_file_with_codings finds such a "
+    "coding's words by the passage stored with it, where it can.")
 
 
 COMPARE_CODERS_DESCRIPTION = """Compare two coders' text coding, code by code (read-only).
@@ -3481,6 +3502,11 @@ Args:
     per_file: Add per-file rows inside each code
     allow_hidden_coder: Compare a coder that the project currently
             hides (the result then says the filter was bypassed)
+    passages: List the passages where the two sides differ instead of
+            the figures, a page at a time, for when the researcher
+            wants to read them (default false)
+    limit: With passages, the most on a page, 1 to 200 (default 20)
+    cursor: With passages, the cursor the previous page gave
 
 Returns:
     JSON with per_code rows, each counting its differing_passages

@@ -939,6 +939,12 @@ class TestHouseRulesOnTheNewTexts:
             server.COMPARE_SAME_NAME_NOTE,
             server.COMPARE_ONE_SIDE_FILES_SAME_NAME,
             server.UNIT_OF_ANALYSIS_SAME_NAME,
+            # (v0.15.5: the page of passages)
+            server.COMPARE_PAGE_ONLY,
+            server.COMPARE_PER_FILE_PAGE,
+            server.COMPARE_LIMIT,
+            server.COMPARE_PASSAGES_METHOD,
+            server.COMPARE_POSITIONS_WARNING,
             server.mcp._tool_manager._tools["compare_coders"].description,
         ] + list(server.COMPARISON_METHOD.values())
         _house_rules(texts)

@@ -156,6 +156,7 @@ from .cursors import (
     CURSOR_TOO_LONG,
     DATABASE_CHANGED_NOTE,
     TAG_CODED_SEGMENTS,
+    TAG_COMPARE_CODERS,
     TAG_REVIEW_SUGGESTIONS,
     TAG_SEARCH_CODED_TEXT,
     TAG_SEARCH_FILES,
@@ -445,6 +446,11 @@ from .texts import (
     COMPARE_SAME_NAME_NOTE,
     COMPARE_ONE_SIDE_FILES_SAME_NAME,
     UNIT_OF_ANALYSIS_SAME_NAME,
+    COMPARE_PAGE_ONLY,
+    COMPARE_PER_FILE_PAGE,
+    COMPARE_LIMIT,
+    COMPARE_PASSAGES_METHOD,
+    COMPARE_POSITIONS_WARNING,
     DICTATION_INSTRUCTION,
     CONTEXT_STALE_NOTE,
     CONTEXT_NOT_SHOWN_NOTE,
@@ -8372,6 +8378,374 @@ def _clip_to_text(raw: Dict[str, List[List[int]]],
     return clipped
 
 
+class _Sides(NamedTuple):
+    """What compare_coders compares, once resolved: the two coders, each
+    side's group, whether one AI coder name is on both sides, and the
+    call's one read of the AI coder names (_ai_names_for_comparison)."""
+    coders: Tuple[str, str]
+    groups: Tuple[str, str]
+    same_name: bool
+    ai_names: List[str]
+    unknown: Optional[str]
+    sidecar: Any
+
+
+def _comparison_head(sides: _Sides) -> Dict[str, Any]:
+    """The coders, their groups and their roles, with which the figures
+    and each page of passages open."""
+    coder_a, coder_b = sides.coders
+    return {
+        "coder_a": coder_a,
+        "coder_b": coder_b,
+        "group_a": sides.groups[0],
+        "group_b": sides.groups[1],
+        "coder_roles": {coder_a: _coder_role(coder_a, sides.ai_names),
+                        coder_b: _coder_role(coder_b, sides.ai_names)},
+        "coder_roles_note": (
+            "Labels, not facts about who typed: ai_this_server means the "
+            "name is one that this project keeps, or kept, for what was "
+            "written through the assistant, which says nothing of whose "
+            "judgement it was (group_a and group_b say which of its "
+            "codings are compared); known_ai_assistant is the name "
+            "QualCoder 4.0's own assistant writes under, and "
+            "human_or_unknown is everything else."),
+    }
+
+
+def _files_coded_on_one_side(db_: Any, files: List[Dict[str, Any]],
+                             sides: _Sides
+                             ) -> Tuple[List[Dict[str, Any]], int]:
+    """The files in scope where only one side has any text coding, of any
+    code, and the number of files neither side coded. In the first every
+    character is a "no" for the other side, which may never have coded
+    the file (a character not coded is not a decision)."""
+    coder_a, coder_b = sides.coders
+    groups = sides.groups
+    coded_in = db_.files_with_text_codings_by(
+        [(coder_a, groups[0]), (coder_b, groups[1])],
+        [f["file_id"] for f in files])
+    one_only: List[Dict[str, Any]] = []
+    coded_by_neither = 0
+    for file_info in files:
+        fid = file_info["file_id"]
+        in_a, in_b = fid in coded_in[0], fid in coded_in[1]
+        if in_a != in_b:
+            one_only.append({"file_id": fid,
+                             "file_name": file_info["file_name"],
+                             "coded_by": coder_a if in_a else coder_b})
+            if sides.same_name:
+                one_only[-1]["group"] = groups[0] if in_a else groups[1]
+        elif not in_a:
+            coded_by_neither += 1
+    return one_only, coded_by_neither
+
+
+def _comparison_notes(db_: Any, sides: _Sides, spans: Dict[Any, Any],
+                      left_out: Dict[str, int], one_side: int, clipped: int,
+                      include_subcodes: bool) -> List[str]:
+    """compare_coders' notes, in their order, the same with the figures
+    and on each page of passages."""
+    coders, groups, same_name = sides.coders, sides.groups, sides.same_name
+    notes: List[str] = []
+    if one_side:
+        notes.append(_one_side_files_note(one_side, groups, same_name))
+    ai_note = (COMPARE_SAME_NAME_NOTE if same_name else
+               _ai_side_note(coders, groups, sides.ai_names))
+    if ai_note is not None:
+        notes.append(ai_note)
+    notes.extend(_left_out_notes(spans, left_out, groups, coders))
+    # With one name on both sides its two kinds are compared whether or
+    # not the AI coder names are all known
+    if sides.unknown is not None and not same_name:
+        notes.append(COMPARE_GROUPS_NOT_APPLIED.format(
+            file=sides.sidecar.path.name,
+            damage=CODER_NAME_AI_FILE_DAMAGE[sides.unknown][0]))
+    if clipped:
+        notes.append(
+            f"{clipped} coding(s) reach beyond the end of their "
+            f"file's text and were clipped to it; QualCoder's own report "
+            f"drops the overflow characters in the same way.")
+    caps = getattr(db_, "capabilities", None)     # the schema, not visibility
+    if include_subcodes and caps is not None and not caps.has_supercid:
+        notes.append(
+            "include_subcodes had no effect: this project's schema has no "
+            "sub-codes.")
+    return notes
+
+
+def _comparison_visibility(visibility: Any, allow_hidden_coder: bool,
+                           coders: Tuple[str, str]
+                           ) -> Optional[Dict[str, Any]]:
+    """compare_coders' coder_visibility. The count of hidden coders comes
+    from the call's one visibility read, as the decision to compare did,
+    so one answer cannot say "1 more coder hidden" in one place and "0"
+    in another on an arrival-state project."""
+    coder_a, coder_b = coders
+    hidden_in_map = _hidden_count_in(visibility)
+    note = _coder_visibility_note(coder_a if allow_hidden_coder else None,
+                                  hidden=hidden_in_map)
+    if note is None:
+        return None
+    if allow_hidden_coder and (
+            coder_is_hidden(visibility or {}, coder_a)
+            or coder_is_hidden(visibility or {}, coder_b)):
+        return note
+    return {
+        "hidden_coder_filter": "not_applicable",
+        "hidden_coders": hidden_in_map,
+        "note": ("This project hides some coders, but "
+                 "neither named coder is hidden, so nothing was "
+                 "filtered."),
+    }
+
+
+# compare_coders' page of passages (v0.15.5): the passages a page gives
+# when limit is left out, and at most; the characters of a passage's text
+# and the runs of each side a passage gives at most
+PASSAGES_LIMIT_DEFAULT = 20
+PASSAGES_LIMIT_MOST = 200
+PASSAGE_TEXT_MOST = 1000
+PASSAGE_RUNS_MOST = 50
+
+
+def _page_argument_refusal(passages: Any, per_file: Any, limit: Any,
+                           cursor: Any) -> Optional[str]:
+    """The refusals of a page's own arguments, which read nothing and are
+    met only where passages, limit or cursor is given: cursor and limit
+    without passages=true, per_file with it, and a limit that is not a
+    whole number from 1 to PASSAGES_LIMIT_MOST (a boolean included, as
+    search_files refuses max_matches_per_file)."""
+    if not passages:
+        return (COMPARE_PAGE_ONLY
+                if limit is not None or cursor is not None else None)
+    if per_file:
+        return COMPARE_PER_FILE_PAGE
+    if limit is not None and not _is_count(limit, PASSAGES_LIMIT_MOST):
+        return COMPARE_LIMIT
+    return None
+
+
+def _passage_walk(sides: _Sides, ai_group: Optional[str],
+                  requested: Tuple[List[int], List[int], List[int]],
+                  include_subcodes: bool, allow_hidden_coder: bool,
+                  limit: Optional[int], cursor: Optional[str],
+                  stamp: Optional[List[int]]
+                  ) -> Tuple[Dict[str, Any], Optional[str]]:
+    """Where a page of passages starts, and the cursor's refusal, in
+    get_coded_segments' words, where it is damaged, too long, or minted
+    for another tool or other arguments.
+
+    The fingerprint holds every argument but the cursor, as resolved: the
+    coders after the automatic choice; each side's group with the default
+    filled in, so that ai_group given on a later page as the default it
+    had is the same walk, and a change of the AI coder name file that
+    resolves a group otherwise refuses the cursor; the id lists as
+    requested, sorted and de-duplicated; include_subcodes,
+    allow_hidden_coder and the limit. The request gives the arguments by
+    which the page is asked for again, ai_group as given. `stamp` is
+    data.qda's, taken before the page's reads, so that a write during
+    the page shows on the next.
+    """
+    code_ids, file_ids, case_ids = requested
+    limit = PASSAGES_LIMIT_DEFAULT if limit is None else limit
+    coder_a, coder_b = sides.coders
+    fingerprint = fingerprint_arguments(TAG_COMPARE_CODERS, {
+        "coder_a": coder_a, "coder_b": coder_b,
+        "group_a": sides.groups[0], "group_b": sides.groups[1],
+        "code_ids": code_ids, "file_ids": file_ids, "case_ids": case_ids,
+        "include_subcodes": bool(include_subcodes),
+        "allow_hidden_coder": bool(allow_hidden_coder), "limit": limit})
+    walk: Dict[str, Any] = {
+        "fingerprint": fingerprint, "limit": limit, "cursor": cursor,
+        "key": None, "so_far": 0, "minted": None, "stamp": stamp,
+        "request": {
+            "coder_a": coder_a, "coder_b": coder_b, "ai_group": ai_group,
+            "code_ids": code_ids or None, "file_ids": file_ids or None,
+            "case_ids": case_ids or None,
+            "include_subcodes": bool(include_subcodes),
+            "allow_hidden_coder": bool(allow_hidden_coder),
+            "passages": True, "limit": limit},
+    }
+    if cursor is not None:
+        try:
+            walk["key"], walk["so_far"], walk["minted"] = decode_cursor(
+                cursor, TAG_COMPARE_CODERS, fingerprint, (int, int, int))
+        except CursorError as e:
+            return walk, (CURSOR_TOO_LONG if str(e) == CURSOR_TOO_LONG
+                          else cursor_invalid_message("compare_coders"))
+    return walk, None
+
+
+def _passages_in_scope(db_: Any, codes: List[Dict[str, Any]],
+                       files: List[Dict[str, Any]], spans: Dict[Any, Any]
+                       ) -> Tuple[List[Tuple[Any, ...]], int]:
+    """Every passage where the two sides differ, in the per_code rows'
+    order (the scope's order of codes, then of files, then by start, never
+    sorted again), each `(code's place, file's place, start, end, a_only,
+    b_only)`, from the spans clipped to their file's text as the figures
+    clip them; and the number of codings clipped, for the notes."""
+    found: List[Tuple[Any, ...]] = []
+    clipped = 0
+    for code_place, code in enumerate(codes):
+        for file_place, file_info in enumerate(files):
+            raw = spans.get((code["code_id"], file_info["file_id"]))
+            if raw is None:
+                continue
+            clipped += _clip_to_text(raw, raw.get("whole_a", raw["a"]),
+                                     raw.get("whole_b", raw["b"]),
+                                     file_info["characters"])
+            for start, end, a_only, b_only in db_._differing_passages(
+                    raw["a"], raw["b"]):
+                found.append((code_place, file_place, start, end, a_only,
+                              b_only))
+    return found, clipped
+
+
+def _passage_entry(code: Dict[str, Any], file_info: Dict[str, Any],
+                   passage: Tuple[Any, ...],
+                   file_texts: Dict[int, Tuple[str, Optional[str]]]
+                   ) -> Dict[str, Any]:
+    """One passage of a page: where it is, the runs each side alone coded
+    (at most PASSAGE_RUNS_MOST a side, the first in file order), and the
+    file's text over it, cut at PASSAGE_TEXT_MOST characters, in the
+    characters in which positions are stored; an unusable PDF's passage
+    has no text, and says why."""
+    start, end, a_only, b_only = passage[2:]
+    entry: Dict[str, Any] = {
+        "code_id": code["code_id"], "code_name": code["code_name"],
+        "file_id": file_info["file_id"],
+        "file_name": file_info["file_name"],
+        "position_start": start, "position_end": end,
+        "a_only": a_only[:PASSAGE_RUNS_MOST],
+        "b_only": b_only[:PASSAGE_RUNS_MOST],
+    }
+    if len(a_only) > PASSAGE_RUNS_MOST or len(b_only) > PASSAGE_RUNS_MOST:
+        entry["runs_truncated"] = True
+        entry["runs_full_count"] = {"a_only": len(a_only),
+                                    "b_only": len(b_only)}
+    text, problem = file_texts.get(file_info["file_id"], ("", None))
+    if problem is not None:
+        entry["unusable_pdf"] = unusable_pdf_block(problem)
+        return entry
+    entry["text"] = text[start:min(end, start + PASSAGE_TEXT_MOST)]
+    if end - start > PASSAGE_TEXT_MOST:
+        entry["text_truncated"] = True
+        entry["text_full_length"] = end - start
+    return entry
+
+
+def _quoted_list(names: Sequence[str]) -> str:
+    """Names quoted, the last joined with "and"."""
+    quoted = [f"'{name}'" for name in names]
+    return (quoted[0] if len(quoted) == 1
+            else ", ".join(quoted[:-1]) + " and " + quoted[-1])
+
+
+def _passages_page(db_: Any, sides: _Sides, walk: Dict[str, Any],
+                   scope: Dict[str, Any], spans: Dict[Any, Any],
+                   left_out: Dict[str, int], visibility: Any) -> str:
+    """A page of the passages where the two sides differ, given instead of
+    the figures (passages=true), with the figures' notes, files coded on
+    one side only, codings left out and coder_visibility.
+
+    The passages after the cursor's, at most the limit, while the page as
+    a host receives it stays within parts.BOUND, its first passage always
+    given, so that every walk ends. Their texts come from one statement
+    for the page's files. A page computes no category, agreement figure
+    or kappa. The walk's note that the project changed rests on the stamp
+    and also on the passages up to the cursor's numbering its count, so
+    that a code or file renamed, or a coding added or deleted, before the
+    cursor's passage is said even where the stamp did not move.
+    """
+    codes, files = scope["codes"], scope["files"]
+    request = walk["request"]
+    found, clipped = _passages_in_scope(db_, codes, files, spans)
+    first, changed = 0, False
+    if walk["key"] is not None:
+        code_id, file_id, start = walk["key"]
+        places = ([place for place, code in enumerate(codes)
+                   if code["code_id"] == code_id][:1]
+                  + [place for place, info in enumerate(files)
+                     if info["file_id"] == file_id][:1])
+        if len(places) < 2:
+            return json.dumps({"error": cursor_invalid_message(
+                "compare_coders")})
+        after = (places[0], places[1], start)
+        first = sum(1 for passage in found if passage[:3] <= after)
+        changed = (first != walk["so_far"]
+                   or _database_changed(walk["minted"]))
+    candidates = found[first:first + walk["limit"]]
+    file_texts = db_.passage_texts([files[passage[1]]["file_id"]
+                                    for passage in candidates])
+    entries = [_passage_entry(codes[passage[0]], files[passage[1]], passage,
+                              file_texts) for passage in candidates]
+    unsafe = {fid for fid, (text, problem) in file_texts.items()
+              if problem is None and (not db_position_safe(text)
+                                      or text.startswith("\ufeff"))}
+    one_only, coded_by_neither = _files_coded_on_one_side(db_, files, sides)
+    shared: Dict[str, Any] = {
+        **_comparison_head(sides),
+        "scope": {
+            "files": len(files),
+            "characters": sum(f["characters"] for f in files),
+            "codes": len(codes),
+            "include_subcodes": request["include_subcodes"],
+            "empty_text_files": sum(1 for f in files
+                                    if f["characters"] == 0),
+        },
+        "differing_passages": len(found),
+        "passages": [],
+        "method": {"differing_passages": (
+            COMPARISON_METHOD["differing_passages"] + " "
+            + COMPARE_PASSAGES_METHOD)},
+        "notes": _comparison_notes(db_, sides, spans, left_out,
+                                   len(one_only), clipped,
+                                   request["include_subcodes"]),
+        "files_coded_by_one_coder_only": one_only[:50],
+    }
+    if len(one_only) > 50:
+        shared["files_coded_by_one_coder_only_count"] = len(one_only)
+    shared["files_coded_by_neither"] = coded_by_neither
+    if left_out["a"] or left_out["b"]:
+        shared["codings_left_out"] = {"coder_a": left_out["a"],
+                                      "coder_b": left_out["b"]}
+    shown = _comparison_visibility(visibility, request["allow_hidden_coder"],
+                                   sides.coders)
+    if shown is not None:
+        shared["coder_visibility"] = shown
+
+    def page(count: int) -> Dict[str, Any]:
+        answer = dict(shared)
+        answer["passages"] = entries[:count]
+        warned = list(dict.fromkeys(
+            entry["file_name"] for entry in entries[:count]
+            if entry["file_id"] in unsafe))
+        if warned:
+            answer["position_safety_warning"] = \
+                COMPARE_POSITIONS_WARNING.format(files=_quoted_list(warned))
+        has_more = first + count < len(found)
+        next_cursor = None
+        if has_more:
+            last = entries[count - 1]
+            next_cursor = encode_cursor(
+                TAG_COMPARE_CODERS, walk["fingerprint"],
+                [last["code_id"], last["file_id"], last["position_start"]],
+                walk["so_far"] + count, walk["stamp"])
+        _attach_paging(answer, "compare_coders", request, walk["cursor"],
+                       page_block(walk["limit"], count,
+                                  walk["so_far"] + count, has_more,
+                                  next_cursor, not has_more),
+                       changed)
+        return answer
+
+    count = (parts.furthest(1, len(entries),
+                            lambda k: parts.host_bytes(_ai_json(page(k))),
+                            parts.BOUND) if entries else 0)
+    logger.info("compare_coders over %d code(s) and %d file(s), "
+                "%d passage(s) on the page", len(codes), len(files), count)
+    return _ai_json(page(count))
+
+
 @mcp.tool(annotations=TOOL_READS)
 @_tool_guard
 @_with_description(texts.COMPARE_CODERS_DESCRIPTION)
@@ -8383,10 +8757,18 @@ def compare_coders(coder_a: Optional[str] = None,
                    include_subcodes: bool = False,
                    per_file: bool = False,
                    allow_hidden_coder: bool = False,
-                   ai_group: Optional[str] = None) -> str:
+                   ai_group: Optional[str] = None,
+                   passages: bool = False,
+                   limit: Optional[int] = None,
+                   cursor: Optional[str] = None) -> str:
     if ai_group is not None and ai_group not in AI_GROUPS:
         return json.dumps({"error": COMPARE_GROUP_VALUE})
+    refusal = _page_argument_refusal(passages, per_file, limit, cursor)
+    if refusal is not None:
+        return json.dumps({"error": refusal})
     db_ = get_db()
+    # data.qda's stamp for a page's cursor, taken before the page's reads
+    stamp = _cursor_stamp() if passages else None
 
     # --- the two coders -------------------------------------------------
     if (coder_a is None) != (coder_b is None):
@@ -8524,6 +8906,17 @@ def compare_coders(coder_a: Optional[str] = None,
                 f"report compares image and audio/video codings; this tool "
                 f"does not reproduce those.")})
 
+    sides = _Sides((coder_a, coder_b), groups, same_name, ai_names, unknown,
+                   sidecar)
+    walk = None
+    if passages:
+        walk, refusal = _passage_walk(
+            sides, ai_group,
+            (codes_requested, files_requested, cases_requested),
+            include_subcodes, allow_hidden_coder, limit, cursor, stamp)
+        if refusal is not None:
+            return json.dumps({"error": refusal})
+
     if include_subcodes and codes_requested:
         expanded: List[int] = []
         for cid in codes_requested:
@@ -8554,6 +8947,9 @@ def compare_coders(coder_a: Optional[str] = None,
                                        (coder_a, coder_b))
     if refusal is not None:
         return json.dumps({"error": refusal})
+    if walk is not None:
+        return _passages_page(db_, sides, walk, scope, spans, left_out,
+                              visibility)
     any_left_out = bool(left_out["a"] or left_out["b"])
 
     per_code: List[Dict[str, Any]] = []
@@ -8693,40 +9089,10 @@ def compare_coders(coder_a: Optional[str] = None,
             len(kappa_c_values)
         overall["mean_of_codes"]["note"] = MEAN_COHEN_FEWER_CODES_NOTE
 
-    # Files where only one of the two has any text coding, of any code:
-    # there every character is a "no" for the other, who may never have
-    # coded the file (a character not coded is not a decision)
-    coded_in = db_.files_with_text_codings_by(
-        [(coder_a, groups[0]), (coder_b, groups[1])], file_ids_in_scope)
-    one_only: List[Dict[str, Any]] = []
-    coded_by_neither = 0
-    for file_info in files:
-        fid = file_info["file_id"]
-        in_a, in_b = fid in coded_in[0], fid in coded_in[1]
-        if in_a != in_b:
-            one_only.append({"file_id": fid,
-                             "file_name": file_info["file_name"],
-                             "coded_by": coder_a if in_a else coder_b})
-            if same_name:
-                one_only[-1]["group"] = groups[0] if in_a else groups[1]
-        elif not in_a:
-            coded_by_neither += 1
+    one_only, coded_by_neither = _files_coded_on_one_side(db_, files, sides)
 
     result: Dict[str, Any] = {
-        "coder_a": coder_a,
-        "coder_b": coder_b,
-        "group_a": groups[0],
-        "group_b": groups[1],
-        "coder_roles": {coder_a: _coder_role(coder_a, ai_names),
-                        coder_b: _coder_role(coder_b, ai_names)},
-        "coder_roles_note": (
-            "Labels, not facts about who typed: ai_this_server means the "
-            "name is one that this project keeps, or kept, for what was "
-            "written through the assistant, which says nothing of whose "
-            "judgement it was (group_a and group_b say which of its "
-            "codings are compared); known_ai_assistant is the name "
-            "QualCoder 4.0's own assistant writes under, and "
-            "human_or_unknown is everything else."),
+        **_comparison_head(sides),
         "ai_coder_name": sidecar.name,
         "ai_coder_name_source": ("project" if sidecar.is_set else "unset"),
         "unit_of_analysis": (UNIT_OF_ANALYSIS_SAME_NAME if same_name
@@ -8750,54 +9116,16 @@ def compare_coders(coder_a: Optional[str] = None,
         **({"codings_left_out": {"coder_a": left_out["a"],
                                  "coder_b": left_out["b"]}}
            if any_left_out else {}),
-        "notes": [],
+        "notes": _comparison_notes(db_, sides, spans, left_out,
+                                   len(one_only), clipped_total,
+                                   include_subcodes),
     }
     if len(one_only) > 50:
         result["files_coded_by_one_coder_only_count"] = len(one_only)
-    if one_only:
-        result["notes"].append(_one_side_files_note(len(one_only), groups,
-                                                    same_name))
-    ai_note = (COMPARE_SAME_NAME_NOTE if same_name else
-               _ai_side_note((coder_a, coder_b), groups, ai_names))
-    if ai_note is not None:
-        result["notes"].append(ai_note)
-    result["notes"].extend(_left_out_notes(spans, left_out, groups,
-                                           (coder_a, coder_b)))
-    # With one name on both sides its two kinds are compared whether or
-    # not the AI coder names are all known
-    if unknown is not None and not same_name:
-        result["notes"].append(COMPARE_GROUPS_NOT_APPLIED.format(
-            file=sidecar.path.name,
-            damage=CODER_NAME_AI_FILE_DAMAGE[unknown][0]))
-    if clipped_total:
-        result["notes"].append(
-            f"{clipped_total} coding(s) reach beyond the end of their "
-            f"file's text and were clipped to it; QualCoder's own report "
-            f"drops the overflow characters in the same way.")
-    caps = getattr(db_, "capabilities", None)     # the schema, not visibility
-    if include_subcodes and caps is not None and not caps.has_supercid:
-        result["notes"].append(
-            "include_subcodes had no effect: this project's schema has no "
-            "sub-codes.")
-    # The count of hidden coders comes from the same fresh map as the
-    # decision above, so one result cannot say "1 more coder hidden" in
-    # one place and "0" in another on an arrival-state project.
-    hidden_in_map = _hidden_count_in(visibility)
-    note = _coder_visibility_note(coder_a if allow_hidden_coder else None,
-                                  hidden=hidden_in_map)
-    if note is not None:
-        if allow_hidden_coder and (
-                coder_is_hidden(visibility or {}, coder_a)
-                or coder_is_hidden(visibility or {}, coder_b)):
-            result["coder_visibility"] = note
-        else:
-            result["coder_visibility"] = {
-                "hidden_coder_filter": "not_applicable",
-                "hidden_coders": hidden_in_map,
-                "note": ("This project hides some coders, but "
-                         "neither named coder is hidden, so nothing was "
-                         "filtered."),
-            }
+    shown = _comparison_visibility(visibility, allow_hidden_coder,
+                                   (coder_a, coder_b))
+    if shown is not None:
+        result["coder_visibility"] = shown
     logger.info("compare_coders over %d code(s) and %d file(s)",
                 len(codes), len(files))
     return _ai_json(result, indent=2)
@@ -15825,7 +16153,9 @@ def explain_ai_coding_tools(tool_name: Optional[str] = None) -> str:
                              "widening the search until something turns "
                              "up.",
             "comparing_coders": "compare_coders reports how much two coders' "
-                                "text coding agrees, per code. Unless the "
+                                "text coding agrees, per code, and with "
+                                "passages=true the passages where they "
+                                "differ. Unless the "
                                 "researcher asks otherwise, it compares "
                                 "their hand codings (made by hand under "
                                 "their own name, in any software) with the "

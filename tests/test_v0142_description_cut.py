@@ -67,6 +67,11 @@ CUT = 2048
 KEPT = 4096
 DICTATED_ENTRY = ("dictated (bool, default false):",
                   "then record it again in a new coding session.")
+# compare_coders' entry for `passages`, which a model reads whole before it
+# sets the flag, ends within them too (v0.15.5), though the description
+# passes them; compare_coders is served in `full` alone
+PASSAGES_ENTRY = ("passages: List the passages where the two sides differ",
+                  "for when the researcher wants to read them (default false)")
 
 # name: (kind, first words, last words, or None for the end of the
 # paragraph, or "." for the end of the sentence)
@@ -463,6 +468,22 @@ class TestTheRulesSitWithinTheCut:
                 f"record_suggestions ({mode}): the entry for dictated ends "
                 f"at character {stop.end()}, past the 4,096 Claude Code "
                 f"keeps")
+
+    def test_the_entry_for_passages_ends_within_4096_characters(
+            self, served):
+        first, last = PASSAGES_ENTRY
+        assert "compare_coders" in served["full"][0]
+        for mode, (tools, _) in served.items():
+            if "compare_coders" not in tools:
+                continue
+            d = tools["compare_coders"]
+            starts = [m.start() for m in re.finditer(_words(first), d)]
+            assert len(starts) == 1, mode
+            stop = re.compile(_words(last)).search(d, starts[0])
+            assert stop is not None, mode
+            assert stop.end() <= KEPT, (
+                f"compare_coders ({mode}): the entry for passages ends at "
+                f"character {stop.end()}, past the 4,096 Claude Code keeps")
 
 
 # The descriptions this release reworded on how Exegete describes itself

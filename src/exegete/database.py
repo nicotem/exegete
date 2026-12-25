@@ -8603,6 +8603,40 @@ class QualcoderDatabase:
                                "Failed to read the files in scope")
         return {int(r["id"]) for r in rows}
 
+    def passage_texts(self, file_ids: Sequence[int]
+                      ) -> Dict[int, Tuple[str, Optional[str]]]:
+        """The stored text of each of these files, by id, for the
+        passages of a page of compare_coders: `(text, problem)`, where
+        `problem` is `pdf_text_problem`'s for a PDF whose stored text is
+        unusable, whose text is then "" so that a PDF file's own bytes
+        never leave here, as `get_file_content` withholds them.
+
+        One statement for every file, reading id, text and media path
+        only, never a memo, an owner or a count. The text is read as its
+        bytes and decoded with replacement characters, so a row that is
+        not UTF-8 cannot take the page down; a UTF-8 text decodes to the
+        same characters, in which its positions are counted.
+        """
+        ids = sorted({int(i) for i in file_ids})
+        if not ids:
+            return {}
+        marks = ",".join("?" for _ in ids)
+        try:
+            rows = self.conn.execute(
+                f"SELECT id, CAST(fulltext AS BLOB) AS fulltext, mediapath "
+                f"FROM source WHERE id IN ({marks})", tuple(ids)).fetchall()
+        except sqlite3.Error as e:
+            _raise_query_error(e, "passage_texts",
+                               "Failed to read the files' text")
+        out: Dict[int, Tuple[str, Optional[str]]] = {}
+        for row in rows:
+            text = bytes(row["fulltext"] or b"").decode("utf-8", "replace")
+            problem = (pdf_text_problem(text)
+                       if _detect_file_type(row["mediapath"]) == "pdf"
+                       else None)
+            out[int(row["id"])] = ("" if problem else text, problem)
+        return out
+
     def comparison_spans(self, coder_a: str, coder_b: str,
                          code_ids: List[int], file_ids: List[int],
                          honor_visibility: bool = False,

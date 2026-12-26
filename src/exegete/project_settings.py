@@ -397,6 +397,14 @@ EARLIER_CREATED = "created"         # none there: written already marked
 EARLIER_NOT_CREATED = "not_created" # none there, and none could be written
 
 
+class EarlierReading(NamedTuple):
+    """The earlier file beside exegete.json, read for the AI coder names
+    it may hold (read_earlier_file, v0.15.5): the entries it adds to the
+    project's names, and whether names it may hold could not be read."""
+    entries: Tuple[Dict[str, Any], ...] = ()
+    names_missing: bool = False
+
+
 class EarlierFile(NamedTuple):
     """What happened to `qualcoder_mcp.json` in one write."""
     status: str
@@ -969,9 +977,76 @@ def _entries_beside(folder: Path, state: SidecarState) -> List[Dict[str, Any]]:
     data = _unmarked_earlier_file(folder)
     if data is None:
         return []
+    return _entries_of(data)
+
+
+def _entries_of(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """An earlier file's validated history, and its current name when
+    that history lacks it."""
     return _held_entries(_validated_entry(data.get("ai_coder_name")),
-                         _validated_history(data.get(
-                             "ai_coder_name_history")))
+                         _validated_history(data.get(HISTORY_KEY)))
+
+
+def _names_damaged(data: Dict[str, Any]) -> bool:
+    """Whether an earlier file holds AI coder names that cannot all be
+    read, by read_sidecar's own rules (v0.15.5): a current entry present,
+    not null and failing validation, or a list of earlier names the read
+    drops (any value but a missing key, null or [] that gives no
+    entries)."""
+    current = data.get("ai_coder_name")
+    if current is not None and _validated_entry(current) is None:
+        return True
+    raw = data.get(HISTORY_KEY)
+    return raw not in (None, []) and not _validated_history(raw)
+
+
+def read_earlier_file(project_folder: Any,
+                      state: Optional[SidecarState] = None
+                      ) -> EarlierReading:
+    """The earlier file beside exegete.json, read for the AI coder names
+    it may hold (v0.15.5). Never raises, never writes.
+
+    Read only where exegete.json is in use and read as set or unset
+    (`_earlier_file_to_settle`; `state` read fresh when not given):
+    elsewhere exegete.json's own state says what is wrong. Beside it, by
+    the tests the marks use: nothing at the name, or a marked file
+    (version 2) read whole, whose names were carried at the move: all
+    known. A file to mark (`_unmarked_earlier_file`'s test): its entries
+    that validate, as `_entries_beside` gives them, and names missing
+    when `_names_damaged`. Anything else (a link, not a regular file, an
+    error from `lstat` or the open, which counts for that call alone, over
+    the byte cap, not JSON, not an object, another format or version):
+    names missing.
+    """
+    missing = EarlierReading(names_missing=True)
+    folder = Path(project_folder)
+    try:
+        if state is None:
+            state = read_sidecar(folder)
+        if not _earlier_file_to_settle(folder, state):
+            return EarlierReading()
+        old = folder / OLD_SIDECAR_NAME
+        try:
+            st = os.lstat(old)
+        except FileNotFoundError:
+            return EarlierReading()
+        if stat.S_ISLNK(st.st_mode) or not stat.S_ISREG(st.st_mode):
+            return missing
+        data = _read_raw(old)
+        if data is None or data.get("format") != SIDECAR_FORMAT:
+            return missing
+        version = data.get("format_version")
+        if isinstance(version, bool):
+            return missing
+        if version == OLD_SIDECAR_MOVED_VERSION:
+            return EarlierReading()
+        if version != SIDECAR_FORMAT_VERSION:
+            return missing
+        return EarlierReading(tuple(_entries_of(data)), _names_damaged(data))
+    except Exception:                                   # noqa: BLE001
+        # Never raises, as read_sidecar: an error of any kind (an lstat
+        # refused, a stand-in that raises) is a file not read in full
+        return missing
 
 
 def _missing(entries: List[Dict[str, Any]],
@@ -1357,7 +1432,8 @@ def host_declaration(environ: Optional[Dict[str, str]] = None) -> Optional[str]:
 def ai_coder_names_for_project(
         project_folder: Any,
         environ: Optional[Dict[str, str]] = None,
-        state: Optional[SidecarState] = None) -> Tuple[str, ...]:
+        state: Optional[SidecarState] = None,
+        earlier: Optional[EarlierReading] = None) -> Tuple[str, ...]:
     """The names this server treats as its own AI work in this project.
 
     One definition, used by every feature that needs to tell this
@@ -1383,8 +1459,9 @@ def ai_coder_names_for_project(
     Never refuses and never asks: reads do not ask, so an unset or
     unreadable sidecar yields the built-in default (plus the setting
     when there is one). `state` is the sidecar as read_sidecar read it,
+    and `earlier` the file beside it as read_earlier_file read it, each
     read fresh when not given, so a caller that also asks whether the
-    names are all known reads the file once (v0.15.5).
+    names are all known reads each file once (v0.15.5).
     """
     names: List[str] = []
 
@@ -1394,12 +1471,14 @@ def ai_coder_names_for_project(
 
     if state is None:
         state = read_sidecar(project_folder)
+    if earlier is None:
+        earlier = read_earlier_file(project_folder, state)
     add(state.name)
     for item in state.history:
         add(item.get("name"))
     # A file an older copy wrote beside exegete.json, not yet marked:
     # its names are this project's AI work before any write adds them
-    for item in _entries_beside(Path(project_folder), state):
+    for item in earlier.entries:
         add(item.get("name"))
     add(DEFAULT_AI_CODER_NAME)
     add(host_declaration(environ))

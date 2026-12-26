@@ -38,7 +38,7 @@ from . import pseudonymise as pseudo
 from .database import (BACKUP_BY_HAND_KEEPS_MEDIA, DICTATED_MARKS,
                        KNOWN_AI_ASSISTANT_OWNER, QualcoderDatabase)
 from .preview_tokens import SECRET_UNAVAILABLE_MESSAGE
-from .project_settings import SIDECAR_NAME
+from .project_settings import OLD_SIDECAR_NAME, SIDECAR_NAME
 
 
 # ---------------------------------------------------------------------------
@@ -1996,6 +1996,21 @@ CODER_NAME_AI_FILE_DAMAGE = {
         f"was written by a newer version of {names.SERVER_NAME} and holds a "
         f"list of earlier AI coder names that this version could not read",
         f"Upgrading {names.SERVER_NAME} lets the check be made."),
+    # exegete.json read whole, and Exegete's own earlier file beside it
+    # not (v0.15.5): moving that file costs the names only it holds, and
+    # the moved file is kept, since it may hold them
+    "earlier": (
+        f"has beside it an earlier one ({OLD_SIDECAR_NAME}) that could not "
+        f"be read for the AI coder names it may hold",
+        f"Repairing {OLD_SIDECAR_NAME} lets the check be made. If no older "
+        f"copy of {names.SERVER_NAME} uses this project, moving "
+        f"{OLD_SIDECAR_NAME} out of the project folder also lets it be "
+        f"made, at a cost: any AI coder names only that file holds are "
+        f"then unknown to {names.SERVER_NAME}, so they are no longer "
+        f"checked here, counts and comparisons treat work recorded under "
+        f"them as a person's, and this tool's preview warns instead when "
+        f"work is recorded under \"{{name}}\". Keep the file you move: it "
+        f"may hold those names."),
 }
 # The same state in the answers of get_coding_frequencies and
 # get_case_code_matrix (v0.15.5): the counts are given without the

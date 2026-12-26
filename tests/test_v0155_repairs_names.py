@@ -2,6 +2,36 @@
 """v0.15.5: two repairs before the assessment
 (qc40-ai-study/v015/DESIGN_0155_repairs-names.md).
 
+The earlier file beside exegete.json. qualcoder_mcp.json, Exegete's own
+earlier AI coder name file, may hold names an older copy of Exegete
+wrote. Where exegete.json reads whole but that file cannot be read in
+full for those names, the names are not all known, a fourth kind of
+damage, "earlier", said after exegete.json's own three: no AI-assisted
+share in counts, no group in compare_coders, and set_project_coder_name
+refuses, each naming the two files and no coder.
+
+What this file pins, after the design's tests, with exegete.json set and
+two codings under the AI coder name (one marked as dictated):
+
+1. The earlier file not JSON: the kind is "earlier"; get_coding_frequencies
+   and get_case_code_matrix give no share, the note naming both files.
+2. compare_coders applies no group and says why, refuses a group given,
+   refuses a name not among those known given as both coders, naming the
+   file and no coder, and compares a known one with itself.
+3. set_project_coder_name refuses with the new way out, and reads each
+   file once per call.
+4. A file whose list (a bad entry, a string, an object, a number, false)
+   or current entry fails validation: "earlier", its entries that
+   validate still among the names.
+5. No earlier file, a marked one (its list damaged too), an unmarked one
+   read whole, one at version 1.0 and one at version 1 holding moved_to:
+   all known, the answers as before.
+6. A link at the earlier name (not followed), a folder, JSON that is not
+   an object, version 3, and an lstat refused (for that call alone):
+   "earlier".
+7. Both files unreadable: "unreadable", as before.
+8. The earlier file alone: as before.
+
 The blank coder. A coder argument that is empty or only spaces means no
 coder (database.py, normalize_coder). get_coded_segments now gives
 `codings_suppressed`, the count of a code's codings by hidden coders, for
@@ -21,20 +51,323 @@ What this file pins, after the design's tests:
     get_coding_report_rows with "   " every coder's rows, with " Sam "
     Sam's.
 
-The tests pin facts, on the conftest's fixture project made a QualCoder
-4.0 project that hides a coder (test_qc40_visibility.py).
+The tests pin facts and refusals, the served sentences read from
+texts.py and from the builders in server.py, on the conftest's fixture
+project (for the blank coder, made a QualCoder 4.0 project that hides a
+coder, test_qc40_visibility.py).
 """
 
 import json
+import os
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
 import pytest
 
 import exegete.server as server
+from exegete import project_settings as ps
+from exegete import texts
+from exegete.database import DICTATED_MARKS
+from exegete.project_settings import (DEFAULT_AI_CODER_NAME, OLD_SIDECAR_NAME,
+                                      SIDECAR_NAME, read_sidecar)
 
 from test_qc40_visibility import HIDDEN, _apply_visibility_schema, _reopen
+from test_v014_coding_loop import call, jcall
+
+POSIX_ONLY = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="symlink creation on Windows needs a privilege")
+
+# =============================================================================
+# THE EARLIER FILE BESIDE EXEGETE.JSON
+# =============================================================================
+
+OLD = OLD_SIDECAR_NAME
+AI = DEFAULT_AI_CODER_NAME          # the fixture project's AI coder name
+PERSON = "TestCoder"                # the fixture's researcher
+EARLIER = "Model Earlier"           # the name the earlier file holds now
+OLDER = "Model Older"               # a name only its list holds
+NEW_NAME = "Model New"
+SET_AT = "2026-09-01T10:00:00+01:00"
+TEXT = ("This is interview text. I feel stressed about deadlines. I cope by "
+        "exercising.")                  # file 1, in conftest
+BAD = {"name": "Ann #####"}          # an entry no read validates
+
+
+def earlier_words():
+    """The new kind's damage and its way out, from texts.py."""
+    return texts.CODER_NAME_AI_FILE_DAMAGE["earlier"]
+
+
+def entry(name):
+    return {"name": name, "set_at": SET_AT, "note": "",
+            "host_declaration": None}
+
+
+def write_earlier(project, version=1, **keys):
+    """qualcoder_mcp.json as 0.12 to 0.14 wrote it, `keys` over its own:
+    EARLIER now, OLDER and EARLIER in its list. Returns its bytes."""
+    data = {"format": ps.SIDECAR_FORMAT, "format_version": version,
+            "written_by": "qualcoder-mcp 0.14.0", "updated": SET_AT,
+            "ai_coder_name": entry(EARLIER),
+            "ai_coder_name_history": [entry(OLDER), entry(EARLIER)]}
+    data.update(keys)
+    raw = json.dumps(data, indent=2).encode("utf-8")
+    (project / OLD).write_bytes(raw)
+    return raw
+
+
+# The files whose names cannot all be read: the keys over write_earlier's,
+# and the names that still validate (the current entry, or the list)
+DAMAGED = {
+    "a bad entry in the list": (
+        {"ai_coder_name_history": [entry(OLDER), BAD]}, [EARLIER]),
+    "a string": ({"ai_coder_name_history": OLDER}, [EARLIER]),
+    "an object": ({"ai_coder_name_history": entry(OLDER)}, [EARLIER]),
+    "a number": ({"ai_coder_name_history": 3}, [EARLIER]),
+    "false": ({"ai_coder_name_history": False}, [EARLIER]),
+    "a damaged current entry": ({"ai_coder_name": BAD}, [OLDER, EARLIER]),
+}
+
+
+@pytest.fixture
+def named(setup_server, qualcoder_db_path):
+    """The fixture project, its AI coder name set in exegete.json, with
+    two codings under that name, the second marked as dictated."""
+    project = Path(qualcoder_db_path)
+    with closing(sqlite3.connect(project / "data.qda")) as conn:
+        conn.executemany(
+            "INSERT INTO code_text (cid, fid, seltext, pos0, pos1, owner, "
+            "date, memo, important) VALUES (?, 1, ?, ?, ?, ?, '2026-12-26', "
+            "?, 0)",
+            [(1, TEXT[24:55], 24, 55, AI, ""),
+             (2, TEXT[57:77], 57, 77, AI, DICTATED_MARKS[0])])
+        conn.commit()
+    _reopen(str(project))
+    return project
+
+
+def kind():
+    """The damage one call reads (None: every name known), and the names."""
+    names, unknown, _ = server._ai_names_for_comparison()
+    return unknown
+
+
+def names():
+    return server._ai_names_for_comparison()[0]
+
+
+def share_not_given(kind_, file=SIDECAR_NAME):
+    return texts.AI_SHARE_NOT_GIVEN.format(
+        file=file, damage=texts.CODER_NAME_AI_FILE_DAMAGE[kind_][0])
+
+
+def counting_reads(monkeypatch):
+    """{file name: reads}, every read of either file counted."""
+    reads = {}
+    real = ps._read_raw
+
+    def counted(path):
+        reads[Path(path).name] = reads.get(Path(path).name, 0) + 1
+        return real(path)
+    monkeypatch.setattr(ps, "_read_raw", counted)
+    return reads
+
+
+class TestTheNamesNotAllKnown:
+
+    def test_1_the_counts_give_no_share(self, named):
+        (named / OLD).write_text("{not json", encoding="utf-8")
+        assert kind() == "earlier"
+        note = share_not_given("earlier")
+        raw = call("get_coding_frequencies")
+        answer = json.loads(raw)
+        assert answer["ai_share_note"] == note
+        assert not {"total_ai_assisted", "total_dictated",
+                    "ai_coder_names"} & set(answer)
+        assert not any({"ai_assisted", "dictated"} & set(code)
+                       for code in answer["codes"])
+        plain = json.loads(json.dumps(server.db.get_case_code_matrix()))
+        matrix = jcall("get_case_code_matrix")
+        assert matrix.pop("ai_share_note") == note
+        assert matrix == plain
+        # the two files by name, no coder and no path
+        assert SIDECAR_NAME in note and OLD in note
+        assert AI not in note and str(named) not in raw
+
+    def test_2_compare_coders_applies_no_group(self, named):
+        (named / OLD).write_text("{not json", encoding="utf-8")
+        damage = earlier_words()[0]
+        answer = jcall("compare_coders", coder_a=PERSON, coder_b=AI)
+        assert (answer["group_a"], answer["group_b"]) == ("all", "all")
+        assert texts.COMPARE_GROUPS_NOT_APPLIED.format(
+            file=SIDECAR_NAME, damage=damage) in answer["notes"]
+        for group in ("ai_assisted", "dictated"):
+            assert jcall("compare_coders", coder_a=PERSON, coder_b=AI,
+                         ai_group=group) == {
+                "error": texts.COMPARE_GROUP_NAMES_NOT_ALL_KNOWN.format(
+                    group=group, file=SIDECAR_NAME, damage=damage)}
+        # One name as both coders: one not among those known is refused,
+        # naming the file and no coder; one among them is compared with
+        # itself, in its two kinds
+        raw = call("compare_coders", coder_a=PERSON, coder_b=PERSON)
+        assert json.loads(raw) == {
+            "error": texts.COMPARE_SAME_NAME_NOT_ALL_KNOWN.format(
+                file=SIDECAR_NAME, damage=damage)}
+        assert PERSON not in raw
+        answer = jcall("compare_coders", coder_a=AI, coder_b=AI)
+        assert (answer["group_a"], answer["group_b"]) == ("ai_assisted",
+                                                          "dictated")
+
+    def test_3_set_project_coder_name_refuses_and_reads_each_file_once(
+            self, named, monkeypatch):
+        (named / OLD).write_text("{not json", encoding="utf-8")
+        name = "New Person"
+        damage, way_out = earlier_words()
+        reads = counting_reads(monkeypatch)
+        assert jcall("set_project_coder_name", name=name) == {
+            "error": texts.CODER_NAME_AI_UNCHECKED_REFUSAL.format(
+                file=SIDECAR_NAME, damage=damage, name=name,
+                way_out=way_out.format(name=name))}
+        assert reads == {SIDECAR_NAME: 1, OLD: 1}
+        # exegete.json's own list damaged, refused before this version
+        # too: still one read of each file
+        data = json.loads((named / SIDECAR_NAME).read_text(encoding="utf-8"))
+        data["ai_coder_name_history"] = [BAD]
+        (named / SIDECAR_NAME).write_text(json.dumps(data), encoding="utf-8")
+        reads.clear()
+        damage, way_out = texts.CODER_NAME_AI_FILE_DAMAGE["list"]
+        assert jcall("set_project_coder_name", name=name) == {
+            "error": texts.CODER_NAME_AI_UNCHECKED_REFUSAL.format(
+                file=SIDECAR_NAME, damage=damage, name=name,
+                way_out=way_out.format(name=name))}
+        assert reads == {SIDECAR_NAME: 1, OLD: 1}
+
+    @pytest.mark.parametrize("form", list(DAMAGED))
+    def test_4_a_file_whose_names_cannot_all_be_read(self, named, form):
+        keys, valid = DAMAGED[form]
+        raw = write_earlier(named, **keys)
+        assert kind() == "earlier"
+        # its entries that validate are still among the names
+        assert names() == [AI, *valid]
+        assert jcall("get_coding_frequencies")["ai_share_note"] == \
+            share_not_given("earlier")
+        assert (named / OLD).read_bytes() == raw
+
+    @pytest.mark.parametrize("keys, known", [
+        pytest.param(None, [AI], id="none"),
+        pytest.param({"version": 2, "moved_to": SIDECAR_NAME}, [AI],
+                     id="marked"),
+        pytest.param({"version": 2, "moved_to": SIDECAR_NAME,
+                      "ai_coder_name_history": [BAD]}, [AI],
+                     id="marked, its list damaged"),
+        pytest.param({}, [AI, OLDER, EARLIER], id="unmarked, read whole"),
+        pytest.param({"version": 1.0}, [AI, OLDER, EARLIER],
+                     id="version 1.0"),
+        pytest.param({"moved_to": SIDECAR_NAME}, [AI, OLDER, EARLIER],
+                     id="version 1 holding moved_to"),
+    ])
+    def test_5_every_name_known_as_before(self, named, keys, known):
+        if keys is None:
+            (named / OLD).unlink()
+        else:
+            write_earlier(named, **keys)
+        before = (named / OLD).read_bytes() if keys is not None else None
+        assert kind() is None
+        assert names() == known
+        answer = jcall("get_coding_frequencies")
+        assert answer["ai_coder_names"] == known
+        assert answer["ai_share_note"] == texts.AI_SHARE_NOTE
+        compared = jcall("compare_coders", coder_a=PERSON, coder_b=AI)
+        assert (compared["group_a"], compared["group_b"]) == ("all",
+                                                              "ai_assisted")
+        # set_project_coder_name passes the check of the names, to the
+        # next check: the fixture's work under the researcher's name
+        current = server.get_db().get_project_info()["coder_name"]
+        assert jcall("set_project_coder_name", name="New Person") == {
+            "error": server._coder_name_change_refusal(server.get_db(),
+                                                       current)}
+        if keys is not None:
+            assert (named / OLD).read_bytes() == before
+
+    @POSIX_ONLY
+    def test_6_a_link_at_the_earlier_name_is_not_followed(self, named,
+                                                          tmp_path):
+        outside = tmp_path / "outside" / OLD
+        outside.parent.mkdir()
+        raw = write_earlier(named, ai_coder_name=entry("Outside Name"))
+        (named / OLD).rename(outside)
+        (named / OLD).symlink_to(outside)
+        assert kind() == "earlier"
+        assert "Outside Name" not in names()
+        assert outside.read_bytes() == raw
+
+    @pytest.mark.parametrize("form", ["a folder", "not an object",
+                                      "version 3"])
+    def test_6_anything_else_at_the_name(self, named, form):
+        old = named / OLD
+        old.unlink()
+        if form == "a folder":
+            old.mkdir()
+        elif form == "not an object":
+            old.write_text(json.dumps([entry(EARLIER)]), encoding="utf-8")
+        else:
+            write_earlier(named, version=3)
+        assert kind() == "earlier"
+        assert names() == [AI]
+
+    def test_6_an_lstat_refused_counts_for_that_call_alone(
+            self, named, monkeypatch):
+        write_earlier(named)
+        real = os.lstat
+
+        def refused(path, *args, **kwargs):
+            if Path(path).name == OLD:
+                raise PermissionError(13, "Permission denied", str(path))
+            return real(path, *args, **kwargs)
+        monkeypatch.setattr(os, "lstat", refused)
+        assert kind() == "earlier"
+        monkeypatch.undo()
+        assert kind() is None
+        assert names() == [AI, OLDER, EARLIER]
+
+    def test_7_both_files_unreadable_as_before(self, named):
+        (named / SIDECAR_NAME).write_text("{not json", encoding="utf-8")
+        (named / OLD).write_text("{not json", encoding="utf-8")
+        assert kind() == "unreadable"
+        assert jcall("get_coding_frequencies")["ai_share_note"] == \
+            share_not_given("unreadable")
+        damage, way_out = texts.CODER_NAME_AI_FILE_DAMAGE["unreadable"]
+        assert jcall("set_project_coder_name", name="New Person") == {
+            "error": texts.CODER_NAME_AI_UNCHECKED_REFUSAL.format(
+                file=SIDECAR_NAME, damage=damage, name="New Person",
+                way_out=way_out.format(name="New Person"))}
+
+    @pytest.mark.parametrize("keys, want, known", [
+        pytest.param(None, "unreadable", [AI], id="not JSON"),
+        pytest.param({"ai_coder_name_history": [entry(OLDER), BAD]}, "list",
+                     [EARLIER, AI], id="its list damaged"),
+        pytest.param({}, None, [EARLIER, OLDER, AI], id="read whole"),
+    ])
+    def test_8_the_earlier_file_alone_as_before(self, named, keys, want,
+                                                known):
+        (named / SIDECAR_NAME).unlink()
+        if keys is None:
+            (named / OLD).write_text("{not json", encoding="utf-8")
+        else:
+            write_earlier(named, **keys)
+        assert kind() == want
+        assert names() == known
+        note = jcall("get_coding_frequencies")["ai_share_note"]
+        assert note == (texts.AI_SHARE_NOTE if want is None
+                        else share_not_given(want, file=OLD))
+
+
+# =============================================================================
+# THE BLANK CODER
+# =============================================================================
 
 SAM = "Sam"
 # Every text coding of the project with Sam's: the fixture's two by

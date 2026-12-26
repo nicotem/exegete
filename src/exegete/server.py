@@ -229,6 +229,7 @@ from .project_settings import (
     newer_format_message,
     normalise_for_case_compare,
     quoted_names,
+    read_earlier_file,
     read_sidecar,
     removing_alone_warning,
     setting_not_set,
@@ -5322,28 +5323,32 @@ def _labels_on() -> bool:
     return read_sidecar(_current_project_folder()).reading_labels
 
 
-def _ai_names_unknown(sidecar) -> Optional[str]:
+def _ai_names_unknown(sidecar, earlier=None) -> Optional[str]:
     """Why the project's AI coder names are not all known, as one read of
     its AI coder name file left them, or None when they are (v0.15.5):
     "unreadable", the file could not be read; "newer", a newer version's
     file whose list of earlier names this version could not read;
-    "list", that list unreadable in this version's file. The one
-    definition set_project_coder_name's refusal and the counts' share
-    read; each kind is a key of CODER_NAME_AI_FILE_DAMAGE."""
+    "list", that list unreadable in this version's file; "earlier",
+    exegete.json read whole, and the earlier file beside it not
+    (`earlier`, as read_earlier_file read it), said only where none of
+    the other three is. The one definition set_project_coder_name's
+    refusal, the counts' share and compare_coders read; each kind is a
+    key of CODER_NAME_AI_FILE_DAMAGE."""
     if sidecar.status == SIDECAR_UNREADABLE:
         return "unreadable"
-    if not sidecar.history_dropped:
-        return None
-    if sidecar.status == SIDECAR_NEWER_FORMAT:
-        return "newer"
-    return "list"
+    if sidecar.history_dropped:
+        if sidecar.status == SIDECAR_NEWER_FORMAT:
+            return "newer"
+        return "list"
+    if earlier is not None and earlier.names_missing:
+        return "earlier"
+    return None
 
 
-def _ai_names_unchecked_refusal(sidecar, name: str) -> Optional[str]:
+def _ai_names_unchecked_refusal(sidecar, name: str,
+                                kind: Optional[str]) -> Optional[str]:
     """The refusal when the project's AI coder names are not all known
-    (its AI coder name file unreadable, or its list of earlier names
-    dropped by the read), or None when they are."""
-    kind = _ai_names_unknown(sidecar)
+    (`kind`, as _ai_names_unknown gives it), or None when they are."""
     if kind is None:
         return None
     damage, way_out = CODER_NAME_AI_FILE_DAMAGE[kind]
@@ -5435,7 +5440,10 @@ def set_project_coder_name(name: str,
     if name == SPEAKER_SYSTEM_CODER:
         return json.dumps({"error": CODER_NAME_SPEAKER_REFUSAL.format(
             speaker=SPEAKER_SYSTEM_CODER)})
-    if name in _ai_names_for_project() or name == KNOWN_AI_ASSISTANT_OWNER:
+    # One read of the AI coder name file, and of the earlier one beside
+    # it, gives the names and whether they are all known (v0.15.5)
+    ai_names, unknown, sidecar = _ai_names_for_comparison()
+    if name in ai_names or name == KNOWN_AI_ASSISTANT_OWNER:
         return json.dumps({"error": CODER_NAME_IS_AI_REFUSAL.format(
             name=name)})
     ro = get_db()
@@ -5446,9 +5454,9 @@ def set_project_coder_name(name: str,
                            "message": CODER_NAME_UNCHANGED.format(
                                name=name)}, indent=2)
     # The AI names above are complete only when exegete.json can be read
-    # in full, its list of earlier names included
-    refusal = _ai_names_unchecked_refusal(
-        read_sidecar(_current_project_folder()), name)
+    # in full, its list of earlier names included, and the earlier file
+    # beside it too
+    refusal = _ai_names_unchecked_refusal(sidecar, name, unknown)
     if refusal is not None:
         return json.dumps({"error": refusal})
     refusal = _coder_name_change_refusal(ro, current)
@@ -18101,9 +18109,10 @@ def _ai_names_for_counts() -> Tuple[List[str], Optional[str]]:
     """The project's AI coder names for the AI-assisted share in counts,
     and the note when no share is given (v0.15.5).
 
-    One read of the AI coder name file gives both the names
-    (ai_coder_names_for_project, from that state) and whether they are
-    all known (_ai_names_unknown). When they are not, or anything raises
+    One read of the AI coder name file, and of the earlier one beside it
+    (read_earlier_file), gives both the names (ai_coder_names_for_project,
+    from those reads) and whether they are all known
+    (_ai_names_unknown). When they are not, or anything raises
     after the read, no names are given, so the counts are as without
     them, and AI_SHARE_NOT_GIVEN says why, naming the file read. A share
     counted on some of the names could be too low and would say nothing
@@ -18114,10 +18123,11 @@ def _ai_names_for_counts() -> Tuple[List[str], Optional[str]]:
         folder = _current_project_folder()
         sidecar = read_sidecar(folder)
         file_name = sidecar.path.name
-        kind = _ai_names_unknown(sidecar)
+        earlier = read_earlier_file(folder, sidecar)
+        kind = _ai_names_unknown(sidecar, earlier)
         if kind is None:
-            return (list(ai_coder_names_for_project(folder, state=sidecar)),
-                    None)
+            return (list(ai_coder_names_for_project(
+                folder, state=sidecar, earlier=earlier)), None)
     except Exception:                                   # noqa: BLE001
         kind = "unreadable"
     return [], AI_SHARE_NOT_GIVEN.format(
@@ -18125,10 +18135,12 @@ def _ai_names_for_counts() -> Tuple[List[str], Optional[str]]:
 
 
 def _ai_names_for_comparison() -> Tuple[List[str], Optional[str], Any]:
-    """compare_coders' one read of the AI coder name file (v0.15.5).
+    """compare_coders' one read of the AI coder name file, and of the
+    earlier one beside it (read_earlier_file), which set_project_coder_name
+    makes too (v0.15.5).
 
     From that read come the project's AI coder names
-    (ai_coder_names_for_project, from that state), which decide the
+    (ai_coder_names_for_project, from those reads), which decide the
     groups, coder_roles, the AI note and COMPARE_GROUP_NOT_AI's listing;
     whether they are all known (_ai_names_unknown: None, or the damage's
     kind); and the read itself, whose name, state and file the answer
@@ -18140,8 +18152,10 @@ def _ai_names_for_comparison() -> Tuple[List[str], Optional[str], Any]:
     folder = _current_project_folder()
     sidecar = read_sidecar(folder)
     try:
-        unknown = _ai_names_unknown(sidecar)
-        names = list(ai_coder_names_for_project(folder, state=sidecar))
+        earlier = read_earlier_file(folder, sidecar)
+        unknown = _ai_names_unknown(sidecar, earlier)
+        names = list(ai_coder_names_for_project(folder, state=sidecar,
+                                                earlier=earlier))
     except Exception:                                   # noqa: BLE001
         return [DEFAULT_AI_CODER_NAME], "unreadable", sidecar
     return names, unknown, sidecar

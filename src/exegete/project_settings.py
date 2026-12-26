@@ -775,8 +775,9 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     exegete.json whose AI coder names cannot all be read is left
     unmarked (v0.15.5): beside it means exegete.json was the file in use,
     or `unreadable_put_aside`, given by set_project_ai_coder_name after
-    it has put an unreadable exegete.json aside, which this write cannot
-    see.
+    it has put the unreadable file in use aside: exegete.json, which
+    this write cannot see, or the earlier file itself, which leaves
+    nothing at its name to mark.
 
     Raises:
         SidecarWriteError: With a message for the caller to return. The

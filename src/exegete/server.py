@@ -5229,12 +5229,12 @@ def set_project_ai_coder_name(name: str, note: str = "",
         if error is not None:
             return json.dumps({"error": error})
     try:
-        # exegete.json put aside: the earlier file it leaves in use is
-        # still beside it, for the mark (v0.15.5)
-        stored = store_ai_coder_name(
-            folder, name, note=note, host_declaration=declared,
-            unreadable_put_aside=(replaced_unreadable
-                                  and state.path.name == SIDECAR_NAME))
+        # An unreadable exegete.json put aside leaves the earlier file in
+        # use still beside it, for the mark; an unreadable earlier file
+        # put aside leaves nothing at its name to mark (v0.15.5)
+        stored = store_ai_coder_name(folder, name, note=note,
+                                     host_declaration=declared,
+                                     unreadable_put_aside=replaced_unreadable)
     except SidecarWriteError as e:
         return json.dumps({"error": str(e)})
     entry, earlier = stored.entry, stored.earlier
@@ -23403,10 +23403,11 @@ def export_coded_segments_report(
     refusal = _refuse_unknown_coder(ro_db, coder)
     if refusal is not None:
         return json.dumps(refusal, indent=2)
-    # The coder as the check read it: a blank one is no coder, and a name
-    # with spaces around it the name within, in the rows, the txt header
-    # and the answer alike (v0.15.5)
-    coder = normalize_coder(coder) or ""
+    # The coder as the check read it: a blank one is no coder (None, which
+    # every use below reads as none given), and a name with spaces around
+    # it the name within, in the rows, the txt header and the answer
+    # alike (v0.15.5)
+    coder = normalize_coder(coder)
     if file_ids:
         for fid in file_ids:
             validate_id(fid, "file_ids")

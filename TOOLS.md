@@ -50,7 +50,7 @@ Through these tools an AI assistant can:
 - **Report exports**: codebook, coded segments, code frequencies and case-code matrix as CSV, txt or Markdown files
 - **Pseudonymisation that keeps the coding** (`pseudonymise_source`): replace the names you list, or a list you fill in on your own computer (`prepare_names_list`, `save_names_list`), as whole words, in the stored text of one text source per call. Every coding, annotation and case link moves with the text. A run can also leave chosen occurrences of a name as they are, such as those of a second person with the same name. You choose them on a page that opens in your browser: tick them and paste the line it gives into the conversation, or tell the assistant their numbers (`choose_occurrences`, `leave_numbers`, `leave_occurrences`). With a list you type, a run can also keep whole the phrases you give it, such as a public figure's name or a saying, so that a name inside one stays as it is (`keep_phrases`); Exegete keeps the phrases nowhere, so a later run without them, or an import that applies the names list, replaces those names. A preview and a report of the names left (the residue report) come first. A backup is taken before a run that changes something, and none when nothing changes. What the tool does not rewrite is counted rather than left to be discovered, and so are the names left in every file's text. Each count is given two ways: wide, as a person would see the names, and by whole words, as the run's own rule matches them. With `rewrite_memos`, the public part of every note and journal entry is rewritten too, or, with `memo_scope` set to `"file"`, only the notes of the file the run rewrites. Before a run goes ahead, a list of names you type must be saved into the project's own `pseudonyms.json`, or you must state that you keep it yourself
 - **Coder comparison** (`compare_coders`): per-code agreement between two coders, with QualCoder's own coefficient and Cohen's kappa side by side; under the AI coder name, the codings marked as dictated and the rest, compared apart or together; how many passages differ, and those passages on request
-- **QualCoder's conventions**: a memo's private section, after `#####`, never reaches the assistant through Exegete. An assistant that opens a project's files by itself reads every memo whole ([PRIVACY.md, "Assistants that open files by themselves"](https://github.com/nicotem/exegete/blob/main/PRIVACY.md#assistants-that-open-files-by-themselves)). Reads follow the project's visibility setting for each coder, on projects that have one (QualCoder 3.8.2 and 4.0, schema v14 and later). What is written through the assistant is stored under one coder name that you choose for each project ("QualCoder's conventions in the project", below)
+- **QualCoder's conventions**: a memo's private section, after `#####`, never reaches the assistant through Exegete. An assistant that opens a project's files by itself reads every memo whole ([PRIVACY.md, "Assistants that open files by themselves"](https://github.com/nicotem/exegete/blob/main/PRIVACY.md#assistants-that-open-files-by-themselves)). Reads follow the project's visibility setting for each coder, on projects that have one (QualCoder 3.8.2 and 4.0, schema v14 and later). What is added through the assistant is stored under one coder name that you choose for each project ("QualCoder's conventions in the project", below)
 
 You can work with the reading tools alone, or with the tools that write as well. The database is opened read-only by default. Every change to the project's database is preceded by a backup, which Exegete takes itself, and is refused while the project's lock file is active (QualCoder 3.8.2 has the project open, or another conversation using Exegete is writing to it). Three writes outside the database have neither the backup nor that refusal: the AI coder name and the reading labels setting, into `exegete.json` in the project folder (`set_project_ai_coder_name`, `set_project_reading_labels`), and the names file, into the project's `Exegete` folder (`prepare_names_list`). QualCoder 4.0 writes no lock file, so for it Exegete can only report signs of an open window; if you also use QualCoder, make sure no window has the project open before a write (see "Supported QualCoder versions" below).
 
@@ -180,21 +180,23 @@ write's answer then carries a warning.
 
 ## Choosing the AI coder name (attribution)
 
-Every row Exegete writes is stored under the project's AI coder name:
-codings, annotations, journal entries, imports, cases, codes, categories
-and attributes. The name shows what was written through the assistant,
-not whose judgement it was. A coding recorded as dictated carries it
-too, and its memo begins with the line "Dictated code". That line
-records what the assistant reported: Exegete cannot check who decided.
-Exegete's counts and `compare_coders` tell those codings from approved
-suggestions by that line. Your own coder name is on the codings you make
-by hand, in any software, so the two names stay apart, in Exegete's
-reads and in QualCoder if you use it. An attribute value that Exegete
-sets, on a file as on a case, takes the AI coder name and the date. When
-QualCoder edits a file's attribute value, it changes the value alone and
-keeps the row's earlier owner. The AI coder name belongs to the project,
-and it is yours to choose. The first write that needs it stops and asks:
-the assistant puts the question to you, you answer, and it calls
+Exegete stores the codings, annotations, journal entries, files, cases,
+codes, categories and attributes it adds under the project's AI coder
+name. The name shows what was written through the assistant, not whose
+judgement it was. A coding recorded as dictated carries it too, and its
+memo begins with the line "Dictated code". That line records what the
+assistant reported: Exegete cannot check who decided. Four of Exegete's
+counts and `compare_coders` tell those codings from approved suggestions
+by that line. Your own coder name is on the codings you make by hand, in
+any software, so the two names stay apart, in Exegete's reads and in
+QualCoder if you use it. A change to a row already there, such as a new
+memo, a rename or a merge, keeps its coder name. An attribute value is
+the exception: one that Exegete sets, on a file as on a case, takes the
+AI coder name and the date. When QualCoder edits a file's attribute
+value, it changes the value alone and keeps the row's earlier owner. The
+AI coder name belongs to the project, and it is yours to choose. The
+first write that needs it stops and asks: the assistant puts the
+question to you, you answer, and it calls
 
 ```
 set_project_ai_coder_name("Qwen 3.8 6bit", note="LM Studio 0.4.22")
@@ -222,7 +224,7 @@ asks you. When the project shows that QualCoder's AI may have been used,
 the picks also include `AI Agent`. The signs are rows already held under
 `AI Agent`, or an `ai_data` folder with something in it. `AI Agent` is
 the exact name QualCoder 4.0's built-in assistant writes under, so it
-groups what Exegete and the built-in assistant write under one coder in
+groups what Exegete and the built-in assistant add under one coder in
 QualCoder's per-coder visibility toggle, undo and reports.
 
 You can also choose it in advance, in Exegete's settings: the desktop
@@ -258,14 +260,14 @@ exceptions, ZWNJ and ZWJ, which spell words in Persian and Indic
 scripts. The invisible ones are refused because a name you cannot see is
 a name you cannot check. Such a name can look the same as yours wherever
 coder names are listed: in Exegete's answers, and in QualCoder's coder
-list, visibility toggle and reports. Telling the rows written through
+list, visibility toggle and reports. Telling the rows added through
 the assistant from yours is what the setting is for. In the extension,
 after changing a setting, quit Claude Desktop and open it again: a
 change reaches Exegete only at its next start.
 
 When it is set, the name cannot be your own coder name (the project's
 coder name, which QualCoder also uses, or the one in Exegete's settings)
-or QualCoder's literal `default`. With any of these, the rows written
+or QualCoder's literal `default`. With any of these, the rows added
 through the assistant would be indistinguishable from a person's in
 every list of coders and every report, QualCoder's included. Mixed rows
 could not be told apart again later. All three are refused, and so is
@@ -334,13 +336,11 @@ project into this one in QualCoder, the source's AI coder names appear as
 owners on the rows that arrived, but they are not added to this project's
 name history, because the merge copies rows and not settings.
 
-**No tool takes a coder name for the rows it writes.** Every row Exegete
-writes is stored under the project's AI coder name. The `owner` argument
-that `apply_codings` and `import_text_file` once took, which could only
-repeat that name, has been removed, and a call that gives it is refused.
-Your own coder name is never used for rows Exegete writes. A file under
-your own name needs another program to import it, such as QualCoder if
-you use it.
+**No tool takes a coder name for the rows it writes.** The `owner`
+argument that `apply_codings` and `import_text_file` once took, which
+could only repeat the project's AI coder name, has been removed, and a
+call that gives it is refused. A file under your own name needs another
+program to import it, such as QualCoder if you use it.
 
 ## Starting a project from the conversation
 
@@ -515,15 +515,14 @@ because it reads the base `code_text` table (`report_codes.py:1712-1724`
 at `9bddf17`, `:1504-1515` at the 3.8.2 tag). Only QualCoder's coding
 screen reads through the visibility view.
 
-Writes that target an existing row
-by id (`delete_coding`, `update_annotation`, `delete_annotation`,
-`set_memo` on a coding) refuse a hidden coder's row unless
-`allow_hidden_coder=true`. With the override, the result carries ids.
-The results of `update_annotation` and `set_memo` also give back the
-note the assistant gave. The refusal says that the row belongs to a
-hidden coder, but not which coder, or how many coders are hidden.
-PRIVACY.md, under "Deliberate disclosures", says why Exegete accepts
-that.
+Writes that target an existing row by id (`delete_coding`,
+`update_annotation`, `delete_annotation`, `set_memo` on a coding) refuse
+a hidden coder's row unless `allow_hidden_coder=true`. With the
+override, the result carries ids. The results of `update_annotation`
+and `set_memo` also give back the note the assistant gave. The refusal
+says that the row belongs to a hidden coder, but not which coder, or how
+many coders are hidden. PRIVACY.md, under "Deliberate disclosures", says
+why Exegete accepts that.
 
 **Backups, workspace copies and `ai_data/`.** Backups and
 `copy_project_to_workspace` copy the whole project tree including
@@ -1076,7 +1075,7 @@ the file declares).
 | PDFs, and file names, holding listed names | imported | held back. A PDF whose text or notes hold names from the list (by the list's own rule) comes in with `import_pdfs_with_listed_names`. A file whose own name holds one, found as Exegete finds a name inside a name (in any letter case, across any separator, inside a longer word: `maria_interview.docx`, `MariaB.docx`), is referred to by its position only (its place among the folder's documents of the kinds Exegete imports, in A to Z order), and so is a step of a link's real place that holds one; renaming it first is the advice, and it comes in under that name with `import_file_names_with_listed_names`. Each argument is set only on the researcher's word | the names list's promise |
 | PDF highlights and underlines | offered to be coded at import | counted in the preview, not coded | every coding needs the researcher's approval |
 | The file's memo | empty, PDF notes apart | also `memo`, before the PDF notes; the PDF notes' heading is always "PDF annotations:", where QualCoder writes it in its interface language | what the researcher asked to record |
-| The file's owner | the researcher's coder name | the AI coder name, on the row and its attribute values | Exegete's rule for every write: it records who brought the file in, on the researcher's word |
+| The file's owner | the researcher's coder name | the AI coder name, on the row and its attribute values | Exegete's rule for what it adds: it records who brought the file in, on the researcher's word |
 | QualCoder's search and AI indexes | written at import | left to QualCoder's next opening of the project | QualCoder rebuilds both itself |
 | A PDF's text | read with the PyMuPDF release QualCoder has | read with the release Exegete has (the extension installs PyMuPDF 2.0 on Windows x64, Linux and Macs with Apple silicon, and 1.28.2 on Intel Macs and Windows on Arm; Exegete's text is checked against QualCoder's with both); another release can read some PDFs differently, and QualCoder 4.0 may then report a text mismatch and offer to restructure, which moves codings | the import's answer gives the release and says to take a backup and check before accepting |
 | Folders | no folder import | a folder's own supported files, in name order; its subfolders named, not opened | one place to name |

@@ -249,15 +249,14 @@ it to search the web or to consult other outside sources. How far it
 does so depends on the project and on you. Where that is unclear, the
 brief tells the assistant to ask. A search sends what goes into it to
 the search service that the assistant's app or its AI provider uses.
-Opening a web page sends the page's address to the site that holds it.
-A distinctive phrase, place or event can point to who someone is. So
-the brief tells the assistant to ask you before a participant's words
-or details go into a search. The description of
-`read_file_with_codings`, the tool that reads a file for coding, asks
-the same in every tool set. In the small tool set, meant for local
-models, the brief the assistant reads is a short one that says nothing
-of searches. Exegete does not make the search, and cannot see or stop
-it.
+Opening a web page sends the page's address to the site that holds it. A
+distinctive phrase, place or event can point to who someone is. So the
+brief tells the assistant to ask you before a participant's words or
+details go into a search. The description of `read_file_with_codings`,
+the tool that reads a file for coding, asks the same in every tool set.
+In the small tool set, meant for local models, the brief the assistant
+reads is a short one that says nothing of searches. Exegete does not
+make the search, and cannot see or stop it.
 
 **What the rules here protect.** Your AI provider has whatever you let
 the assistant read. Once the assistant has read a text through
@@ -875,7 +874,7 @@ earlier name. Nothing inside it is listed or read.
 originals:
 
 - **`exegete.json`**, the project's AI coder name setting. It holds the
-  coder name or names you have chosen for what is written through the
+  coder name or names you have chosen for what is added through the
   assistant in this project, when each was set, an optional note (one
   you typed, for example the host and model version, or Exegete's own
   when the name came from its settings at creation), and the AI coder
@@ -990,32 +989,30 @@ with a session's id or a count, never a file's name or a text.
 
 The check has limits. The mark binds each item as it stands when the
 approval is recorded. So a pending suggestion or proposed code changed
-between the review and your approval is approved as it then stands.
-You can ask the assistant to show you the approved items again before
-they are applied: that shows what will be written. Sessions kept in
-Exegete's own folder on this computer, in `~/.exegete/sessions/`, carry
-no seal and no mark, and every approval recorded in them counts. They
-are the sessions made before 0.15.4, and any that a project's folder
-could not hold. A copy of a
-project made outside Exegete keeps
-the project's id, and so do a backup that Exegete made, if you select
-it as a project, and a QualCoder backup opened as a project, if you use
-QualCoder. A session from one copy is then read in the other as this
-computer's own, and a decision in one copy can change which approvals
-count in the other. Working on each session in one copy only avoids
-this, and `copy_project_to_workspace` makes a copy with an id of its
-own. Someone who can write in your project's folder and read another
-of your projects can copy that project's id in with its sessions:
-those sessions then read here as this computer's own, their approvals
-counting, and the project's own sessions as having come with it. The
-record of approvals knows only what Exegete does on this computer. An
-approval withdrawn on another computer, in a session deleted outside
-Exegete, or by a save here cut short before its record was updated,
-stays in the record until Exegete here saves or deletes that session.
-The same holds if Exegete's own folder is put back from an older
-backup. Meanwhile, an older copy of the session put back can still
-count what it held. In every case `apply_codings` writes only passages
-it finds in the document.
+between the review and your approval is approved as it then stands. You
+can ask the assistant to show you the approved items again before they
+are applied: that shows what will be written. Sessions kept in Exegete's
+own folder on this computer, in `~/.exegete/sessions/`, carry no seal
+and no mark, and every approval recorded in them counts. They are the
+sessions made before 0.15.4, and any that a project's folder could not
+hold. A copy of a project made outside Exegete keeps the project's id,
+and so do a backup that Exegete made, if you select it as a project, and
+a QualCoder backup opened as a project, if you use QualCoder. A session
+from one copy is then read in the other as this computer's own, and a
+decision in one copy can change which approvals count in the other.
+Working on each session in one copy only avoids this, and
+`copy_project_to_workspace` makes a copy with an id of its own. Someone
+who can write in your project's folder and read another of your projects
+can copy that project's id in with its sessions: those sessions then
+read here as this computer's own, their approvals counting, and the
+project's own sessions as having come with it. The record of approvals
+knows only what Exegete does on this computer. An approval withdrawn on
+another computer, in a session deleted outside Exegete, or by a save
+here cut short before its record was updated, stays in the record until
+Exegete here saves or deletes that session. The same holds if Exegete's
+own folder is put back from an older backup. Meanwhile, an older copy of
+the session put back can still count what it held. In every case
+`apply_codings` writes only passages it finds in the document.
 
 **Exports and copies.** Exported files go where you ask: CSV files,
 text and Markdown reports, and REFI-QDA files (`.qdpx`), the format
@@ -1478,10 +1475,12 @@ any project.
 
 ## Attribution: the AI coder name is yours to choose
 
-Every row Exegete writes carries the project's AI coder name, a coding
-you dictate included. The name shows what was written through the
-assistant, not whose judgement it was. It stays apart from yours, in
-Exegete's reads and in QualCoder, if you use it. Exegete never picks the
+Each coding, annotation, journal entry, file, case, code, category or
+attribute Exegete adds carries the project's AI coder name, a coding you
+dictate included. The name shows what was written through the assistant,
+not whose judgement it was. It stays apart from yours, in Exegete's
+reads and in QualCoder, if you use it. A rename, a merge or a new memo
+keeps a row's coder name, which may be yours. Exegete never picks the
 name: you set it for each project. The model is told to ask you. Exegete
 cannot check that it did. You can choose it in advance, in Exegete's
 settings ("AI coder name" in the extension, `EXEGETE_AI_CODER_NAME` on

@@ -421,6 +421,10 @@ def _tools(mode="full"):
 # What the AI coder name shows: the example's question asks which name
 # the assistant writes under, and the researcher's own name is said to
 # be on the codings made by hand, 7 characters fewer: 42,110 in 657.
+# Its readability reading and its fix round: the two names' passage
+# says that what is added through the assistant is stored under the AI
+# coder name, and that the researcher's own name is not on the codings
+# Exegete writes, 13 characters fewer: 42,097 in 657.
 README_LIMIT = 42_117
 README_LINES = 657
 

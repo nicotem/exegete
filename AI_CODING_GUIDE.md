@@ -440,9 +440,9 @@ When the assistant calls `apply_codings`, Exegete:
 4. Takes a backup, as before every change
 5. Writes the rest as codings, all of them or none, each under the
    project's AI coder name
-6. Writes each coding's memo: its reading (explicit or interpretive),
-   then the reasoning. For a coding recorded as dictated, the line
-   "Dictated code" comes first ("During a session", below)
+6. Writes each coding's memo: its reading (explicit or interpretive), if
+   the labels are on, then the reasoning. A coding recorded as dictated
+   has the line "Dictated code" first ("During a session", below)
 7. Reports the new codings' IDs, called ctids
 
 The answer then looks like this:

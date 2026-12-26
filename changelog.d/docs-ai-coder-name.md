@@ -11,6 +11,10 @@
   model is told to ask you, and that Exegete cannot check that it did.
   It said that any name belonging to a person is refused as the AI coder
   name. It now says that your own coder name is refused, the project's
-  or the one in Exegete's settings. TOOLS.md said that a human coder's
-  name is never used for the rows Exegete writes, and now says your own
-  coder name.
+  or the one in Exegete's settings. The README, TOOLS.md and PRIVACY.md
+  said that what Exegete writes is stored under the AI coder name, and
+  TOOLS.md that a human coder's name is never used for those rows. They
+  now say that what Exegete adds is stored under it. TOOLS.md and
+  PRIVACY.md also say that a rename, a merge or a new memo keeps the
+  coder name a row already has, which may be yours. An attribute value
+  that Exegete sets takes the AI coder name, as before.

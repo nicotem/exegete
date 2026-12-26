@@ -716,11 +716,12 @@ class TestTheDocuments:
         # name, a sentence of its own)
         # (v0.15.5, the readability reading: the exception joined to the
         # question, and what is stored under the name: what is written
-        # through the assistant)
+        # through the assistant; then its fix round: what is added, since
+        # a memo, a rename or a merge keeps a row's coder name)
         assert ("Before Exegete first writes to the project, the assistant "
                 "asks for the AI coder name, unless the project was made "
                 "with that name in Exegete's settings. Exegete keeps it per "
-                "project, and stores under it what is written through the "
+                "project, and stores under it what is added through the "
                 "assistant.") in _doc("README.md")
         guide = _doc("AI_CODING_GUIDE.md")
         # (v0.15.2: the two ways of choosing it, one to an item)

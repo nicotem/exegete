@@ -353,15 +353,18 @@ def test_a_first_session_names_both_coder_names():
     # (v0.15.5, the AI coder name in the documents: what the researcher's
     # own name is on, where it said "your work and the AI's"; then the
     # readability reading: the exception joined to the question it
-    # qualifies, and what Exegete stores under the name said plainly)
+    # qualifies, and what Exegete stores under the name said plainly;
+    # then its fix round: the codings Exegete writes, not all it writes,
+    # since a memo, a rename or a merge keeps a row's coder name, and
+    # what is added through the assistant, not all that is written)
     assert ("When it makes the project, the assistant asks for your own "
             "coder name, unless you have filled it in Exegete's settings. "
-            "It is on the codings you make by hand, not on what Exegete "
+            "It is on the codings you make by hand, not on those Exegete "
             "writes. Any name you choose will do, and if you do not know "
             "yours, say so. Before Exegete first writes to the project, the "
             "assistant asks for the AI coder name, unless the project was "
             "made with that name in Exegete's settings. Exegete keeps it "
-            "per project, and stores under it what is written through the "
+            "per project, and stores under it what is added through the "
             "assistant.") in names
     assert "records your coding under it" not in names
     assert "Not using QualCoder, or no coder name?" not in names

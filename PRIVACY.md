@@ -892,8 +892,8 @@ originals:
   result. So the note reaches the provider like any other project text
   the assistant reads. QualCoder never reads or writes this file.
   Deleting it makes the next write that needs the name ask for it again.
-  The exception is when the earlier `qualcoder_mcp.json` beside it could
-  not be marked as moved and still holds a name, which Exegete says
+  The exception is when the earlier `qualcoder_mcp.json` beside it is
+  not marked as moved and still holds a name, which Exegete says
   while it stays unmarked. That name would then come back without a
   question, so you could remove both files.
 - **`qualcoder_mcp.json`**, a small file kept beside it until v1.0. It

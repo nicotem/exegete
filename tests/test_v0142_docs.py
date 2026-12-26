@@ -725,11 +725,13 @@ def test_deleting_the_name_file_says_its_exception():
     privacy = _flat("PRIVACY.md")
     # (v0.15.4: a suggestion, where it was an instruction; the readability
     # reading: the exception in sentences of its own; v0.15.5, the AI
-    # coder name in the documents: the next write that needs the name)
+    # coder name in the documents: the next write that needs the name;
+    # v0.15.5, the two repairs: "is not marked", true too of a file left
+    # unmarked because the AI coder names it holds cannot all be read)
     assert ("Deleting it makes the next write that needs the name ask for "
             "it again. "
             "The exception is when the earlier `qualcoder_mcp.json` beside "
-            "it could not be marked as moved and still holds a name, which "
+            "it is not marked as moved and still holds a name, which "
             "Exegete says while it stays unmarked. That name would then come "
             "back without a question, so you could remove both files.") \
         in privacy

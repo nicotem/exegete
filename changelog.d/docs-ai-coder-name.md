@@ -1,11 +1,11 @@
 ### Documents
 
 - **The AI coder name in the documents.** The README, TOOLS.md, the AI
-  coding guide, PRIVACY.md and the Terminal guide now say what it shows,
-  as Exegete does: what was written through the assistant, not whose
-  judgement it was. A coding recorded as dictated carries it too, and
-  your own coder name is on the codings you make by hand. They no longer
-  call the rows under it the AI's work.
+  coding guide, PRIVACY.md and the Terminal guide now say what the name
+  shows, as Exegete does: what was written through the assistant, not
+  whose judgement it was. A coding recorded as dictated carries it too,
+  and your own coder name is on the codings you make by hand. They no
+  longer call what is stored under it the AI's work.
 - **Sentences that said more than Exegete does.** PRIVACY.md said that
   the model can only ask for the AI coder name. It now says that the
   model is told to ask you, and that Exegete cannot check that it did.

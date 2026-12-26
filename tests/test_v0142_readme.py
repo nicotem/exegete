@@ -351,16 +351,18 @@ def test_a_first_session_names_both_coder_names():
     # in its own settings, and asks to keep or switch when the project
     # holds another: CODER_NAME_QUALCODER_SWITCH_NOTE in texts.py)
     # (v0.15.5, the AI coder name in the documents: what the researcher's
-    # own name is on, where it said "your work and the AI's")
+    # own name is on, where it said "your work and the AI's"; then the
+    # readability reading: the exception joined to the question it
+    # qualifies, and what Exegete stores under the name said plainly)
     assert ("When it makes the project, the assistant asks for your own "
             "coder name, unless you have filled it in Exegete's settings. "
             "It is on the codings you make by hand, not on what Exegete "
             "writes. Any name you choose will do, and if you do not know "
             "yours, say so. Before Exegete first writes to the project, the "
-            "assistant asks for the AI coder name. Exegete keeps it per "
-            "project, and writes what is done through the conversation under "
-            "it. It does not ask if the project was made with that name in "
-            "Exegete's settings.") in names
+            "assistant asks for the AI coder name, unless the project was "
+            "made with that name in Exegete's settings. Exegete keeps it "
+            "per project, and stores under it what is written through the "
+            "assistant.") in names
     assert "records your coding under it" not in names
     assert "Not using QualCoder, or no coder name?" not in names
     assert "no QualCoder yet" not in names

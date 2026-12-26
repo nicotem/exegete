@@ -401,10 +401,10 @@ project", in the Terminal guide's recipe, says how to do both once.
 your own coder name, unless you have filled it in Exegete's settings. It
 is on the codings you make by hand, not on what Exegete writes. Any name
 you choose will do, and if you do not know yours, say so. Before Exegete
-first writes to the project, the assistant asks for the AI coder name.
-Exegete keeps it per project, and writes what is done through the
-conversation under it. It does not ask if the project was made with that
-name in Exegete's settings. In Claude Desktop, both names and the switch
+first writes to the project, the assistant asks for the AI coder name,
+unless the project was made with that name in Exegete's settings.
+Exegete keeps it per project, and stores under it what is written
+through the assistant. In Claude Desktop, both names and the switch
 "I use QualCoder on this computer" are in Settings, Extensions, Exegete.
 After changing one, quit Claude Desktop and open it again. Elsewhere, see
 [the Terminal guide](https://github.com/nicotem/exegete/blob/main/docs/installing-from-the-terminal.md#environment-variables-exegete-reads).

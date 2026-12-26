@@ -625,9 +625,10 @@ class TestTheDocumentsSayExegete:
         # v0.15.2: the Terminal routes moved to the Terminal guide
         "docs/installing-from-the-terminal.md": (
             # (v0.15.5: what Exegete and that assistant write, where it
-            # said their work)
-            "which groups what Exegete and that assistant write under one "
-            "coder",
+            # said their work; then the readability reading: a sentence
+            # of its own, where it began "which groups")
+            "Using it here groups what Exegete and that assistant write "
+            "under one coder",
             "check whether the change was made (ask for the project summary, "
             "or the list of backups): Exegete may have finished it."),
         "TOOLS.md": (

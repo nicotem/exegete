@@ -440,9 +440,9 @@ When the assistant calls `apply_codings`, Exegete:
 4. Takes a backup, as before every change
 5. Writes the rest as codings, all of them or none, each under the
    project's AI coder name
-6. Writes each coding's reading (explicit or interpretive) first in its
-   memo, then the reasoning, after the line "Dictated code" for a coding
-   recorded as dictated ("During a session", below)
+6. Writes each coding's memo: its reading (explicit or interpretive),
+   then the reasoning. For a coding recorded as dictated, the line
+   "Dictated code" comes first ("During a session", below)
 7. Reports the new codings' IDs, called ctids
 
 The answer then looks like this:
@@ -1268,14 +1268,14 @@ project's AI coder name, which you choose in one of two ways:
   (`set_project_ai_coder_name`).
 
 A project that already has another AI coder name keeps it, and the next
-write asks you once whether to switch. See "Choosing the AI coder name"
-in TOOLS.md. The name shows what was written through the assistant, not
-whose judgement it was: the suggestions you approved carry it, and so do
-the codings recorded as dictated, whose memo begins with the line
-"Dictated code" ("During a session", above). Your own coder name is on
-the codings you make by hand, in any software, so the two stay apart, in
-Exegete's reads and in QualCoder, if you use it. What was written under
-an earlier name keeps that name.
+write asks you once whether to switch. The name shows what was written
+through the assistant, not whose judgement it was. The suggestions you
+approved carry it, and so do the codings recorded as dictated, whose
+memo begins with the line "Dictated code" ("During a session", above).
+Your own coder name is on the codings you make by hand, in any software.
+So the two names stay apart, in Exegete's answers and in QualCoder, if
+you use it. What was written under an earlier name keeps that name. See
+"Choosing the AI coder name" in TOOLS.md.
 
 **Can I pseudonymise transcripts that are already coded?** Yes.
 `pseudonymise_source` replaces the names on your names list, as whole

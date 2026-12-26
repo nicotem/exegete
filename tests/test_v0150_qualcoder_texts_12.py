@@ -816,7 +816,9 @@ class TestTheDocuments:
             "or a name of your own. `AI Coding Assistant` is the name on "
             "codings Exegete wrote before each project had an AI "
             "coder name of its own. A REFI-QDA export also gives the AI "
-            "that name when neither the project nor Exegete's settings "
+            # (v0.15.5, the readability reading: the AI coder, as the
+            # export names it, not the AI)
+            "coder that name when neither the project nor Exegete's settings "
             "hold one. No write falls back to it: a write that needs a "
             "name asks you. "
             # (v0.15.2: the signs in a sentence of their own)

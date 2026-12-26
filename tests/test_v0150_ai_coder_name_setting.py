@@ -685,11 +685,12 @@ class TestTheDocuments:
     def test_privacy(self):
         text = _doc("PRIVACY.md")
         # (v0.15.4, the readability reading: two sentences)
+        # (v0.15.5, the readability reading: "its answer", for the answer
+        # that creates the project)
         assert ("You can choose it in advance, in Exegete's settings (\"AI "
                 "coder name\" in the extension, `EXEGETE_AI_CODER_NAME` on "
                 "other routes). Exegete then stores it with each project it "
-                "creates, without asking, and the answer that creates the "
-                "project says so.") in text
+                "creates, without asking, and its answer says so.") in text
         assert ("When the AI coder name is filled in Exegete's settings, it "
                 "is stored with the new project too, in `exegete.json`, "
                 "beside `qualcoder_mcp.json`, the file of Exegete's earlier "
@@ -713,11 +714,14 @@ class TestTheDocuments:
         # sentence of its own)
         # (v0.15.4, the readability reading: what Exegete does with the
         # name, a sentence of its own)
+        # (v0.15.5, the readability reading: the exception joined to the
+        # question, and what is stored under the name: what is written
+        # through the assistant)
         assert ("Before Exegete first writes to the project, the assistant "
-                "asks for the AI coder name. Exegete keeps it per project, "
-                "and writes what is done through the conversation under it. "
-                "It does not ask if the project was made with that name in "
-                "Exegete's settings.") in _doc("README.md")
+                "asks for the AI coder name, unless the project was made "
+                "with that name in Exegete's settings. Exegete keeps it per "
+                "project, and stores under it what is written through the "
+                "assistant.") in _doc("README.md")
         guide = _doc("AI_CODING_GUIDE.md")
         # (v0.15.2: the two ways of choosing it, one to an item)
         assert ("which you choose in one of two ways: - in Exegete's "

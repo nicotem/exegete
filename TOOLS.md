@@ -180,16 +180,16 @@ write's answer then carries a warning.
 
 ## Choosing the AI coder name (attribution)
 
-Every row Exegete writes (codings, annotations, journal entries,
-imports, cases, codes, categories, attributes) is attributed to the
-project's AI coder name: it shows what was written through the
-assistant, not whose judgement it was. A coding recorded as dictated
-carries it too, and its memo begins with the line "Dictated code", which
-records what the assistant reported, since Exegete cannot check who
-decided. Exegete's counts and `compare_coders` tell those codings from
-approved suggestions by that line. Your own coder name is on the codings
-you make by hand, in any software, so the two stay apart, in Exegete's
-reads, and in QualCoder if you use it. An attribute value that Exegete
+Every row Exegete writes is stored under the project's AI coder name:
+codings, annotations, journal entries, imports, cases, codes, categories
+and attributes. The name shows what was written through the assistant,
+not whose judgement it was. A coding recorded as dictated carries it
+too, and its memo begins with the line "Dictated code". That line
+records what the assistant reported: Exegete cannot check who decided.
+Exegete's counts and `compare_coders` tell those codings from approved
+suggestions by that line. Your own coder name is on the codings you make
+by hand, in any software, so the two names stay apart, in Exegete's
+reads and in QualCoder if you use it. An attribute value that Exegete
 sets, on a file as on a case, takes the AI coder name and the date. When
 QualCoder edits a file's attribute value, it changes the value alone and
 keeps the row's earlier owner. The AI coder name belongs to the project,
@@ -216,7 +216,7 @@ for exactly that reason.
 Quick picks if you have no preference: `AI Coding Assistant`, or a name
 of your own. `AI Coding Assistant` is the name on codings Exegete wrote
 before each project had an AI coder name of its own. A REFI-QDA export
-also gives the AI that name when neither the project nor Exegete's
+also gives the AI coder that name when neither the project nor Exegete's
 settings hold one. No write falls back to it: a write that needs a name
 asks you. When the project shows that QualCoder's AI may have been used,
 the picks also include `AI Agent`. The signs are rows already held under
@@ -256,20 +256,20 @@ character. Those are the characters of Unicode category Cf: every
 bidirectional control and every zero-width character, with two
 exceptions, ZWNJ and ZWJ, which spell words in Persian and Indic
 scripts. The invisible ones are refused because a name you cannot see is
-a name you cannot check. It looks the same as yours wherever coder names
-are listed, Exegete's answers and QualCoder's coder list, visibility
-toggle and reports among them, and telling the rows written through the
-assistant from yours is what the setting is for. In the extension, after
-changing a setting, quit Claude Desktop and open it again: a change
-reaches Exegete only at its next start.
+a name you cannot check. Such a name can look the same as yours wherever
+coder names are listed: in Exegete's answers, and in QualCoder's coder
+list, visibility toggle and reports. Telling the rows written through
+the assistant from yours is what the setting is for. In the extension,
+after changing a setting, quit Claude Desktop and open it again: a
+change reaches Exegete only at its next start.
 
 When it is set, the name cannot be your own coder name (the project's
-codername, which QualCoder also uses, or the one in Exegete's settings)
+coder name, which QualCoder also uses, or the one in Exegete's settings)
 or QualCoder's literal `default`. With any of these, the rows written
 through the assistant would be indistinguishable from a person's in
-every list of coders and every report, QualCoder's included, and mixed
-rows could not be told apart again later. All three are refused, and so
-is QualCoder's speaker coder ("📌 Speaker coding"), under which QualCoder
+every list of coders and every report, QualCoder's included. Mixed rows
+could not be told apart again later. All three are refused, and so is
+QualCoder's speaker coder ("📌 Speaker coding"), under which QualCoder
 stores its speaker codings. A name the project's visibility setting
 hides is refused too, unless you pass `allow_hidden_coder=true`, because
 rows written under it would be hidden from Exegete's default reads, and
@@ -338,7 +338,7 @@ name history, because the merge copies rows and not settings.
 writes is stored under the project's AI coder name. The `owner` argument
 that `apply_codings` and `import_text_file` once took, which could only
 repeat that name, has been removed, and a call that gives it is refused.
-Your own coder name is never used for rows Exegete writes; a file under
+Your own coder name is never used for rows Exegete writes. A file under
 your own name needs another program to import it, such as QualCoder if
 you use it.
 

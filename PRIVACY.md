@@ -1479,19 +1479,19 @@ any project.
 ## Attribution: the AI coder name is yours to choose
 
 Every row Exegete writes carries the project's AI coder name, a coding
-you dictate included: it shows what was written through the assistant,
-not whose judgement it was, and stays apart from yours, in Exegete's
-reads and in QualCoder, if you use it. Exegete never picks the name: you
-set it for each project. The model is told to ask you. Exegete cannot
-check that it did. You can choose it in advance, in Exegete's settings
-("AI coder name" in the extension, `EXEGETE_AI_CODER_NAME` on other
-routes). Exegete then stores it with each project it creates, without
-asking, and the answer that creates the project says so. The first write
-that needs a name stops and asks, in a project that has none yet, with
-the setting offered first. Your answer is stored with the project and
-reported back by the project reads. Your own coder name (the project's,
-or the one in Exegete's settings) is refused. The `owner` argument of
-`apply_codings` and `import_text_file` was removed in 0.15.1.
+you dictate included. The name shows what was written through the
+assistant, not whose judgement it was. It stays apart from yours, in
+Exegete's reads and in QualCoder, if you use it. Exegete never picks the
+name: you set it for each project. The model is told to ask you. Exegete
+cannot check that it did. You can choose it in advance, in Exegete's
+settings ("AI coder name" in the extension, `EXEGETE_AI_CODER_NAME` on
+other routes). Exegete then stores it with each project it creates,
+without asking, and its answer says so. The first write that needs a
+name stops and asks, in a project that has none yet, with the setting
+offered first. Your answer is stored with the project and reported back
+by the project reads. Your own coder name (the project's, or the one in
+Exegete's settings) is refused. The `owner` argument of `apply_codings`
+and `import_text_file` was removed in 0.15.1.
 
 ## Approving AI suggestions: what Exegete can and cannot see
 
@@ -1519,21 +1519,21 @@ name can hold a participant's name ("File names travel everywhere", in
 "Bringing documents in"). Whether a coding is marked as dictated is read
 from its memo inside the database. Unless you ask to read the passages
 that differ, nothing else about the coding is given: no coded text, no
-character positions. With `passages=true`, a page gives each passage's
+character positions. The counts alone say where the two sides differ:
+how many passages differ for each code, and with `per_file=true` for
+each file, by name. With `passages=true`, a page gives each passage's
 code and file names, positions and text, cut at 1,000 characters, all of
 which pass through the conversation ("How your data flows"). Neither the
-figures nor a page gives a memo or a file path. The counts alone say
-where the two sides differ: how many passages differ for each code, and
-with `per_file=true` for each file, by name. Naming a hidden coder is
-refused unless you pass `allow_hidden_coder=true`; the refusal says only
+figures nor a page gives a memo or a file path. Naming a hidden coder is
+refused unless you pass `allow_hidden_coder=true`. The refusal says only
 that a named coder is hidden, never which of the two, nor how many are.
 Errors listing the coders it can compare name the visible ones and count
-the hidden ones, or with `allow_hidden_coder=true` name them too, and
-say so. With `allow_hidden_coder=true` and `passages=true`, the passages
-listed include a hidden coder's text and positions, and the answer says
-that the filter was bypassed. If Exegete cannot read which coders the
-project hides, it compares nothing and says so. Its log lines carry the
-number of codes, files and passages, never a coder's name.
+the hidden ones. With `allow_hidden_coder=true`, they name those too,
+and say so. With `allow_hidden_coder=true` and `passages=true`, the
+passages listed include a hidden coder's text and positions, and the
+answer says the filter was bypassed. If Exegete cannot read which coders
+the project hides, it compares nothing and says so. Its log lines carry
+the number of codes, files and passages, never a coder's name.
 
 ## Coder visibility: reading and writing hidden coders' work
 

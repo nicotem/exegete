@@ -901,7 +901,9 @@ class TestTheDocuments:
         assert ("refuses the researcher's own coder name (the project's, or "
                 "the one in Exegete's settings)") in tools
         assert "Invalid values (empty," not in tools
-        assert ("(the project's codername, which QualCoder also uses, or "
+        # (v0.15.5, the readability reading: "coder name" in two words,
+        # as everywhere else in the documents)
+        assert ("(the project's coder name, which QualCoder also uses, or "
                 "the one in Exegete's settings)") in tools
 
     def test_readme_and_privacy(self):

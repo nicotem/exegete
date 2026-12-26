@@ -1227,8 +1227,8 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   offered first and checked against a project's own AI coder name, but
   never stored by itself. Give the model this host runs
   (`"Qwen 3.8 6bit"`). If you also use QualCoder 4.0's own assistant,
-  `AI Agent` is the exact name it writes under, which groups what
-  Exegete and that assistant write under one coder in QualCoder's
+  `AI Agent` is the exact name it writes under. Using it here groups
+  what Exegete and that assistant write under one coder in QualCoder's
   per-coder visibility toggle, undo and reports. `default` and
   QualCoder's speaker coder are never stored as an AI coder name: a new
   project is then made without one, and its answer says why; nor are
@@ -1242,11 +1242,11 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   exceptions. It must not contain `#####`, the QualCoder 4.0
   private-memo marker. An invalid value stops Exegete at start-up with
   "Error: EXEGETE_AI_CODER_NAME ..." on stderr. It must differ from your
-  own coder name (`EXEGETE_CODER_NAME`, and each project's): rows
-  written through the assistant would otherwise be indistinguishable
-  from yours, in Exegete's reads and, if you use it, in QualCoder, and
-  the setter refuses that name anyway. The desktop extension sets it,
-  under both spellings, from its "AI coder name" setting.
+  own coder name (`EXEGETE_CODER_NAME`, and each project's): otherwise
+  rows written through the assistant would be indistinguishable from
+  yours, in Exegete's reads and, if you use it, in QualCoder.
+  `set_project_ai_coder_name` refuses that name. The desktop extension
+  sets it, under both spellings, from its "AI coder name" setting.
 
   ```json
   "env": {

@@ -428,8 +428,8 @@ When the assistant calls `apply_codings`, Exegete:
 2. Checks every approved suggestion against the project. Its file must
    still be there and hold text, and its code must still exist under the
    same name. Its passage must still match the text at its place. It
-   must have its reason and, if the labels are on, its reading (explicit
-   or interpretive): a suggestion recorded by an earlier version of
+   must have its reason and, if the labels are on, its reading, explicit
+   or interpretive. A suggestion recorded by an earlier version of
    Exegete may lack either, and a change of code without a new reading
    clears the reading. If one fails, nothing is written and no backup is
    taken, and the answer lists what failed and the way to put it right.
@@ -514,7 +514,7 @@ again to see the new codings. Under **Coding > Code text**, select the
 files you analysed. Each coding written through the assistant has the
 project's AI coder name as its owner, such as `AI Coding Assistant` if
 you chose that name. A coding's memo begins "Reading: explicit" or
-"Reading: interpretive", then gives the reasoning; with the labels off,
+"Reading: interpretive", then gives the reasoning. With the labels off,
 it holds the reason alone. The memo of a coding recorded as dictated
 begins with the line "Dictated code", then gives the reading line or,
 with the labels off, the reason. The memo of a coding applied by an
@@ -749,7 +749,7 @@ Applied 12 codings (ctid 445-456)
 | `review_suggestions(coding_session_id, suggestion_guids, show_context, context_sentences, limit, cursor)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
 | `update_suggestion_status(coding_session_id, approve, reject, reopen)` | Approve, reject, or reopen (back to pending, to edit and decide again) by GUID |
-| `apply_codings(coding_session_id)` | **Write** the approved suggestions, all or none, after checking them again, and only to the session's own project. A suggestion without its reason is refused, and so, if the labels are on, is one without its reading. An approved suggestion whose identical coding already exists is left alone and reported by its id. That check sees every coding, a hidden coder's included. So on a project that hides the AI coder, the report reveals that one such coding exists (PRIVACY.md) |
+| `apply_codings(coding_session_id)` | **Write** the approved suggestions, all or none, after checking them again, and only to the session's own project. A suggestion without its reason is refused. So is one without its reading, if the labels are on. An approved suggestion whose identical coding already exists is left alone and reported by its id. That check sees every coding, a hidden coder's included. So on a project that hides the AI coder, the report reveals that one such coding exists (PRIVACY.md) |
 | `delete_coding(coding_id, allow_hidden_coder, confirm_private_note_deletion)` | **Write**: remove one coding. Without the matching override, it refuses a coding whose memo carries a `#####` private note, and, on a project that can hide coders (QualCoder 3.8.2 and 4.0, schema v14 and later), a hidden coder's coding |
 | `list_backups()` / `restore_backup(backup_path, preview_token)` | List the backups / restore the project from one (a preview first, then the call with the preview's token) |
 | `prune_backups(keep_last, older_than_days, preview_token)` | Remove Exegete's own backups, keeping the newest few or removing those older than a number of days, on your word (a preview first, then the call with the preview's token). It keeps the newest unless you ask it to keep none, and never removes QualCoder's `_BKUP_` backups |

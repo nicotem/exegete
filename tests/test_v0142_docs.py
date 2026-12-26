@@ -730,20 +730,27 @@ def test_deleting_the_name_file_says_its_exception():
     # unmarked because the AI coder names it holds cannot all be read;
     # v0.15.5, the leftovers: the way out moves both files out of the
     # project folder and keeps them, at the cost the server's warning
-    # gives too, where it said to remove both)
+    # gives too, where it said to remove both; the readability reading:
+    # the suggestion a sentence of its own, and the facts pinned, where
+    # the words were)
     item = _between(privacy, "- **`exegete.json`**",
                     "- **`qualcoder_mcp.json`**")
     assert ("Deleting it makes the next write that needs the name ask for "
-            "it again. "
-            "The exception is when the earlier `qualcoder_mcp.json` beside "
-            "it is not marked as moved and still holds a name, which "
-            "Exegete says while it stays unmarked. That name would then come "
-            "back without a question, so you could move both out of the "
-            "project folder and keep them, at a cost: any AI coder names "
-            "only they hold are then unknown to Exegete.") in item
+            "it again.") in item
+    assert ("The exception is when the earlier `qualcoder_mcp.json` beside "
+            "it is not marked as moved and still holds a name") in item
+    assert "That name would then come back without a question." in item
     warning = project_settings.removing_alone_warning("Claude")
-    assert ("move both files out of the project folder instead and keep "
-            "them, at a cost: any AI coder names only they hold") in warning
+    # the way out and its whole cost, the same in both: the two files
+    # moved out of the project folder and kept; the AI coder names only
+    # they hold, and the reading labels setting, then unknown to Exegete
+    for text in (item, warning):
+        way_out = text[text.index("move both"):]
+        for fact in ("out of the project folder", "keep them", "at a cost",
+                     "AI coder names only they hold",
+                     "the reading labels setting",
+                     "are then unknown to Exegete"):
+            assert fact in way_out, (fact, way_out)
     # neither tells the researcher to delete a file
     for text in (item, warning):
         assert "remove both" not in text

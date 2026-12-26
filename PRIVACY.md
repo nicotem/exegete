@@ -885,17 +885,17 @@ originals:
   but its `Exegete`, `Exegete coding sessions`, `audio` and `video`
   folders, which a restore keeps). It is returned into the conversation
   by create_project when it stores the name, get_current_project,
-  select_project and set_project_ai_coder_name;
-  set_project_reading_labels gives the AI coder names it carries over
-  from `qualcoder_mcp.json`; and the current name appears on every write
-  result. So the note reaches the provider like any other project text
-  the assistant reads. QualCoder never reads or writes this file.
-  Deleting it makes the next write that needs the name ask for it again.
-  The exception is when the earlier `qualcoder_mcp.json` beside it is
-  not marked as moved and still holds a name, which Exegete says while
-  it stays unmarked. That name would then come back without a question,
-  so you could move both out of the project folder and keep them, at a
-  cost: any AI coder names only they hold are then unknown to Exegete.
+  select_project and set_project_ai_coder_name. Every write result gives
+  the current name, and set_project_reading_labels gives the AI coder
+  names it carries over from `qualcoder_mcp.json`. So the note reaches
+  the provider like any other project text the assistant reads.
+  QualCoder never reads or writes this file. Deleting it makes the next
+  write that needs the name ask for it again. The exception is when the
+  earlier `qualcoder_mcp.json` beside it is not marked as moved and
+  still holds a name, which Exegete reports. That name would then come
+  back without a question. You could instead move both out of the
+  project folder and keep them, at a cost: any AI coder names only they
+  hold, and the reading labels setting, are then unknown to Exegete.
 - **`qualcoder_mcp.json`**, a small file kept beside it until v1.0. It
   makes an older copy of Exegete (0.12 to 0.14, on another host or
   computer that opens the project) refuse to write to the project and
@@ -1478,20 +1478,20 @@ any project.
 Each coding, annotation, journal entry, file, case, case link, code,
 category or attribute Exegete adds carries the project's AI coder name,
 a coding you dictate included. The name shows what was written through
-the assistant, not whose judgement it was. It stays apart from yours, in
-Exegete's reads and in QualCoder, if you use it. A rename, a merge or a
-new memo keeps a row's coder name, which may be yours. Exegete never
-picks the name: you set it for each project. The model is told to ask
-you. Exegete cannot check that it did. You can choose it in advance, in
-Exegete's settings ("AI coder name" in the extension,
-`EXEGETE_AI_CODER_NAME` on other routes). Exegete then stores it with
-each project it creates, without asking, and its answer says so. The
-first write that needs a name stops and asks, in a project that has none
-yet, with the setting offered first. Your answer is stored with the
-project and reported back by the project reads. Your own coder name (the
-project's, or the one in Exegete's settings) is refused. The `owner`
-argument of `apply_codings` and `import_text_file` was removed in
-0.15.1.
+the assistant, not whose judgement it was. It stays apart from your own
+coder name, in Exegete's reads and in QualCoder, if you use it. A
+rename, a merge or a new memo keeps a row's coder name, which may be
+yours. Exegete never picks the AI coder name: you set it for each
+project. The model is told to ask you. Exegete cannot check that it did.
+You can choose it in advance, in Exegete's settings ("AI coder name" in
+the extension, `EXEGETE_AI_CODER_NAME` on other routes). Exegete then
+stores it with each project it creates, without asking, and its answer
+says so. The first write that needs a name stops and asks, in a project
+that has none yet, with the setting offered first. Your answer is stored
+with the project and reported back by the project reads. Your own coder
+name (the project's, or the one in Exegete's settings) is refused as the
+AI coder name. The `owner` argument of `apply_codings` and
+`import_text_file` was removed in 0.15.1.
 
 ## Approving AI suggestions: what Exegete can and cannot see
 

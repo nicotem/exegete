@@ -113,7 +113,7 @@ coder who made it.
 | the names list; the names file | the real names with the pseudonyms that replace them, and `Names to replace.txt`, which the researcher fills in outside the conversation so that the list never passes through the conversation | the mapping, the key |
 | replacing names; pseudonymisation | what Exegete does with the names list. It reduces risk; it makes no one anonymous. | anonymisation |
 | backup | the copy Exegete takes before it changes a project's database, kept beside the project | safety net |
-| your coder name; the AI coder name | the name on the codings the researcher makes by hand, and the name that shows what was written through the assistant (a dictated coding included), not whose judgement it was | |
+| your coder name; the AI coder name | the name on the codings the researcher makes by hand, and the name that shows what was written through the assistant, not whose judgement it was. A coding the researcher dictates to the assistant carries the AI coder name. | |
 | the assistant suggests | the division of work. The assistant suggests, the researcher decides, and Exegete records what was approved. | Exegete suggests, AI-coded segments |
 | your codebook, coding and counts | what an export holds | results, findings |
 

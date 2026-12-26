@@ -8,15 +8,16 @@
   valid JSON, for example, or its list of names is damaged), Exegete
   now treats the project's AI coder names as not all known, as it does
   when `exegete.json` itself is damaged: counts give no AI-assisted
-  share and compare_coders applies no group, each saying why, and
-  set_project_coder_name refuses a new name, saying how the check can
-  be made; each names the two files. Before, the names that could not
-  be read were left out and nothing was said. Repairing the earlier
-  file lets the checks be made. If no older copy of Exegete uses the
-  project, moving it out of the project folder also lets them be made,
-  at a cost: any AI coder names only that file holds are then unknown
-  to Exegete, and work recorded under them counts as a person's. Keep
-  the file you move.
+  share, compare_coders applies no group, and set_project_coder_name
+  refuses a new name. get_coding_frequencies, get_case_code_matrix and
+  compare_coders say why, and set_project_coder_name how the check can
+  be made, each naming the two files. Before, the names that could not
+  be read were left out and nothing was said. Repairing the earlier file
+  lets the checks be made. If no older copy of Exegete uses the project,
+  moving it out of the project folder also lets them be made, at a cost:
+  any AI coder names only that file holds are then unknown to Exegete,
+  and work recorded under them counts as a person's. Keep the file you
+  move.
 - **An earlier file beside `exegete.json` whose list of names or
   current name is damaged is no longer marked as moved**, so that
   repairing it still brings its names back: before, a write marked it,

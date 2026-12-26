@@ -1035,23 +1035,22 @@ For a project in the workspace, that folder is the workspace (step 1).
 included. `restore_backup` returns the project to one of them in two
 calls. The first gives a preview. The second, with the `preview_token`
 that preview returned, restores. Before it restores, Exegete backs up
-the project as it is, so a restore can itself be undone. A restore
-keeps the project's `Exegete coding sessions` folder as it is, so your
-decisions since the backup stay. To keep a
-copy of your own, apart from Exegete's backups, copy the project to the
-workspace (step 1).
+the project as it is, so a restore can itself be undone. A restore keeps
+the project's `Exegete coding sessions` folder as it is, so your
+decisions since the backup stay. To keep a copy of your own, apart from
+Exegete's backups, copy the project to the workspace (step 1).
 
 Each backup is a copy of the project, its text included. Exegete keeps
 each of its own until you remove it: `prune_backups` removes them on
 your word, after a preview, and keeps the newest unless you ask it to
-keep none. After you replace names in a file, every earlier backup
-that holds the file holds its real names. Every backup also holds the
+keep none. After you replace names in a file, every earlier backup that
+holds the file holds its real names. Every backup also holds the
 originals of imported files, `pseudonyms.json`, the names file and the
 coding sessions kept in the project, when the project has them ("Can I
-pseudonymise transcripts that are already coded?", below). A prune
-that keeps the newest backup keeps those copies beside the project. Asking it to keep none removes every
-way back that Exegete's backups give, so you may prefer to wait until
-you have checked the names you replaced.
+pseudonymise transcripts that are already coded?", below). A prune that
+keeps the newest backup keeps those copies beside the project. Asking it
+to keep none removes every way back that Exegete's backups give, so you
+may prefer to wait until you have checked the names you replaced.
 
 QualCoder, if you use it, makes `_BKUP_` backups of its own, each a
 copy of the project, and `prune_backups` never removes them. QualCoder
@@ -1392,23 +1391,23 @@ run with `rewrite_memos` rewrites it there, and the coding is no longer
 marked as dictated, unless "Dictated code" is given in `keep_phrases`,
 which goes with a mapping typed into the call.
 
-The names list and the backup each lead back from the pseudonyms to
-the real names on their own. The list pairs each name with its
-pseudonym, and so does a mapping typed into the call, in the
-conversation and the host's records of it. The backup taken before the
-run holds the text as it was, real names included, and so does every
-older backup beside the project. The originals of imported files hold
-the real names too, and an export made in QualCoder carries those
-originals. Every backup and copy of the project also carries the
-originals, `pseudonyms.json` and the names file, when the project has
-them. Anyone who can read one of these can undo the pseudonyms, so
-they are best kept somewhere secure. `prune_backups` removes Exegete's
-own backups on your word ("Backups", above). Exegete's coding sessions
-hold each suggested passage word for word, so after a run they still
-hold the real names until `delete_coding_session` removes them, and
-every backup and copy of the project holds copies of the sessions kept
-in it. The run's answer lists those sessions. Pseudonymised data is still personal data. PRIVACY.md says
-what that means before you send it anywhere.
+The names list and the backup each lead back from the pseudonyms to the
+real names on their own. The list pairs each name with its pseudonym,
+and so does a mapping typed into the call, in the conversation and the
+host's records of it. The backup taken before the run holds the text as
+it was, real names included, and so does every older backup beside the
+project. The originals of imported files hold the real names too, and an
+export made in QualCoder carries those originals. Every backup and copy
+of the project also carries the originals, `pseudonyms.json` and the
+names file, when the project has them. Anyone who can read one of these
+can undo the pseudonyms, so they are best kept somewhere secure.
+`prune_backups` removes Exegete's own backups on your word ("Backups",
+above). Exegete's coding sessions hold each suggested passage word for
+word, so after a run they still hold the real names until
+`delete_coding_session` removes them, and every backup and copy of the
+project holds copies of the sessions kept in it. The run's answer lists
+those sessions. Pseudonymised data is still personal data. PRIVACY.md
+says what that means before you send it anywhere.
 
 **What happens to my original project?** Exegete changes a project
 made in Exegete in place, and takes a backup before every change to its

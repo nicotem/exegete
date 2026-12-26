@@ -1143,8 +1143,21 @@ class TestTheTool:
         assert ("attributes and their types, and the file-list views saved "
                 "by QualCoder; a memo goes with its row)") in tools
         assert "file lists QualCoder saves" not in tools
+        # refused too while the coder list cannot be read, or the AI coder
+        # names cannot all be read: from exegete.json, or (v0.15.5, the
+        # leftovers piece) from Exegete's earlier file beside it
+        # (CODER_NAME_AI_FILE_DAMAGE["earlier"])
+        from exegete.project_settings import OLD_SIDECAR_NAME
+        from exegete.texts import CODER_NAME_AI_FILE_DAMAGE
+        assert "earlier" in CODER_NAME_AI_FILE_DAMAGE
+        refused = tools[tools.index("It is refused too while "):]
+        refused = refused[:refused.index(". ") + 1]
+        for fact in ("coder list cannot be read", "AI coder name file",
+                     f"earlier one beside it (`{OLD_SIDECAR_NAME}`)",
+                     "cannot be read in full"):
+            assert fact in refused, (fact, refused)
         assert ("It is refused too while the project's AI coder name file "
-                "or its coder list cannot be read.") in tools
+                "or its coder list cannot be read.") not in tools
         assert "Exegete cannot change it" not in tools
         # 83 since save_names_list (the files design, piece 4), 82 since
         # read_pseudonym_list was removed (piece 5), 79 since v0.15.1

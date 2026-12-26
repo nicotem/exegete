@@ -5581,8 +5581,11 @@ def _earlier_file_hint(unmarked) -> str:
         f"qualcoder-mcp, versions 0.12 to 0.14) "
         f"{_older_copy_would(held)}. The next write "
         f"here tries to mark it; if this stays, ask the researcher to "
-        f"unlock the file or make it writable, or to remove it if "
-        f"no such copy uses this project."
+        f"unlock the file or make it writable, or, if no such copy uses "
+        f"this project, to move it out of the project folder and keep it, "
+        f"at a cost: any AI coder names only that file holds are then "
+        f"unknown to Exegete, so counts and comparisons treat work "
+        f"recorded under them as a person's."
         + _then(removing_alone_warning(held)))
 
 
@@ -5609,9 +5612,10 @@ def _earlier_file_not_marked_warning(earlier) -> str:
         f"called qualcoder-mcp, versions 0.12 to 0.14), in another host or "
         f"on another computer sharing this project, "
         f"{_older_copy_would(earlier.held_name)}. Tell the researcher, and ask "
-        f"them to unlock the file or make it writable, or to remove it if "
-        f"no such copy uses this project; every write here tries to mark "
-        f"it again." + _then(removing_alone_warning(earlier.held_name)))
+        f"them to unlock the file or make it writable, or, if no such copy "
+        f"uses this project, to move it out of the project folder and keep "
+        f"it; every write here tries to mark it again."
+        + _then(removing_alone_warning(earlier.held_name)))
 
 
 def _then(sentence: str) -> str:

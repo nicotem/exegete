@@ -727,16 +727,26 @@ def test_deleting_the_name_file_says_its_exception():
     # reading: the exception in sentences of its own; v0.15.5, the AI
     # coder name in the documents: the next write that needs the name;
     # v0.15.5, the two repairs: "is not marked", true too of a file left
-    # unmarked because the AI coder names it holds cannot all be read)
+    # unmarked because the AI coder names it holds cannot all be read;
+    # v0.15.5, the leftovers: the way out moves both files out of the
+    # project folder and keeps them, at the cost the server's warning
+    # gives too, where it said to remove both)
+    item = _between(privacy, "- **`exegete.json`**",
+                    "- **`qualcoder_mcp.json`**")
     assert ("Deleting it makes the next write that needs the name ask for "
             "it again. "
             "The exception is when the earlier `qualcoder_mcp.json` beside "
             "it is not marked as moved and still holds a name, which "
             "Exegete says while it stays unmarked. That name would then come "
-            "back without a question, so you could remove both files.") \
-        in privacy
+            "back without a question, so you could move both out of the "
+            "project folder and keep them, at a cost: any AI coder names "
+            "only they hold are then unknown to Exegete.") in item
     warning = project_settings.removing_alone_warning("Claude")
-    assert "remove both files instead" in warning
+    assert ("move both files out of the project folder instead and keep "
+            "them, at a cost: any AI coder names only they hold") in warning
+    # neither tells the researcher to delete a file
+    for text in (item, warning):
+        assert "remove both" not in text
     assert project_settings.removing_alone_warning(None) == ""
 
 

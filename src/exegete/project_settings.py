@@ -271,7 +271,9 @@ def removing_alone_warning(held: Optional[str],
     (`_held_beside`). Empty when it holds none: removing exegete.json
     then leaves no name, and the next write asks. `remove_both` False
     for a file whose AI coder names cannot all be read, which is to be
-    kept (v0.15.5): the warning without the advice to remove both."""
+    kept (v0.15.5): the warning without the advice to move both out of
+    the project folder, which gives its cost (until v0.15.5, the advice
+    was to remove both)."""
     if not held:
         return ""
     warning = (f"While it is unmarked, removing {SIDECAR_NAME} alone (to "
@@ -280,7 +282,9 @@ def removing_alone_warning(held: Optional[str],
                f"{OLD_SIDECAR_NAME} is then read in its place")
     if not remove_both:
         return f"{warning}."
-    return f"{warning}: remove both files instead."
+    return (f"{warning}: move both files out of the project folder instead "
+            f"and keep them, at a cost: any AI coder names only they hold, "
+            f"and the reading labels setting, are then unknown to Exegete.")
 
 
 # The messages naming the new file, for callers with no path at hand.

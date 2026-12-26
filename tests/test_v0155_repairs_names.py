@@ -51,7 +51,8 @@ two codings under the AI coder name (one marked as dictated):
     changelog promise the mark for the first kind alone (fix round 1).
 16. The words for a file left unmarked keep the warning that removing
     exegete.json alone brings back the name it holds, without the advice
-    to remove both files (fix round 1).
+    to move both files out of the project folder (fix round 1; the advice
+    was to remove both until the leftovers piece).
 
 The blank coder. A coder argument that is empty or only spaces means no
 coder (database.py, normalize_coder). get_coded_segments now gives
@@ -557,7 +558,8 @@ class TestTheMarks:
         # names cannot all be read is to be kept, and moving it costs the
         # names only it holds. Its hint and the setters' warning keep the
         # warning that removing exegete.json alone brings back the name it
-        # holds, without today's advice to remove both files, which still
+        # holds, without the advice to move both files out of the project
+        # folder (to remove both, until the leftovers piece), which still
         # ends the words for a file a mark failed on
         left = ps.EarlierFile(ps.EARLIER_LEFT_UNMARKED, named / OLD, EARLIER)
         failed = left._replace(status=ps.EARLIER_NOT_MARKED)

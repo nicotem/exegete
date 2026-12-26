@@ -892,9 +892,10 @@ originals:
   the assistant reads. QualCoder never reads or writes this file.
   Deleting it makes the next write that needs the name ask for it again.
   The exception is when the earlier `qualcoder_mcp.json` beside it is
-  not marked as moved and still holds a name, which Exegete says
-  while it stays unmarked. That name would then come back without a
-  question, so you could remove both files.
+  not marked as moved and still holds a name, which Exegete says while
+  it stays unmarked. That name would then come back without a question,
+  so you could move both out of the project folder and keep them, at a
+  cost: any AI coder names only they hold are then unknown to Exegete.
 - **`qualcoder_mcp.json`**, a small file kept beside it until v1.0. It
   makes an older copy of Exegete (0.12 to 0.14, on another host or
   computer that opens the project) refuse to write to the project and

@@ -494,11 +494,17 @@ def test_a_newer_file_beside_an_unmarked_earlier_one(folder):
 
 def test_removing_the_new_file_alone_is_warned_of():
     assert ps.removing_alone_warning(None) == ""
+    # (v0.15.5, the leftovers: the way out moves both files out of the
+    # project folder and keeps them, and says what that costs, where it
+    # said to remove both; Exegete's texts never tell the researcher to
+    # delete a file)
     assert ps.removing_alone_warning("Before") == (
         f"While it is unmarked, removing {NEW} alone (to have the name asked "
         f"for again) would make \"Before\" this project's name again "
-        f"without asking, since {OLD} is then read in its place: remove "
-        f"both files instead.")
+        f"without asking, since {OLD} is then read in its place: move both "
+        f"files out of the project folder instead and keep them, at a cost: "
+        f"any AI coder names only they hold, and the reading labels setting, "
+        f"are then unknown to Exegete.")
 
 
 def test_the_changelog_says_what_0_14_2_changed():
@@ -743,7 +749,8 @@ class TestThroughTheServer:
         # the earlier file beside it is unmarked and holds a name, that
         # would bring the name back without a word (the earlier file alone
         # reads as a restored backup does), so the setter's warning and
-        # every read say to remove both files instead
+        # every read say to move both files out of the project folder
+        # instead (v0.15.5, the leftovers: they said to remove both)
         folder = Path(qualcoder_db_path)
         (folder / NEW).unlink()
         path = old_file(folder, name="Before")
@@ -754,7 +761,7 @@ class TestThroughTheServer:
         report = json.loads(server.get_current_project())
         assert report["earlier_file_not_marked"]["hint"].endswith(
             " " + caution)
-        # followed: both removed, the next write asks
+        # followed: both gone from the project folder, the next write asks
         (folder / NEW).unlink()
         path.unlink()
         out = json.loads(server.create_code("Asked"))

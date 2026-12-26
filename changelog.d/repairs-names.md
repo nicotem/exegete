@@ -28,7 +28,11 @@
   is left unmarked and why. Once it is repaired, all its names are
   known at once, and the next write that needs the AI coder name, or
   set_project_ai_coder_name or set_project_reading_labels, adds them to
-  the project's history and marks it.
+  the project's history and marks it. Where select_project,
+  get_current_project, set_project_ai_coder_name and
+  set_project_reading_labels said to remove an earlier file that is not
+  marked, or both files, they now suggest moving them out of the project
+  folder and keeping them, with the cost where there is one.
 - **A coder that is empty or only spaces now means no coder in two
   reading tools.** get_coded_segments gives the count of codings
   by hidden coders (`codings_suppressed`) for such a coder, as it does

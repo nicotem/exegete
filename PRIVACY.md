@@ -390,10 +390,9 @@ which may keep them on disk (INSTALL.md, "Reading the server log"). The
 project's database is an SQLite database, and SQLite's own error message
 can quote a note, its private part included. So neither the answer nor
 the log carries that message. An error from the database is reported by
-its kind and SQLite's short name for it (for example
-`IntegrityError SQLITE_CONSTRAINT_TRIGGER`). A value that is not UTF-8
-text, or an error of a kind Exegete does not expect, is reported by its
-kind alone.
+its kind and SQLite's short name for it (for example `IntegrityError
+SQLITE_CONSTRAINT_TRIGGER`). A value that is not UTF-8 text, or an error
+of a kind Exegete does not expect, is reported by its kind alone.
 
 Besides its tools, Exegete offers resources: texts the assistant reads
 at addresses that begin `exegete://`. Exegete talks to the host through
@@ -2086,12 +2085,11 @@ Further rules touch files on your disk:
   database read-only. The log line says only that a project was created,
   with no name or path. A new project is made in the folder the
   researcher names, or else in the folder for projects: the extension's
-  "Folder for projects"; on every other route
-  `~/Documents/Exegete projects`, unless `EXEGETE_WORKSPACE` names
-  another folder. iCloud (Desktop and Documents) or OneDrive may sync
-  Documents, and so copy the project, imported originals included, off
-  the computer: you could choose a folder outside it (the Terminal
-  guide, "What you need").
+  "Folder for projects"; on every other route `~/Documents/Exegete
+  projects`, unless `EXEGETE_WORKSPACE` names another folder. iCloud
+  (Desktop and Documents) or OneDrive may sync Documents, and so copy
+  the project, imported originals included, off the computer: you could
+  choose a folder outside it (the Terminal guide, "What you need").
 
 ## Your governance options, from default to fully local (Experimental)
 

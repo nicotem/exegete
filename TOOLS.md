@@ -181,22 +181,22 @@ write's answer then carries a warning.
 ## Choosing the AI coder name (attribution)
 
 Exegete stores the codings, annotations, journal entries, files, cases,
-codes, categories and attributes it adds under the project's AI coder
-name. The name shows what was written through the assistant, not whose
-judgement it was. A coding recorded as dictated carries it too, and its
-memo begins with the line "Dictated code". That line records what the
-assistant reported: Exegete cannot check who decided. Four of Exegete's
-counts and `compare_coders` tell those codings from approved suggestions
-by that line. Your own coder name is on the codings you make by hand, in
-any software, so the two names stay apart, in Exegete's reads and in
-QualCoder if you use it. A change to a row already there, such as a new
-memo, a rename or a merge, keeps its coder name. An attribute value is
-the exception: one that Exegete sets, on a file as on a case, takes the
-AI coder name and the date. When QualCoder edits a file's attribute
-value, it changes the value alone and keeps the row's earlier owner. The
-AI coder name belongs to the project, and it is yours to choose. The
-first write that needs it stops and asks: the assistant puts the
-question to you, you answer, and it calls
+case links, codes, categories and attributes it adds under the project's
+AI coder name. The name shows what was written through the assistant,
+not whose judgement it was. A coding recorded as dictated carries it
+too, and its memo begins with the line "Dictated code". That line
+records what the assistant reported: Exegete cannot check who decided.
+Four of Exegete's counts and `compare_coders` tell those codings from
+approved suggestions by that line. Your own coder name is on the codings
+you make by hand, in any software, so the two names stay apart, in
+Exegete's reads and in QualCoder if you use it. A change to a row
+already there, such as a new memo, a rename or a merge, keeps its coder
+name. An attribute value is the exception: one that Exegete sets, on a
+file as on a case, takes the AI coder name and the date. When QualCoder
+edits a file's attribute value, it changes the value alone and keeps the
+row's earlier owner. The AI coder name belongs to the project, and it is
+yours to choose. The first write that needs it stops and asks: the
+assistant puts the question to you, you answer, and it calls
 
 ```
 set_project_ai_coder_name("Qwen 3.8 6bit", note="LM Studio 0.4.22")

@@ -1475,22 +1475,23 @@ any project.
 
 ## Attribution: the AI coder name is yours to choose
 
-Each coding, annotation, journal entry, file, case, code, category or
-attribute Exegete adds carries the project's AI coder name, a coding you
-dictate included. The name shows what was written through the assistant,
-not whose judgement it was. It stays apart from yours, in Exegete's
-reads and in QualCoder, if you use it. A rename, a merge or a new memo
-keeps a row's coder name, which may be yours. Exegete never picks the
-name: you set it for each project. The model is told to ask you. Exegete
-cannot check that it did. You can choose it in advance, in Exegete's
-settings ("AI coder name" in the extension, `EXEGETE_AI_CODER_NAME` on
-other routes). Exegete then stores it with each project it creates,
-without asking, and its answer says so. The first write that needs a
-name stops and asks, in a project that has none yet, with the setting
-offered first. Your answer is stored with the project and reported back
-by the project reads. Your own coder name (the project's, or the one in
-Exegete's settings) is refused. The `owner` argument of `apply_codings`
-and `import_text_file` was removed in 0.15.1.
+Each coding, annotation, journal entry, file, case, case link, code,
+category or attribute Exegete adds carries the project's AI coder name,
+a coding you dictate included. The name shows what was written through
+the assistant, not whose judgement it was. It stays apart from yours, in
+Exegete's reads and in QualCoder, if you use it. A rename, a merge or a
+new memo keeps a row's coder name, which may be yours. Exegete never
+picks the name: you set it for each project. The model is told to ask
+you. Exegete cannot check that it did. You can choose it in advance, in
+Exegete's settings ("AI coder name" in the extension,
+`EXEGETE_AI_CODER_NAME` on other routes). Exegete then stores it with
+each project it creates, without asking, and its answer says so. The
+first write that needs a name stops and asks, in a project that has none
+yet, with the setting offered first. Your answer is stored with the
+project and reported back by the project reads. Your own coder name (the
+project's, or the one in Exegete's settings) is refused. The `owner`
+argument of `apply_codings` and `import_text_file` was removed in
+0.15.1.
 
 ## Approving AI suggestions: what Exegete can and cannot see
 

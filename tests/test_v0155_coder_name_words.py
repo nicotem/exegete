@@ -386,22 +386,60 @@ class TestWhatTheNameIsOn:
         assert _owner(project, "SELECT owner FROM attribute WHERE "
                                "attrid=1") == ai
 
+    # The words the two documents give each kind of row, by the table it
+    # goes to: every table database.py adds rows to with an owner
+    KINDS = {
+        "code_text": r"codings?",
+        "annotation": r"annotations?",
+        "journal": r"journal entr(?:y|ies)",
+        "source": r"files?",
+        "cases": r"cases?(?! links?)",
+        "case_text": r"case links?",
+        "code_name": r"codes?",
+        "code_cat": r"categor(?:y|ies)",
+        "attribute": r"attributes?",
+        "attribute_type": r"attributes?",
+    }
+
+    @staticmethod
+    def _sentences(text, *words):
+        """The sentences of `text` that hold every one of `words`."""
+        return [s for s in re.split(r"(?<=[.!?])\s+", text)
+                if all(w in s for w in words)]
+
     def test_the_documents_say_so(self):
+        """The facts the two tests above hold, as TOOLS.md and PRIVACY.md
+        give them (v0.15.5, the leftovers: the facts, where the words were
+        pinned, and the case links both lists left out). Each names every
+        kind of row Exegete adds, each table database.py adds rows to with
+        an owner, as stored under the project's AI coder name, PRIVACY.md
+        a dictated coding included; a new memo, a rename or a merge keeps
+        the coder name a row has, which PRIVACY.md says may be yours; an
+        attribute value Exegete sets, on a file as on a case, takes the AI
+        coder name and the date."""
+        code = (REPO / "src" / "exegete" / "database.py").read_text(
+            encoding="utf-8")
+        owned = {m.group(1) for m in re.finditer(
+            r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+(\w+)\s*\(([^)]*)\)", code)
+            if re.search(r"\bowner\b", m.group(2))}
+        assert owned == set(self.KINDS), owned
+
+        def names_every_kind(sentence):
+            return all(re.search(rf"\b(?:{words})\b", sentence)
+                       for words in self.KINDS.values())
+
         tools = _flat((REPO / "TOOLS.md").read_text(encoding="utf-8"))
-        assert ("Exegete stores the codings, annotations, journal entries, "
-                "files, cases, codes, categories and attributes it adds "
-                "under the project's AI coder name." in tools)
-        assert ("A change to a row already there, such as a new memo, a "
-                "rename or a merge, keeps its coder name. An attribute "
-                "value is the exception: one that Exegete sets, on a file "
-                "as on a case, takes the AI coder name and the date."
-                in tools)
         privacy = _flat((REPO / "PRIVACY.md").read_text(encoding="utf-8"))
-        assert ("Each coding, annotation, journal entry, file, case, code, "
-                "category or attribute Exegete adds carries the project's "
-                "AI coder name, a coding you dictate included." in privacy)
-        assert ("A rename, a merge or a new memo keeps a row's coder name, "
-                "which may be yours." in privacy)
+        for text, extra in ((tools, ()), (privacy, ("dictate",))):
+            added = self._sentences(text, " adds ", "AI coder name", *extra)
+            assert [s for s in added if names_every_kind(s)], added
+            kept = self._sentences(text, "keeps", "coder name", "memo",
+                                   "rename", "merge")
+            assert kept
+        assert self._sentences(privacy, "keeps", "coder name", "rename",
+                               "merge", "memo", "yours")
+        assert self._sentences(tools, "attribute value", "Exegete sets",
+                               "file", "case", "AI coder name", "date")
         # what was said of every row Exegete writes is gone from the five:
         # an edit keeps a row's name, and the project's coder list, which
         # create_project and set_project_coder_name fill, holds yours

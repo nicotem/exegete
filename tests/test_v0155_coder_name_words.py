@@ -25,6 +25,11 @@ no behaviour, argument, answer field or constant's meaning changes.
   than the code, in the lead's words.
 - PRIVACY.md's bullet on what one refusal of set_memo can show; test 14
   of tests/test_v0155_dictated_mark.py holds the behaviour it reports.
+- What the name is on, from the documents' fix round: the codings, codes,
+  cases, files and other rows Exegete adds carry the AI coder name, while
+  a new memo, a rename or a merge keeps the coder name a row already has,
+  which may be the researcher's; an attribute value Exegete sets is the
+  exception. TOOLS.md and PRIVACY.md say so.
 
 Corrected after part 4 (the lead, 25 December): the setter's first line,
 which the desktop extension's details page shows a researcher whole; the
@@ -39,6 +44,7 @@ The other changed sentences are held where their tests already were.
 import asyncio
 import json
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -50,6 +56,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import exegete.project_settings as ps  # noqa: E402
 import exegete.server as server  # noqa: E402
+import track5_helpers as H  # noqa: E402
 from test_v0150_qualcoder_texts_1 import _flat, answer_texts  # noqa: E402
 
 sys.path.insert(0, str(REPO / "scripts"))
@@ -294,3 +301,115 @@ def test_privacy_says_what_one_refusal_of_set_memo_can_show():
     # after the bullet on whole-row deletes, the same kind of sign
     assert privacy.index("- **Whole-row deletes**") < privacy.index(bullet) \
         < privacy.index("- **Exports keep memos whole**")
+
+
+def _owner(project, sql):
+    """One row's owner, read from the project's database file."""
+    con = sqlite3.connect(str(Path(project) / "data.qda"))
+    try:
+        return con.execute(sql).fetchone()[0]
+    finally:
+        con.close()
+
+
+class TestWhatTheNameIsOn:
+    """The fix round's major (report row 15): what Exegete adds is stored
+    under the project's AI coder name, while a new memo, a rename or a
+    merge keeps the coder name a row already has, which may be the
+    researcher's: set_memo, rename_code, rename_category, rename_case and
+    update_annotation change the text or the name alone, and merge_codes
+    moves codings without changing their owner. An attribute value is the
+    exception: set_attribute stamps an existing value with the AI coder
+    name and the date (database.py, set_attribute_value). The fixture's
+    rows are under the researcher's own name, TestCoder, as if made by
+    hand."""
+
+    RESEARCHER = "TestCoder"
+
+    def test_a_change_keeps_the_coder_name_a_row_has(
+            self, setup_server, qualcoder_db_path):
+        project = qualcoder_db_path
+        con = sqlite3.connect(str(Path(project) / "data.qda"))
+        con.execute("INSERT INTO annotation (anid, fid, pos0, pos1, memo, "
+                    "owner, date) VALUES (1, 1, 0, 4, 'by hand', "
+                    "'TestCoder', '2024-01-15')")
+        con.commit()
+        con.close()
+        server.switch_project(project)
+        for target, key in (("code", "code_name WHERE cid=1"),
+                            ("category", "code_cat WHERE catid=1"),
+                            ("file", "source WHERE id=1"),
+                            ("coding", "code_text WHERE ctid=1"),
+                            ("case", "cases WHERE caseid=1")):
+            out = json.loads(server.set_memo(target, 1, "Through the "
+                                                        "assistant"))
+            assert out.get("success") is True, out
+            assert _owner(project, f"SELECT owner FROM {key}") == \
+                self.RESEARCHER, target
+        for out in (server.rename_code(1, "Stress at work"),
+                    server.rename_category(1, "Category B"),
+                    server.rename_case(1, "Case B"),
+                    server.update_annotation(1, "Through the assistant")):
+            assert "error" not in json.loads(out), out
+        assert _owner(project, "SELECT owner FROM code_name WHERE "
+                               "cid=1") == self.RESEARCHER
+        assert _owner(project, "SELECT owner FROM code_cat WHERE "
+                               "catid=1") == self.RESEARCHER
+        assert _owner(project, "SELECT owner FROM cases WHERE "
+                               "caseid=1") == self.RESEARCHER
+        assert _owner(project, "SELECT owner FROM annotation WHERE "
+                               "anid=1") == self.RESEARCHER
+        out = json.loads(H.execute_destructive(server.merge_codes, 2, 1))
+        assert out.get("success") is True, out
+        assert _owner(project, "SELECT owner FROM code_text WHERE "
+                               "ctid=2") == self.RESEARCHER
+        assert _owner(project, "SELECT cid FROM code_text WHERE "
+                               "ctid=2") == 1
+
+    def test_what_is_added_carries_the_ai_coder_name(
+            self, setup_server, qualcoder_db_path):
+        project = qualcoder_db_path
+        ai = ps.DEFAULT_AI_CODER_NAME
+        assert ai != self.RESEARCHER
+        cid = json.loads(server.create_code("Added"))["code"]["id"]
+        assert _owner(project, f"SELECT owner FROM code_name WHERE "
+                               f"cid={cid}") == ai
+        anid = json.loads(server.add_annotation(
+            1, 0, 4, "Through the assistant"))["annotation"]["annotation_id"]
+        assert _owner(project, f"SELECT owner FROM annotation WHERE "
+                               f"anid={anid}") == ai
+        # the exception: a value already there takes the AI coder name
+        assert _owner(project, "SELECT owner FROM attribute WHERE "
+                               "attrid=1") == self.RESEARCHER
+        out = json.loads(server.set_attribute("case", 1, "Age", "31"))
+        assert "error" not in out, out
+        assert _owner(project, "SELECT owner FROM attribute WHERE "
+                               "attrid=1") == ai
+
+    def test_the_documents_say_so(self):
+        tools = _flat((REPO / "TOOLS.md").read_text(encoding="utf-8"))
+        assert ("Exegete stores the codings, annotations, journal entries, "
+                "files, cases, codes, categories and attributes it adds "
+                "under the project's AI coder name." in tools)
+        assert ("A change to a row already there, such as a new memo, a "
+                "rename or a merge, keeps its coder name. An attribute "
+                "value is the exception: one that Exegete sets, on a file "
+                "as on a case, takes the AI coder name and the date."
+                in tools)
+        privacy = _flat((REPO / "PRIVACY.md").read_text(encoding="utf-8"))
+        assert ("Each coding, annotation, journal entry, file, case, code, "
+                "category or attribute Exegete adds carries the project's "
+                "AI coder name, a coding you dictate included." in privacy)
+        assert ("A rename, a merge or a new memo keeps a row's coder name, "
+                "which may be yours." in privacy)
+        # what was said of every row Exegete writes is gone from the five:
+        # an edit keeps a row's name, and the project's coder list, which
+        # create_project and set_project_coder_name fill, holds yours
+        for doc in ("README.md", "TOOLS.md", "PRIVACY.md",
+                    "AI_CODING_GUIDE.md",
+                    "docs/installing-from-the-terminal.md"):
+            text = _flat((REPO / doc).read_text(encoding="utf-8"))
+            for words in ("Every row Exegete",
+                          "never used for rows Exegete writes",
+                          "not on what Exegete writes"):
+                assert words not in text, (doc, words)

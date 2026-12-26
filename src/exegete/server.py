@@ -5574,7 +5574,7 @@ def _earlier_file_hint(unmarked) -> str:
             f"qualcoder-mcp, versions 0.12 to 0.14) "
             f"{_older_copy_would(held)}. Ask the researcher to "
             f"{EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT}"
-            + _then(removing_alone_warning(held)))
+            + _then(removing_alone_warning(held, remove_both=False)))
     return (
         f"{OLD_SIDECAR_NAME} in the project folder is not marked as "
         f"moved, so an older copy of Exegete (then called "
@@ -5599,7 +5599,8 @@ def _earlier_file_not_marked_warning(earlier) -> str:
             f"another computer sharing this project, "
             f"{_older_copy_would(earlier.held_name)}. Tell the researcher, "
             f"and ask them to {EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT}"
-            + _then(removing_alone_warning(earlier.held_name)))
+            + _then(removing_alone_warning(earlier.held_name,
+                                           remove_both=False)))
     reason = f" ({earlier.error})" if earlier.error else ""
     return (
         f"{OLD_SIDECAR_NAME} in the project folder could not be marked as "

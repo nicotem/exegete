@@ -2015,18 +2015,20 @@ CODER_NAME_AI_FILE_DAMAGE = {
 # An earlier file beside exegete.json whose AI coder names cannot all be
 # read is left unmarked (v0.15.5): why, and the two ways out, which the
 # project read's hint and the setters' warning share. Moving the file
-# costs the names only it holds, and the moved file is kept
+# costs the names only it holds, and the moved file is kept. Repaired,
+# it is marked by a write that needs the AI coder name or by either
+# setter, never by a write that needs none, such as a rename
 EARLIER_FILE_LEFT_UNMARKED_WHY = (
     "the AI coder names it holds could not all be read, and once marked "
     "it would never be read for them again, so not every AI coder name "
     "this project has used is known")
 EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT = (
-    "repair the file, after which the next write here adds its names to "
-    "this project's history and marks it; or, if no such copy uses this "
-    "project, to move it out of the project folder and keep it, at a "
-    "cost: any AI coder names only that file holds are then unknown to "
-    f"{names.SERVER_NAME}, so counts and comparisons treat work recorded "
-    "under them as a person's.")
+    "repair the file, after which the next write here that needs the AI "
+    "coder name adds its names to this project's history and marks it; "
+    "or, if no such copy uses this project, to move it out of the "
+    "project folder and keep it, at a cost: any AI coder names only that "
+    f"file holds are then unknown to {names.SERVER_NAME}, so counts and "
+    "comparisons treat work recorded under them as a person's.")
 # The same state in the answers of get_coding_frequencies and
 # get_case_code_matrix (v0.15.5): the counts are given without the
 # AI-assisted share, which names not all known could make too low.

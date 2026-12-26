@@ -42,6 +42,16 @@ two codings under the AI coder name (one marked as dictated):
 12. The earlier file alone, its list damaged: moved and marked, as before.
 13. exegete.json unreadable, put aside by set_project_ai_coder_name: the
     earlier file beside it stays unmarked, and the kind is "earlier".
+14. The changelog claims the mark left undone, and what the project read
+    and the setters say of it, for a file whose list or current entry
+    fails validation alone: one that is not JSON was never marked, and
+    they say nothing of it (fix round 1).
+15. Repaired, the file is marked by a write that needs the AI coder name,
+    never by one that needs none (rename_code); the served words and the
+    changelog promise the mark for the first kind alone (fix round 1).
+16. The words for a file left unmarked keep the warning that removing
+    exegete.json alone brings back the name it holds, without the advice
+    to remove both files (fix round 1).
 
 The blank coder. A coder argument that is empty or only spaces means no
 coder (database.py, normalize_coder). get_coded_segments now gives
@@ -71,6 +81,7 @@ coder, test_qc40_visibility.py).
 import json
 import logging
 import os
+import re
 import sqlite3
 import sys
 from contextlib import closing
@@ -174,6 +185,24 @@ def names():
 def share_not_given(kind_, file=SIDECAR_NAME):
     return texts.AI_SHARE_NOT_GIVEN.format(
         file=file, damage=texts.CODER_NAME_AI_FILE_DAMAGE[kind_][0])
+
+
+# This piece's changelog fragment, or CHANGELOG.md once the release is
+# assembled and the fragments deleted
+FRAGMENT = (Path(__file__).resolve().parent.parent / "changelog.d"
+            / "repairs-names.md")
+
+
+def said_left_unmarked():
+    """Each list item of the changelog that says the earlier file is left
+    unmarked, naming set_project_reading_labels among the tools that say
+    so, its lines joined."""
+    path = (FRAGMENT if FRAGMENT.is_file()
+            else FRAGMENT.parent.parent / "CHANGELOG.md")
+    items = re.split(r"\n(?=- )", path.read_text(encoding="utf-8"))
+    return [joined for joined in (" ".join(item.split()) for item in items)
+            if "left unmarked" in joined
+            and "set_project_reading_labels" in joined]
 
 
 def counting_reads(monkeypatch):
@@ -462,6 +491,82 @@ class TestTheMarks:
         assert (named / OLD).read_bytes() == raw
         assert kind() == "earlier"
         assert names() == [NEW_NAME, EARLIER, AI]
+
+    def test_14_the_changelog_says_it_of_a_damaged_list_or_current_name(
+            self, named):
+        # (the review's major, fix round 1) The project read and the two
+        # setters say that the earlier file is left unmarked only where
+        # it is one to mark and its list or current entry fails
+        # validation. One that cannot be read at all, not JSON here, was
+        # never marked, before v0.15.5 or since, and they say nothing of
+        # it, though the counts and the checks name it: the changelog
+        # claims what they say for the first kind alone
+        old = named / OLD
+        write_earlier(named, ai_coder_name_history=[entry(OLDER), BAD])
+        assert "earlier_file_not_marked" in jcall("get_current_project")
+        old.write_text("{not json", encoding="utf-8")
+        raw = old.read_bytes()
+        assert kind() == "earlier"
+        answers = [jcall("get_current_project"),
+                   jcall("set_project_ai_coder_name", name=NEW_NAME),
+                   jcall("set_project_reading_labels", use_labels=False)]
+        assert answers[1]["success"] is True and answers[2]["changed"]
+        for answer in answers:
+            assert "earlier_file_not_marked" not in answer
+            assert not [w for w in answer.get("warnings", []) if OLD in w]
+        assert old.read_bytes() == raw
+        claims = said_left_unmarked()
+        assert claims
+        for item in claims:
+            assert "list" in item and "current" in item, item
+
+    def test_15_a_write_that_needs_no_ai_coder_name_leaves_it_unmarked(
+            self, named):
+        # (the review's finding 13, fix round 1) Repaired, the file is read
+        # whole at once; a write that needs the AI coder name marks it,
+        # and one that needs none (rename_code) leaves it as it is. The
+        # served words and the changelog promise the mark for the first
+        # kind of write alone
+        write_earlier(named, ai_coder_name_history=[entry(OLDER), BAD])
+        made = json.loads(server.create_code("BeforeTheRepair"))
+        assert made.get("success") is True, made
+        raw = write_earlier(named)
+        assert kind() is None and {OLDER, EARLIER} <= set(names())
+        renamed = jcall("rename_code", code_id=made["code"]["id"],
+                        new_name="RenamedAfterTheRepair")
+        assert renamed.get("success") is True, renamed
+        assert (named / OLD).read_bytes() == raw
+        made = json.loads(server.create_code("AfterTheRepair"))
+        assert made.get("success") is True, made
+        data = json.loads((named / OLD).read_text(encoding="utf-8"))
+        assert (data["format_version"], data["moved_to"]) == (2, SIDECAR_NAME)
+        ways_out = texts.EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT
+        promised = [ways_out[:ways_out.index("marks it")]]
+        for item in said_left_unmarked():
+            promised += [s for s in item.split(". ") if "marks" in s]
+        assert len(promised) > 1
+        for promise in promised:
+            assert "needs the AI coder name" in promise, promise
+
+    def test_16_the_words_for_a_file_left_unmarked_never_say_remove_it(
+            self, named):
+        # (the review's finding 15, fix round 1) A file whose AI coder
+        # names cannot all be read is to be kept, and moving it costs the
+        # names only it holds. Its hint and the setters' warning keep the
+        # warning that removing exegete.json alone brings back the name it
+        # holds, without today's advice to remove both files, which still
+        # ends the words for a file a mark failed on
+        left = ps.EarlierFile(ps.EARLIER_LEFT_UNMARKED, named / OLD, EARLIER)
+        failed = left._replace(status=ps.EARLIER_NOT_MARKED)
+        today = ps.removing_alone_warning(EARLIER)
+        kept = ps.removing_alone_warning(EARLIER, remove_both=False)
+        # the same warning, its advice left out
+        assert kept != today and today.startswith(kept[:-1])
+        for build in (server._earlier_file_hint,
+                      server._earlier_file_not_marked_warning):
+            assert build(failed).endswith(" " + today)
+            assert build(left).endswith(" " + kept)
+            assert today not in build(left)
 
 
 # =============================================================================

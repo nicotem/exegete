@@ -8,19 +8,25 @@
   valid JSON, for example, or its list of names is damaged), Exegete
   now treats the project's AI coder names as not all known, as it does
   when `exegete.json` itself is damaged: counts give no AI-assisted
-  share, compare_coders applies no group, and set_project_coder_name
-  refuses a new name, each naming the two files and saying what to do.
-  Before, the names that could not be read were left out and nothing
-  was said.
-- **Such a file is no longer marked as moved by the next write**, so
-  that repairing it still brings its names back: after a repair, the
-  next write adds its names to the project's history and marks it.
-  Until then, select_project, get_current_project,
+  share and compare_coders applies no group, each saying why, and
+  set_project_coder_name refuses a new name, saying how the check can
+  be made; each names the two files. Before, the names that could not
+  be read were left out and nothing was said. Repairing the earlier
+  file lets the checks be made. If no older copy of Exegete uses the
+  project, moving it out of the project folder also lets them be made,
+  at a cost: any AI coder names only that file holds are then unknown
+  to Exegete, and work recorded under them counts as a person's. Keep
+  the file you move.
+- **An earlier file whose list of names or current name is damaged is
+  no longer marked as moved**, so that repairing it still brings its
+  names back: before, a write marked it, and it was never read for them
+  again. Its names that can be read are still added to the project's
+  history, and select_project, get_current_project,
   set_project_ai_coder_name and set_project_reading_labels say that it
-  is left unmarked and why. Moving it out of the project
-  folder also lets the checks be made, at a cost: any AI coder names
-  only that file holds are then unknown to Exegete, and work recorded
-  under them counts as a person's. Keep the file you move.
+  is left unmarked and why. Once it is repaired, all its names are
+  known at once, and the next write that needs the AI coder name, or
+  set_project_ai_coder_name or set_project_reading_labels, adds them to
+  the project's history and marks it.
 - **A coder that is empty or only spaces now means no coder in two
   reading tools.** get_coded_segments gives the count of codings
   by hidden coders (`codings_suppressed`) for such a coder, as it does

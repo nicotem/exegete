@@ -263,19 +263,24 @@ def oversized_message(path: Any = None) -> str:
     return _beside_or_alone(_OVERSIZED_BESIDE_EARLIER, _OVERSIZED, path)
 
 
-def removing_alone_warning(held: Optional[str]) -> str:
+def removing_alone_warning(held: Optional[str],
+                           remove_both: bool = True) -> str:
     """For an unmarked earlier file beside exegete.json that holds a
     name: removing exegete.json alone, as a researcher does to have the
     name asked for again, would bring that name back without a word
     (`_held_beside`). Empty when it holds none: removing exegete.json
-    then leaves no name, and the next write asks."""
+    then leaves no name, and the next write asks. `remove_both` False
+    for a file whose AI coder names cannot all be read, which is to be
+    kept (v0.15.5): the warning without the advice to remove both."""
     if not held:
         return ""
-    return (f"While it is unmarked, removing {SIDECAR_NAME} alone (to have "
-            f"the name asked for again) would make \"{held}\" this "
-            f"project's name again without asking, since "
-            f"{OLD_SIDECAR_NAME} is then read in its place: remove both "
-            f"files instead.")
+    warning = (f"While it is unmarked, removing {SIDECAR_NAME} alone (to "
+               f"have the name asked for again) would make \"{held}\" "
+               f"this project's name again without asking, since "
+               f"{OLD_SIDECAR_NAME} is then read in its place")
+    if not remove_both:
+        return f"{warning}."
+    return f"{warning}: remove both files instead."
 
 
 # The messages naming the new file, for callers with no path at hand.

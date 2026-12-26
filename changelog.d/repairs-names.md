@@ -15,8 +15,9 @@
 - **Such a file is no longer marked as moved by the next write**, so
   that repairing it still brings its names back: after a repair, the
   next write adds its names to the project's history and marks it.
-  Until then, select_project, get_current_project and the two setters
-  say that it is left unmarked and why. Moving it out of the project
+  Until then, select_project, get_current_project,
+  set_project_ai_coder_name and set_project_reading_labels say that it
+  is left unmarked and why. Moving it out of the project
   folder also lets the checks be made, at a cost: any AI coder names
   only that file holds are then unknown to Exegete, and work recorded
   under them counts as a person's. Keep the file you move.

@@ -119,11 +119,11 @@ opens its folder. Add this to `claude_desktop_config.json`:
 ```
 
 In it, replace `yourname` with your user name, the paths with the ones
-you found above, and `Your name` with your own coder name, the name your
-codings will carry. You can leave that line out: Claude then asks for
-the name when a project is made. If you have no project yet, leave out
-the `EXEGETE_PROJECT_PATH` line, as below. Exegete then starts with no
-project selected.
+you found above, and `Your name` with your own coder name, the name on
+the codings you make by hand. You can leave that line out: Claude then
+asks for the name when a project is made. If you have no project yet,
+leave out the `EXEGETE_PROJECT_PATH` line, as below. Exegete then starts
+with no project selected.
 
 ```json
 {

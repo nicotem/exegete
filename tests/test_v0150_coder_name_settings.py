@@ -951,9 +951,12 @@ class TestTheDocuments:
         # (v0.15.2, the opening texts: the same facts, in sentences)
         quick = _doc("QUICKSTART.md")
         # (the readability reading: the coder name explained in step 3,
-        # where the reader first types it)
-        assert ("`Your name` with your own coder name, the name your codings "
-                "will carry.") in quick
+        # where the reader first types it; v0.15.5, the leftovers: the
+        # name on the codings made by hand, as INSTALL.md says, since a
+        # coding dictated through the assistant carries the AI coder name)
+        assert ("`Your name` with your own coder name, the name on the "
+                "codings you make by hand.") in quick
+        assert "the name your codings will carry" not in quick
         assert ("Exegete first asks the assistant to check your coder name "
                 "with you and to say where the project will be made.") in quick
         assert ("If your coder name is already set, the project is made "

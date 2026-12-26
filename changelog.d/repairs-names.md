@@ -17,10 +17,11 @@
   at a cost: any AI coder names only that file holds are then unknown
   to Exegete, and work recorded under them counts as a person's. Keep
   the file you move.
-- **An earlier file whose list of names or current name is damaged is
-  no longer marked as moved**, so that repairing it still brings its
-  names back: before, a write marked it, and it was never read for them
-  again. Its names that can be read are still added to the project's
+- **An earlier file beside `exegete.json` whose list of names or
+  current name is damaged is no longer marked as moved**, so that
+  repairing it still brings its names back: before, a write marked it,
+  and it was never read for them again. Its names that can be read are
+  still added to the project's
   history, and select_project, get_current_project,
   set_project_ai_coder_name and set_project_reading_labels say that it
   is left unmarked and why. Once it is repaired, all its names are

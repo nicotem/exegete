@@ -43,9 +43,9 @@ two codings under the AI coder name (one marked as dictated):
 13. exegete.json unreadable, put aside by set_project_ai_coder_name: the
     earlier file beside it stays unmarked, and the kind is "earlier".
 14. The changelog claims the mark left undone, and what the project read
-    and the setters say of it, for a file whose list or current entry
-    fails validation alone: one that is not JSON was never marked, and
-    they say nothing of it (fix round 1).
+    and the setters say of it, for a file beside exegete.json whose list
+    or current entry fails validation alone: one that is not JSON was
+    never marked, and they say nothing of it (fix round 1).
 15. Repaired, the file is marked by a write that needs the AI coder name,
     never by one that needs none (rename_code); the served words and the
     changelog promise the mark for the first kind alone (fix round 1).
@@ -500,7 +500,9 @@ class TestTheMarks:
         # validation. One that cannot be read at all, not JSON here, was
         # never marked, before v0.15.5 or since, and they say nothing of
         # it, though the counts and the checks name it: the changelog
-        # claims what they say for the first kind alone
+        # claims what they say for the first kind alone, and beside
+        # exegete.json alone, since an earlier file with none beside it
+        # is moved and marked as before (test 12)
         old = named / OLD
         write_earlier(named, ai_coder_name_history=[entry(OLDER), BAD])
         assert "earlier_file_not_marked" in jcall("get_current_project")
@@ -519,6 +521,7 @@ class TestTheMarks:
         assert claims
         for item in claims:
             assert "list" in item and "current" in item, item
+            assert "beside" in item and "exegete.json" in item, item
 
     def test_15_a_write_that_needs_no_ai_coder_name_leaves_it_unmarked(
             self, named):

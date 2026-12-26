@@ -33,9 +33,7 @@
   passage, a page gives the names of its code and its file, its
   character positions and its text, cut at 1,000 characters. Neither
   compare_coders' figures nor a page gives a memo or a file path. A
-  file's name can hold a participant's name. PRIVACY.md's section on
-  comparing coders points to the paragraph on this, "File names travel
-  everywhere", in "Bringing documents in".
+  file's name can hold a participant's name.
 
 ### For contributors
 

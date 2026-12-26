@@ -1522,18 +1522,18 @@ that differ, nothing else about the coding is given: no coded text, no
 character positions. With `passages=true`, a page gives each passage's
 code and file names, positions and text, cut at 1,000 characters, all of
 which pass through the conversation ("How your data flows"). Neither the
-figures nor a page gives a memo or a file path. If you only want to know
-where they differ, the counts say how many passages differ for each
-code, and with `per_file=true` for each file, by name. Naming a hidden
-coder is refused unless you pass `allow_hidden_coder=true`; the refusal
-says only that a named coder is hidden, never which of the two, nor how
-many are. Errors listing the coders it can compare name the visible ones
-and count the hidden ones, or with `allow_hidden_coder=true` name them
-too, and say so. With `allow_hidden_coder=true` and `passages=true`, the
-passages listed include a hidden coder's text and positions, and the
-answer says that the filter was bypassed. If Exegete cannot read which
-coders the project hides, it compares nothing and says so. Its log lines
-carry the number of codes, files and passages, never a coder's name.
+figures nor a page gives a memo or a file path. The counts alone say
+where the two sides differ: how many passages differ for each code, and
+with `per_file=true` for each file, by name. Naming a hidden coder is
+refused unless you pass `allow_hidden_coder=true`; the refusal says only
+that a named coder is hidden, never which of the two, nor how many are.
+Errors listing the coders it can compare name the visible ones and count
+the hidden ones, or with `allow_hidden_coder=true` name them too, and
+say so. With `allow_hidden_coder=true` and `passages=true`, the passages
+listed include a hidden coder's text and positions, and the answer says
+that the filter was bypassed. If Exegete cannot read which coders the
+project hides, it compares nothing and says so. Its log lines carry the
+number of codes, files and passages, never a coder's name.
 
 ## Coder visibility: reading and writing hidden coders' work
 

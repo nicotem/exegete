@@ -426,15 +426,15 @@ When the assistant calls `apply_codings`, Exegete:
    between the two for this project, Exegete stops here, before the
    checks below or any backup, and asks you rather than guessing
 2. Checks every approved suggestion against the project. Its file must
-   still be there and hold text, and its code must still exist under
-   the same name. Its passage must still match the text at its place.
-   It must have its reason and its reading (explicit or interpretive):
-   a suggestion recorded by an earlier version of Exegete may lack
-   either, and a change of code without a new reading clears the
-   reading. If one fails, nothing is written and no backup is taken,
-   and the answer lists what failed and the way to put it right.
-   Exegete leaves out a suggestion that is already in the project as
-   the same coding. If every one is, nothing is written either
+   still be there and hold text, and its code must still exist under the
+   same name. Its passage must still match the text at its place. It
+   must have its reason and, if the labels are on, its reading (explicit
+   or interpretive): a suggestion recorded by an earlier version of
+   Exegete may lack either, and a change of code without a new reading
+   clears the reading. If one fails, nothing is written and no backup is
+   taken, and the answer lists what failed and the way to put it right.
+   Exegete leaves out a suggestion that is already in the project as the
+   same coding. If every one is, nothing is written either
 3. Checks the project's lock file. If it is active, nothing is written
    and no backup is taken ("Prerequisites", above)
 4. Takes a backup, as before every change
@@ -514,13 +514,13 @@ again to see the new codings. Under **Coding > Code text**, select the
 files you analysed. Each coding written through the assistant has the
 project's AI coder name as its owner, such as `AI Coding Assistant` if
 you chose that name. A coding's memo begins "Reading: explicit" or
-"Reading: interpretive", then gives the reasoning. The memo of a coding
-recorded as dictated begins with the line "Dictated code", then gives
-the reading line or, with the labels off, the reason. The memo of a
-coding applied by an earlier version of Exegete may give the reasoning
-alone or the reading alone, or be empty. One applied before 0.14 gives
-the reasoning, then a line such as "[AI Confidence: 0.85]", which
-Exegete leaves as it is.
+"Reading: interpretive", then gives the reasoning; with the labels off,
+it holds the reason alone. The memo of a coding recorded as dictated
+begins with the line "Dictated code", then gives the reading line or,
+with the labels off, the reason. The memo of a coding applied by an
+earlier version of Exegete may give the reasoning alone or the reading
+alone, or be empty. One applied before 0.14 gives the reasoning, then a
+line such as "[AI Confidence: 0.85]", which Exegete leaves as it is.
 
 ## Example conversations
 
@@ -745,11 +745,11 @@ Applied 12 codings (ctid 445-456)
 | Tool | Purpose |
 |---|---|
 | `start_coding_session(file_ids, code_names, instruction, model, model_runs, files_read)` | Start a coding session. The last three arguments are optional. They record the model, where it runs and how the files will be read, as the assistant reports them. Exegete cannot check them. With the instruction "Codings the researcher dictates", the session records only items recorded as dictated |
-| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reading and its reason. A coding you dictate is recorded with `dictated` set to true; in a session for the codings you dictate, an item not recorded as dictated is refused |
+| `record_suggestions(coding_session_id, suggestions, replace)` | Record the assistant's suggestions, each checked against the file's text. Each needs its reason and, if the labels are on, its reading. A coding you dictate is recorded with `dictated` set to true; in a session for the codings you dictate, an item not recorded as dictated is refused |
 | `review_suggestions(coding_session_id, suggestion_guids, show_context, context_sentences, limit, cursor)` | Inspect suggestions in detail |
 | `edit_suggestion(coding_session_id, suggestion_guid, start_pos, end_pos, segment_text, use_alternative, code_id, code_name, reading)` | Change a pending suggestion's passage, code or reading before you decide. The change is kept in the session only. A new code without a new reading clears the reading, and Exegete refuses to apply the suggestion until it is labelled again |
 | `update_suggestion_status(coding_session_id, approve, reject, reopen)` | Approve, reject, or reopen (back to pending, to edit and decide again) by GUID |
-| `apply_codings(coding_session_id)` | **Write** the approved suggestions, all or none, after checking them again, and only to the session's own project. A suggestion without its reason or its reading is refused. An approved suggestion whose identical coding already exists is left alone and reported by its id. That check sees every coding, a hidden coder's included. So on a project that hides the AI coder, the report reveals that one such coding exists (PRIVACY.md) |
+| `apply_codings(coding_session_id)` | **Write** the approved suggestions, all or none, after checking them again, and only to the session's own project. A suggestion without its reason is refused, and so, if the labels are on, is one without its reading. An approved suggestion whose identical coding already exists is left alone and reported by its id. That check sees every coding, a hidden coder's included. So on a project that hides the AI coder, the report reveals that one such coding exists (PRIVACY.md) |
 | `delete_coding(coding_id, allow_hidden_coder, confirm_private_note_deletion)` | **Write**: remove one coding. Without the matching override, it refuses a coding whose memo carries a `#####` private note, and, on a project that can hide coders (QualCoder 3.8.2 and 4.0, schema v14 and later), a hidden coder's coding |
 | `list_backups()` / `restore_backup(backup_path, preview_token)` | List the backups / restore the project from one (a preview first, then the call with the preview's token) |
 | `prune_backups(keep_last, older_than_days, preview_token)` | Remove Exegete's own backups, keeping the newest few or removing those older than a number of days, on your word (a preview first, then the call with the preview's token). It keeps the newest unless you ask it to keep none, and never removes QualCoder's `_BKUP_` backups |

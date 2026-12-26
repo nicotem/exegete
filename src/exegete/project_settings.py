@@ -282,9 +282,10 @@ def removing_alone_warning(held: Optional[str],
                f"{OLD_SIDECAR_NAME} is then read in its place")
     if not remove_both:
         return f"{warning}."
-    return (f"{warning}: move both files out of the project folder instead "
-            f"and keep them, at a cost: any AI coder names only they hold, "
-            f"and the reading labels setting, are then unknown to Exegete.")
+    return (f"{warning}. The researcher could move both files out of the "
+            f"project folder instead and keep them, at a cost: any AI coder "
+            f"names only they hold, and the reading labels setting, are then "
+            f"unknown to Exegete.")
 
 
 # The messages naming the new file, for callers with no path at hand.

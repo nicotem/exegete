@@ -501,10 +501,10 @@ def test_removing_the_new_file_alone_is_warned_of():
     assert ps.removing_alone_warning("Before") == (
         f"While it is unmarked, removing {NEW} alone (to have the name asked "
         f"for again) would make \"Before\" this project's name again "
-        f"without asking, since {OLD} is then read in its place: move both "
-        f"files out of the project folder instead and keep them, at a cost: "
-        f"any AI coder names only they hold, and the reading labels setting, "
-        f"are then unknown to Exegete.")
+        f"without asking, since {OLD} is then read in its place. The "
+        f"researcher could move both files out of the project folder instead "
+        f"and keep them, at a cost: any AI coder names only they hold, and "
+        f"the reading labels setting, are then unknown to Exegete.")
 
 
 def test_the_changelog_says_what_0_14_2_changed():

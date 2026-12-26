@@ -443,7 +443,7 @@ class TestTheEarlierSettingsFile:
         assert hint.startswith(
             f"{OLD} in the project folder is not marked as moved, so "
             f"{EARLIER} would still write rows under \"Before\", the name "
-            f"it holds. The next write here tries to mark it;")
+            f"it holds. The next write here tries to mark it.")
         assert "qualcoder-mcp 0.12" not in said + hint
 
     def test_the_name_moved_and_the_earlier_file_marked(

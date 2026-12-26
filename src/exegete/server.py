@@ -200,6 +200,7 @@ from .project_settings import (
     AI_CODER_NAME_ENV,
     CODER_NAME_ENV,
     DEFAULT_AI_CODER_NAME,
+    EARLIER_LEFT_UNMARKED,
     EARLIER_MARKED,
     EARLIER_NOT_MARKED,
     HISTORY_ECHO,
@@ -359,6 +360,8 @@ from .texts import (
     CODER_NAME_AI_UNCHECKED_REFUSAL,
     _REWRITE_COST,
     CODER_NAME_AI_FILE_DAMAGE,
+    EARLIER_FILE_LEFT_UNMARKED_WHY,
+    EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT,
     AI_SHARE_NOT_GIVEN,
     CODER_NAME_NEW_HAS_WORK_WARNING,
     CODER_NAME_NEW_WORK_UNCHECKED_WARNING,
@@ -3347,18 +3350,12 @@ def _ai_coder_name_report() -> Dict[str, Any]:
     unmarked = unmarked_earlier_file(_current_project_folder(), state)
     if unmarked is not None:
         # a mark that failed, or a file an older copy wrote since: said
-        # on every read until a write marks it (reads never write)
+        # on every read until a write marks it (reads never write); or
+        # one whose AI coder names cannot all be read, which no write
+        # marks (v0.15.5)
         block["earlier_file_not_marked"] = {
             "file": OLD_SIDECAR_NAME, "name_it_holds": unmarked.held_name,
-            "hint": (
-                f"{OLD_SIDECAR_NAME} in the project folder is not marked as "
-                f"moved, so an older copy of Exegete (then called "
-                f"qualcoder-mcp, versions 0.12 to 0.14) "
-                f"{_older_copy_would(unmarked.held_name)}. The next write "
-                f"here tries to mark it; if this stays, ask the researcher to "
-                f"unlock the file or make it writable, or to remove it if "
-                f"no such copy uses this project."
-                + _then(removing_alone_warning(unmarked.held_name)))}
+            "hint": _earlier_file_hint(unmarked)}
     block["ai_coder_names_used"] = echoed_history(state)
     block["ai_coder_names_used_total"] = len(state.history)
     # A restricted EXISTS for the CURRENT name only (D7 9.5): whether the
@@ -5232,8 +5229,12 @@ def set_project_ai_coder_name(name: str, note: str = "",
         if error is not None:
             return json.dumps({"error": error})
     try:
-        stored = store_ai_coder_name(folder, name, note=note,
-                                     host_declaration=declared)
+        # exegete.json put aside: the earlier file it leaves in use is
+        # still beside it, for the mark (v0.15.5)
+        stored = store_ai_coder_name(
+            folder, name, note=note, host_declaration=declared,
+            unreadable_put_aside=(replaced_unreadable
+                                  and state.path.name == SIDECAR_NAME))
     except SidecarWriteError as e:
         return json.dumps({"error": str(e)})
     entry, earlier = stored.entry, stored.earlier
@@ -5553,15 +5554,52 @@ def _earlier_file_warnings(state, earlier, moving: bool,
             f"of Exegete (then called qualcoder-mcp, versions 0.12 to 0.14) "
             f"could still write, is now marked as moved, so such a copy "
             f"refuses to write it rather than use an outdated name.")
-    if earlier.status == EARLIER_NOT_MARKED:
+    if earlier.status in (EARLIER_NOT_MARKED, EARLIER_LEFT_UNMARKED):
         result["earlier_file_not_marked"] = str(earlier.path)
         notes.append(_earlier_file_not_marked_warning(earlier))
     return notes
 
 
+def _earlier_file_hint(unmarked) -> str:
+    """The project read's hint for an unmarked qualcoder_mcp.json beside
+    exegete.json: a mark that failed, or a file an older copy wrote
+    since, which the next write tries to mark; or one whose AI coder
+    names cannot all be read, which no write marks (v0.15.5)."""
+    held = unmarked.held_name
+    if unmarked.status == EARLIER_LEFT_UNMARKED:
+        return (
+            f"{OLD_SIDECAR_NAME} in the project folder is not marked as "
+            f"moved: {EARLIER_FILE_LEFT_UNMARKED_WHY}. While it is "
+            f"unmarked, an older copy of Exegete (then called "
+            f"qualcoder-mcp, versions 0.12 to 0.14) "
+            f"{_older_copy_would(held)}. Ask the researcher to "
+            f"{EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT}"
+            + _then(removing_alone_warning(held)))
+    return (
+        f"{OLD_SIDECAR_NAME} in the project folder is not marked as "
+        f"moved, so an older copy of Exegete (then called "
+        f"qualcoder-mcp, versions 0.12 to 0.14) "
+        f"{_older_copy_would(held)}. The next write "
+        f"here tries to mark it; if this stays, ask the researcher to "
+        f"unlock the file or make it writable, or to remove it if "
+        f"no such copy uses this project."
+        + _then(removing_alone_warning(held)))
+
+
 def _earlier_file_not_marked_warning(earlier) -> str:
     """The plain warning for a qualcoder_mcp.json the setter could not
-    mark: what it means, and what the researcher can do."""
+    mark, or left unmarked since the AI coder names it holds cannot all
+    be read (v0.15.5): what it means, and what the researcher can do."""
+    if earlier.status == EARLIER_LEFT_UNMARKED:
+        return (
+            f"{OLD_SIDECAR_NAME} in the project folder was not marked as "
+            f"moved: {EARLIER_FILE_LEFT_UNMARKED_WHY}. While it is "
+            f"unmarked, an older copy of Exegete (then called "
+            f"qualcoder-mcp, versions 0.12 to 0.14), in another host or on "
+            f"another computer sharing this project, "
+            f"{_older_copy_would(earlier.held_name)}. Tell the researcher, "
+            f"and ask them to {EARLIER_FILE_LEFT_UNMARKED_WAYS_OUT}"
+            + _then(removing_alone_warning(earlier.held_name)))
     reason = f" ({earlier.error})" if earlier.error else ""
     return (
         f"{OLD_SIDECAR_NAME} in the project folder could not be marked as "

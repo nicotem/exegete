@@ -8,7 +8,10 @@ wrote. Where exegete.json reads whole but that file cannot be read in
 full for those names, the names are not all known, a fourth kind of
 damage, "earlier", said after exegete.json's own three: no AI-assisted
 share in counts, no group in compare_coders, and set_project_coder_name
-refuses, each naming the two files and no coder.
+refuses, each naming the two files and no coder. A file whose list or
+current entry fails validation is left unmarked by every write beside
+exegete.json, so that a repair still brings its names back; the move
+from the earlier file alone marks it as before.
 
 What this file pins, after the design's tests, with exegete.json set and
 two codings under the AI coder name (one marked as dictated):
@@ -31,6 +34,14 @@ two codings under the AI coder name (one marked as dictated):
    "earlier".
 7. Both files unreadable: "unreadable", as before.
 8. The earlier file alone: as before.
+11. A file whose names cannot all be read, beside exegete.json, after a
+    write that carries an owner (create_code), set_project_ai_coder_name
+    and set_project_reading_labels: byte-identical, unmarked, "earlier",
+    its valid entries in the history, the setters' answers and the
+    project read saying so; repaired, the next write marks it.
+12. The earlier file alone, its list damaged: moved and marked, as before.
+13. exegete.json unreadable, put aside by set_project_ai_coder_name: the
+    earlier file beside it stays unmarked, and the kind is "earlier".
 
 The blank coder. A coder argument that is empty or only spaces means no
 coder (database.py, normalize_coder). get_coded_segments now gives
@@ -58,6 +69,7 @@ coder, test_qc40_visibility.py).
 """
 
 import json
+import logging
 import os
 import sqlite3
 import sys
@@ -363,6 +375,93 @@ class TestTheNamesNotAllKnown:
         note = jcall("get_coding_frequencies")["ai_share_note"]
         assert note == (texts.AI_SHARE_NOTE if want is None
                         else share_not_given(want, file=OLD))
+
+
+class TestTheMarks:
+
+    @pytest.mark.parametrize("form", list(DAMAGED))
+    def test_11_a_file_whose_names_cannot_all_be_read_is_left_unmarked(
+            self, named, form, caplog):
+        keys, valid = DAMAGED[form]
+        raw = write_earlier(named, **keys)
+        old = named / OLD
+        held = None if form == "a damaged current entry" else EARLIER
+        left = ps.EarlierFile(ps.EARLIER_LEFT_UNMARKED, old, held)
+        # Its own words, not those of a mark that failed, which promise a
+        # mark: the file by name, no path, and the name it holds, if any,
+        # with what removing exegete.json alone would do, as before
+        failed = left._replace(status=ps.EARLIER_NOT_MARKED)
+        hint = server._earlier_file_hint(left)
+        warning = server._earlier_file_not_marked_warning(left)
+        assert hint != server._earlier_file_hint(failed)
+        assert warning != server._earlier_file_not_marked_warning(failed)
+        for text in (hint, warning):
+            assert OLD in text and str(named) not in text
+            assert held is None or (f'"{held}"' in text
+                                    and SIDECAR_NAME in text)
+
+        def still_unmarked():
+            assert old.read_bytes() == raw
+            assert kind() == "earlier"
+            history = [e["name"] for e in read_sidecar(named).history]
+            assert set(valid) <= set(history)
+            assert server._ai_coder_name_report()[
+                "earlier_file_not_marked"] == {
+                    "file": OLD, "name_it_holds": held, "hint": hint}
+
+        caplog.set_level(logging.WARNING, logger=ps.logger.name)
+        created = json.loads(server.create_code("AfterTheEarlierFile"))
+        assert created.get("success") is True, created
+        still_unmarked()
+        # one log line, naming the file alone
+        logged = [r.getMessage() for r in caplog.records
+                  if r.name == ps.logger.name and OLD in r.getMessage()]
+        assert logged and all(str(named) not in line and EARLIER not in line
+                              for line in logged)
+        answer = jcall("set_project_ai_coder_name", name=NEW_NAME)
+        assert answer["success"] is True
+        assert answer["earlier_file_not_marked"] == str(old)
+        assert warning in answer["warnings"]
+        still_unmarked()
+        answer = jcall("set_project_reading_labels", use_labels=False)
+        assert answer["changed"] is True
+        assert answer["earlier_file_not_marked"] == OLD
+        assert warning in answer["warnings"]
+        still_unmarked()
+        # Repaired, the next write adds its names and marks it
+        write_earlier(named)
+        created = json.loads(server.create_code("AfterTheRepair"))
+        assert created.get("success") is True, created
+        data = json.loads(old.read_text(encoding="utf-8"))
+        assert (data["format_version"], data["moved_to"]) == (2, SIDECAR_NAME)
+        assert kind() is None
+        assert {OLDER, EARLIER} <= set(names())
+        assert "earlier_file_not_marked" not in server._ai_coder_name_report()
+
+    def test_12_the_earlier_file_alone_is_moved_and_marked_as_before(
+            self, named):
+        (named / SIDECAR_NAME).unlink()
+        write_earlier(named, ai_coder_name_history=[entry(OLDER), BAD])
+        answer = jcall("set_project_ai_coder_name", name=NEW_NAME)
+        assert answer["success"] is True
+        assert answer["moved_from"] == OLD
+        assert "earlier_file_not_marked" not in answer
+        data = json.loads((named / OLD).read_text(encoding="utf-8"))
+        assert (data["format_version"], data["moved_to"]) == (2, SIDECAR_NAME)
+        assert kind() is None
+
+    def test_13_exegete_json_put_aside_leaves_the_file_beside_it_unmarked(
+            self, named):
+        (named / SIDECAR_NAME).write_text("{not json", encoding="utf-8")
+        raw = write_earlier(named,
+                            ai_coder_name_history=[entry(OLDER), BAD])
+        answer = jcall("set_project_ai_coder_name", name=NEW_NAME)
+        assert answer["success"] is True
+        assert "replaced_unreadable_file" in answer
+        assert answer["earlier_file_not_marked"] == str(named / OLD)
+        assert (named / OLD).read_bytes() == raw
+        assert kind() == "earlier"
+        assert names() == [NEW_NAME, EARLIER, AI]
 
 
 # =============================================================================

@@ -52,7 +52,10 @@ The file's new name (v0.14.1, the owner's ruling 41, decision 7):
   tries again (`settle_earlier_file`); a name an older copy stored in
   an unmarked earlier file beside exegete.json joins its history first.
 - An earlier file that cannot be read is never rewritten (its bytes may
-  be the only history), and neither is one of a version above 2.
+  be the only history), and neither is one of a version above 2, nor,
+  beside exegete.json, one whose AI coder names cannot all be read
+  (v0.15.5), which the counts and checks then take as names not all
+  known (`read_earlier_file`).
 
 Restart resilience: nothing here is cached. Every read goes to disk, so a
 host that recycles the server process between turns sees the same answer,
@@ -395,6 +398,9 @@ EARLIER_MARKED = "marked"           # an unmarked version 1 file, marked now
 EARLIER_NOT_MARKED = "not_marked"   # one this write could not rewrite
 EARLIER_CREATED = "created"         # none there: written already marked
 EARLIER_NOT_CREATED = "not_created" # none there, and none could be written
+# beside exegete.json, one whose AI coder names cannot all be read: marked,
+# it would never be read for them again (v0.15.5)
+EARLIER_LEFT_UNMARKED = "left_unmarked"
 
 
 class EarlierReading(NamedTuple):
@@ -736,7 +742,8 @@ def write_ai_coder_name(project_folder: Any, name: str, note: str = "",
 
 def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
                         host_declaration: Optional[str] = None,
-                        now: Optional[str] = None) -> NameStored:
+                        now: Optional[str] = None,
+                        unreadable_put_aside: bool = False) -> NameStored:
     """Store `name` as the project's AI coder name.
 
     Returns the new entry and what happened to the earlier file, which
@@ -764,7 +771,12 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     moved (`_mark_earlier_file`), so that 0.12 to 0.14 refuse to write
     it. A failure to mark it is logged and reported in the answer, and
     every later owner-bearing write tries again (`settle_earlier_file`);
-    the name itself is already stored.
+    the name itself is already stored. An earlier file beside
+    exegete.json whose AI coder names cannot all be read is left
+    unmarked (v0.15.5): beside it means exegete.json was the file in use,
+    or `unreadable_put_aside`, given by set_project_ai_coder_name after
+    it has put an unreadable exegete.json aside, which this write cannot
+    see.
 
     Raises:
         SidecarWriteError: With a message for the caller to return. The
@@ -773,6 +785,7 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     folder = Path(project_folder)
     path = sidecar_path(folder)
     target = folder / SIDECAR_NAME
+    beside = path.name == SIDECAR_NAME or unreadable_put_aside
     existing, state = _existing_for_write(folder, path, unreadable_message,
                                           newer_format_message)
 
@@ -808,7 +821,7 @@ def store_ai_coder_name(project_folder: Any, name: str, note: str = "",
     encoded = _trimmed_encoding(payload, path)
     earlier = _store(folder, target, encoded, lambda e: (
         f"The AI coder name could not be stored with the project "
-        f"({type(e).__name__}). Nothing was changed."))
+        f"({type(e).__name__}). Nothing was changed."), beside)
     return NameStored(entry, earlier._replace(names_added=_names(added)))
 
 
@@ -818,7 +831,9 @@ def store_reading_labels(project_folder: Any, on: bool) -> EarlierFile:
     The name writer's steps (`_existing_for_write`, `_payload_from`,
     `_store`) with the labels' own words: the refusals, the move to
     `exegete.json` with every other key kept, the atomic replace and the
-    earlier file's mark. The key is written as a JSON boolean both ways.
+    earlier file's mark, none for one beside `exegete.json` whose AI
+    coder names cannot all be read (v0.15.5). The key is written as a
+    JSON boolean both ways.
     Returns what happened to the earlier file, with `names_added` as the
     name writer gives it.
 
@@ -873,7 +888,8 @@ def store_reading_labels(project_folder: Any, on: bool) -> EarlierFile:
         raise SidecarWriteError(_naming(LABELS_OVERSIZED, path))
     earlier = _store(folder, target, encoded,
                      lambda e: LABELS_WRITE_FAILED.format(
-                         error=type(e).__name__, file=SIDECAR_NAME))
+                         error=type(e).__name__, file=SIDECAR_NAME),
+                     path.name == SIDECAR_NAME)
     return earlier._replace(names_added=_names(beside))
 
 
@@ -926,8 +942,11 @@ def _payload_from(existing: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _store(folder: Path, target: Path, encoded: bytes,
-           failed: Callable[[OSError], str]) -> EarlierFile:
-    """Replace `target` with `encoded`, then mark the earlier file.
+           failed: Callable[[OSError], str],
+           beside: bool = False) -> EarlierFile:
+    """Replace `target` with `encoded`, then mark the earlier file
+    (`beside`: exegete.json was the file in use before the write, as
+    `_mark_earlier_file` takes it).
 
     Raises:
         SidecarWriteError: With `failed`'s words for the error; the file
@@ -937,7 +956,7 @@ def _store(folder: Path, target: Path, encoded: bytes,
         _replace_atomically(folder, target, encoded)
     except OSError as e:
         raise SidecarWriteError(failed(e)) from e
-    return _mark_earlier_file(folder)
+    return _mark_earlier_file(folder, beside)
 
 
 def _trimmed_encoding(payload: Dict[str, Any], path: Path) -> bytes:
@@ -992,7 +1011,8 @@ def _names_damaged(data: Dict[str, Any]) -> bool:
     read, by read_sidecar's own rules (v0.15.5): a current entry present,
     not null and failing validation, or a list of earlier names the read
     drops (any value but a missing key, null or [] that gives no
-    entries)."""
+    entries). The one test of the reading, the marks and
+    `unmarked_earlier_file`."""
     current = data.get("ai_coder_name")
     if current is not None and _validated_entry(current) is None:
         return True
@@ -1158,7 +1178,7 @@ def _held_name(data: Dict[str, Any]) -> Optional[str]:
     return entry["name"] if entry else None
 
 
-def _mark_earlier_file(folder: Path) -> EarlierFile:
+def _mark_earlier_file(folder: Path, beside: bool = False) -> EarlierFile:
     """Mark the earlier `qualcoder_mcp.json` as moved; say what happened.
 
     With nothing at that name (a project Exegete names first, or a file
@@ -1174,6 +1194,12 @@ def _mark_earlier_file(folder: Path) -> EarlierFile:
     rewrite fails (the file locked in the Finder, read-only on Windows,
     held by a sync program), the answer says so, with the name an older
     copy would go on writing under, and nothing else changes.
+
+    `beside`: exegete.json was the file in use before the write. Then a
+    file whose AI coder names cannot all be read (`_names_damaged`) is
+    not written either (v0.15.5): marked, it would never be read for
+    them again, and a repair would no longer bring them back. It is
+    left as it is, with the name it holds, and one log line names it.
     """
     old = folder / OLD_SIDECAR_NAME
     if not os.path.lexists(old):
@@ -1182,6 +1208,10 @@ def _mark_earlier_file(folder: Path) -> EarlierFile:
     if data is None:
         return EarlierFile(EARLIER_NOTHING, old)
     held = _held_name(data)
+    if beside and _names_damaged(data):
+        logger.warning("%s is left unmarked: the AI coder names it holds "
+                       "could not all be read", OLD_SIDECAR_NAME)
+        return EarlierFile(EARLIER_LEFT_UNMARKED, old, held)
     data["format_version"] = OLD_SIDECAR_MOVED_VERSION
     data[MOVED_TO_KEY] = SIDECAR_NAME
     data["written_by"] = f"{names.DISTRIBUTION} {_package_version()}"
@@ -1305,7 +1335,9 @@ def settle_earlier_file(project_folder: Any,
                                OLD_SIDECAR_NAME, SIDECAR_NAME)
                 return EarlierFile(EARLIER_NOT_MARKED, old, None,
                                    type(e.__cause__ or e).__name__)
-        return _mark_earlier_file(folder)._replace(
+        # The entries that validate are in the history by now; a file
+        # whose names cannot all be read is still left unmarked (v0.15.5)
+        return _mark_earlier_file(folder, True)._replace(
             names_added=_names(added))
     except Exception as e:                      # noqa: BLE001
         # A write must never fail on this: the name it uses is right, and
@@ -1322,7 +1354,9 @@ def unmarked_earlier_file(project_folder: Any,
 
     A read: it never writes. The project reads report it, so that a mark
     that failed stays visible until a write makes it or the researcher
-    unlocks or removes the file.
+    unlocks or removes the file. A file whose AI coder names cannot all
+    be read comes with the status the marks leave it in,
+    EARLIER_LEFT_UNMARKED (v0.15.5).
     """
     folder = Path(project_folder)
     if state is None:
@@ -1332,8 +1366,9 @@ def unmarked_earlier_file(project_folder: Any,
     data = _unmarked_earlier_file(folder)
     if data is None:
         return None
-    return EarlierFile(EARLIER_NOT_MARKED, folder / OLD_SIDECAR_NAME,
-                       _held_name(data))
+    status = (EARLIER_LEFT_UNMARKED if _names_damaged(data)
+              else EARLIER_NOT_MARKED)
+    return EarlierFile(status, folder / OLD_SIDECAR_NAME, _held_name(data))
 
 
 def _package_version() -> str:

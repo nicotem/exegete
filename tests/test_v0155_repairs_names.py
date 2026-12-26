@@ -53,6 +53,12 @@ two codings under the AI coder name (one marked as dictated):
     exegete.json alone brings back the name it holds, without the advice
     to move both files out of the project folder (fix round 1; the advice
     was to remove both until the leftovers piece).
+17. Where exegete.json can be read, the project reads and the two setters
+    suggest moving an earlier file a mark failed on, or both files, out
+    of the project folder and keeping them, never removing either; where
+    it cannot be read, the hint still says to remove both, and the
+    changelog's claim says where it holds (the leftovers piece, fix round
+    1).
 
 The blank coder. A coder argument that is empty or only spaces means no
 coder (database.py, normalize_coder). get_coded_segments now gives
@@ -572,6 +578,53 @@ class TestTheMarks:
             assert build(failed).endswith(" " + today)
             assert build(left).endswith(" " + kept)
             assert today not in build(left)
+
+    def test_17_where_exegete_json_can_be_read_no_answer_says_remove(
+            self, named, monkeypatch):
+        # (the fact reader's major, the leftovers piece's fix round 1)
+        # Where exegete.json can be read, the project reads and the two
+        # setters suggest moving an earlier file that is not marked (here
+        # a mark that fails), or both files, out of the project folder
+        # and keeping them, and never removing either. Where it cannot be
+        # read, the hint beside an unmarked earlier file that holds a
+        # name still says to remove both (project_settings.py,
+        # _UNREADABLE_BESIDE_EARLIER), so the changelog's claim carries
+        # that condition while it does
+        real = ps.os.replace
+
+        def replace(src, dst, *args, **kwargs):
+            if Path(dst).name == OLD:
+                raise PermissionError(13, "Operation not permitted", str(dst))
+            return real(src, dst, *args, **kwargs)
+
+        monkeypatch.setattr(ps.os, "replace", replace)
+        write_earlier(named)
+        said = [jcall("get_current_project"),
+                jcall("select_project", project_path=str(named))]
+        said = [answer["earlier_file_not_marked"]["hint"] for answer in said]
+        warned = []
+        for answer in (jcall("set_project_ai_coder_name", name=NEW_NAME),
+                       jcall("set_project_reading_labels", use_labels=False)):
+            warned += [w for w in answer.get("warnings", []) if OLD in w]
+        removing = re.compile(r"\bremove\b", re.IGNORECASE)
+        assert not [text for text in said + warned if removing.search(text)]
+        # the setters' warnings on the mark (the first setter also says
+        # which names it carried over)
+        said += [w for w in warned if "could not be marked" in w]
+        assert len(said) == 4, said
+        for text in said:
+            assert "out of the project folder" in text and "keep" in text, text
+        (named / SIDECAR_NAME).write_text("{not json", encoding="utf-8")
+        hint = jcall("get_current_project")["ai_coder_name"]["hint"]
+        assert hint == ps.unreadable_message(named / SIDECAR_NAME)
+        if removing.search(hint):
+            claims = [s for item in said_left_unmarked()
+                      for s in item.split(". ")
+                      if "no longer suggest removing" in s]
+            assert claims
+            for claim in claims:
+                assert claim.startswith("Where `exegete.json` can be read"), \
+                    claim
 
 
 # =============================================================================

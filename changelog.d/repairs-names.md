@@ -9,16 +9,16 @@
   `exegete.json` itself is damaged. The earlier file may not be valid
   JSON, for example, or its list of names may be damaged. With the names
   not all known, counts give no AI-assisted share, compare_coders
-  applies no group, and set_project_coder_name refuses a new name.
-  get_coding_frequencies, get_case_code_matrix and compare_coders say
-  why, and set_project_coder_name says how the check can be made. Each
-  names the two files. Before, the names that could not be read were
-  left out and nothing was said. Repairing the earlier file lets the
-  checks be made. If no older copy of Exegete uses the project,
-  moving it out of the project folder also lets them be made, at a cost:
-  any AI coder names only that file holds are then unknown to Exegete,
-  and work recorded under them counts as a person's. Keep the file you
-  move.
+  applies no group to two different coders, and set_project_coder_name
+  refuses a new name. get_coding_frequencies, get_case_code_matrix and
+  compare_coders say why, and set_project_coder_name says how the check
+  can be made. Each names the two files. Before, the names that could
+  not be read were left out and nothing was said. Repairing the earlier
+  file lets the checks be made. If no older copy of Exegete uses the
+  project, moving it out of the project folder also lets them be made,
+  at a cost: any AI coder names only that file holds are then unknown to
+  Exegete, and work recorded under them counts as a person's. Keep the
+  file you move.
 - **An earlier file beside `exegete.json` whose list of names or
   current name is damaged is no longer marked as moved**, so that
   repairing it still brings its names back: before, a write marked it,
@@ -29,8 +29,8 @@
   is left unmarked and why. Once it is repaired, all its names are
   known at once, and the next write that needs the AI coder name, or
   set_project_ai_coder_name or set_project_reading_labels, adds them to
-  the project's history and marks it. select_project,
-  get_current_project, set_project_ai_coder_name and
+  the project's history and marks it. Where `exegete.json` can be read,
+  select_project, get_current_project, set_project_ai_coder_name and
   set_project_reading_labels no longer suggest removing an earlier file
   that is not marked, or both files. They now suggest moving the file,
   or both files, out of the project folder and keeping them, and give

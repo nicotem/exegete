@@ -30,6 +30,9 @@ no behaviour, argument, answer field or constant's meaning changes.
   a new memo, a rename or a merge keeps the coder name a row already has,
   which may be the researcher's; an attribute value Exegete sets is the
   exception. TOOLS.md and PRIVACY.md say so.
+- Which answers give the name (the leftovers piece, fix round 1): some
+  write results give the current AI coder name and others not, and
+  PRIVACY.md never says that every write result gives it.
 
 Corrected after part 4 (the lead, 25 December): the setter's first line,
 which the desktop extension's details page shows a researcher whole; the
@@ -385,6 +388,36 @@ class TestWhatTheNameIsOn:
         assert "error" not in out, out
         assert _owner(project, "SELECT owner FROM attribute WHERE "
                                "attrid=1") == ai
+
+    def test_some_write_results_give_the_name_and_others_not(
+            self, setup_server, qualcoder_db_path):
+        """(the privacy and fact readers' major, the leftovers' fix round
+        1) Some write results give the current AI coder name, as the owner
+        of the row added (create_case, add_journal_entry, add_annotation);
+        others give none (create_code, create_category, rename_code,
+        recolor_code). PRIVACY.md's bullet on exegete.json, which says
+        what returns the name into the conversation, never says that every
+        write result gives it."""
+        ai = ps.DEFAULT_AI_CODER_NAME
+        giving = [server.create_case("Added case"),
+                  server.add_journal_entry("Added entry",
+                                           "Through the assistant"),
+                  server.add_annotation(1, 0, 4, "Through the assistant")]
+        made = server.create_code("Added code")
+        cid = json.loads(made)["code"]["id"]
+        silent = [made, server.create_category("Added category"),
+                  server.rename_code(cid, "Renamed code"),
+                  server.recolor_code(cid, "#FF0000")]
+        for out in giving + silent:
+            assert "error" not in json.loads(out), out
+        assert all(ai in out for out in giving)
+        assert not [out for out in silent if ai in out]
+        privacy = _flat((REPO / "PRIVACY.md").read_text(encoding="utf-8"))
+        said = self._sentences(privacy, "write result", "current name")
+        assert said
+        for sentence in said:
+            assert not re.search(r"\b(?:every|each|all)\b", sentence,
+                                 re.IGNORECASE), sentence
 
     # The words the two documents give each kind of row, by the table it
     # goes to: every table database.py adds rows to with an owner

@@ -885,7 +885,7 @@ originals:
   but its `Exegete`, `Exegete coding sessions`, `audio` and `video`
   folders, which a restore keeps). It is returned into the conversation
   by create_project when it stores the name, get_current_project,
-  select_project and set_project_ai_coder_name. Every write result gives
+  select_project and set_project_ai_coder_name. Many write results give
   the current name, and set_project_reading_labels gives the AI coder
   names it carries over from `qualcoder_mcp.json`. So the note reaches
   the provider like any other project text the assistant reads.

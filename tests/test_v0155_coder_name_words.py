@@ -287,9 +287,9 @@ def test_privacy_says_what_one_refusal_of_set_memo_can_show():
               "coding marked as dictated, whose memo begins with the line "
               "\"Dictated code\", a new memo that is that line alone is "
               "refused in some cases where the memo has a private note, and "
-              "is always written where it has none. From that difference "
-              "the AI can tell that a private note exists on that coding, "
-              "never what it says.")
+              "is always written where it has none. So the AI can tell "
+              "that a private note exists on that coding, never what it "
+              "says.")
     assert privacy.count(bullet) == 1
     # after the bullet on whole-row deletes, the same kind of sign
     assert privacy.index("- **Whole-row deletes**") < privacy.index(bullet) \

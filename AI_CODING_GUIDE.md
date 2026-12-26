@@ -278,9 +278,8 @@ Then the assistant:
 3. records its suggestions in the session (`record_suggestions`). Each
    suggestion has a reason and, unless you have turned the reading
    labels off, a reading, explicit or interpretive. "During a session",
-   below, says what the two readings mean. Exegete
-   refuses a suggestion whose passage does not match the file's text,
-   and says why.
+   below, says what the two readings mean. Exegete refuses a suggestion
+   whose passage does not match the file's text, and says why.
 
 The assistant's answer then looks like this:
 
@@ -421,11 +420,11 @@ Apply the approved codings to the project
 When the assistant calls `apply_codings`, Exegete:
 
 1. Looks up the project's AI coder name, which each coding will carry as
-   its owner ("Which coder name do AI codings carry?", below). If the
-   project has none yet, or the AI coder name in Exegete's settings
-   differs from it and you have not yet chosen between the two for this
-   project, Exegete stops here, before the checks below or any backup,
-   and asks you rather than guessing
+   its owner ("Which coder name do codings written through the assistant
+   carry?", below). If the project has none yet, or the AI coder name in
+   Exegete's settings differs from it and you have not yet chosen
+   between the two for this project, Exegete stops here, before the
+   checks below or any backup, and asks you rather than guessing
 2. Checks every approved suggestion against the project. Its file must
    still be there and hold text, and its code must still exist under
    the same name. Its passage must still match the text at its place.
@@ -512,16 +511,16 @@ If you use QualCoder, open the project there, at the path that the
 copy's answer gave. "Troubleshooting", below, says how to find it. If
 QualCoder 4.0 had the project open already, close it there and open it
 again to see the new codings. Under **Coding > Code text**, select the
-files you analysed. Each of the assistant's codings has the project's
-AI coder name as its owner, such as `AI Coding Assistant` if you chose
-that name. A coding's memo begins "Reading: explicit" or
+files you analysed. Each coding written through the assistant has the
+project's AI coder name as its owner, such as `AI Coding Assistant` if
+you chose that name. A coding's memo begins "Reading: explicit" or
 "Reading: interpretive", then gives the reasoning. The memo of a coding
 recorded as dictated begins with the line "Dictated code", then gives
-the reading line or, with the labels off, the reason. The memo of a coding
-applied by an earlier version of Exegete may give the reasoning alone
-or the reading alone, or be empty. One applied before 0.14 gives the
-reasoning, then a line such as "[AI Confidence: 0.85]", which Exegete
-leaves as it is.
+the reading line or, with the labels off, the reason. The memo of a
+coding applied by an earlier version of Exegete may give the reasoning
+alone or the reading alone, or be empty. One applied before 0.14 gives
+the reasoning, then a line such as "[AI Confidence: 0.85]", which
+Exegete leaves as it is.
 
 ## Example conversations
 
@@ -925,10 +924,9 @@ coded in parts, each reviewed and applied before the next:
   not [what it should not]
   ```
 
-To check the assistant's work as a whole, ask for a sample of the
-codings under the project's AI coder name, and read them against your
-own coding. If you use QualCoder, they show there too, under the
-project's AI coder name.
+To check the codings under the project's AI coder name as a whole, ask
+for a sample of them, and read them against your own coding. If you use
+QualCoder, they show there too, under that name.
 
 You can also compare codings. Ask the assistant to compare your own
 coding (made by hand, in QualCoder or other software) with the
@@ -1115,20 +1113,19 @@ assistant for new suggestions, or start a new session.
 
 ### "already_existing_count" in the apply result
 
-The project already held a coding identical to an approved
-suggestion, with the same code, file, passage and coder. Exegete may
-have written it before, or it may have been made in QualCoder, if you
-use it. This is not an error, and it does not undo the rest of the
-batch. Exegete leaves that coding as it is, marks the suggestion
-applied in the session, and lists it in the result with the existing
-coding's ctid.
-The rest are written as one batch. When every approved suggestion
-already exists, nothing is written and no backup is made. To compare
-the memos, ask for the codings with `get_coded_segments`.
-For an item recorded as dictated, the result says whether the coding
-already there is marked as dictated. If it is not, its memo stays as it
-was; to have it marked, delete that coding on your word, then have the
-item recorded again in a new coding session.
+The project already held a coding identical to an approved suggestion,
+with the same code, file, passage and coder. Exegete may have written it
+before, or it may have been made in QualCoder, if you use it. This is
+not an error, and it does not undo the rest of the batch. Exegete leaves
+that coding as it is, marks the suggestion applied in the session, and
+lists it in the result with the existing coding's ctid. The rest are
+written as one batch. When every approved suggestion already exists,
+nothing is written and no backup is made. To compare the memos, ask for
+the codings with `get_coded_segments`. For an item recorded as dictated,
+the result says whether the coding already there is marked as dictated.
+If it is not, its memo stays as it was; to have it marked, delete that
+coding on your word, then have the item recorded again in a new coding
+session.
 
 ### "File ID X does not exist"
 
@@ -1257,8 +1254,8 @@ The codebook tools (`create_code`, `rename_code`, `recolor_code`,
 `move_code_to_category`, `create_category`, `merge_codes`,
 `delete_code`, ...) edit the codebook directly.
 
-**Which coder name do AI codings carry?** The project's AI coder name,
-which you choose in one of two ways:
+**Which coder name do codings written through the assistant carry?** The
+project's AI coder name, which you choose in one of two ways:
 
 - in Exegete's settings: "AI coder name" in the extension, or
   `EXEGETE_AI_CODER_NAME` on other routes. Exegete gives that name to
@@ -1266,13 +1263,17 @@ which you choose in one of two ways:
 - in a project that has no AI coder name, the first time a write needs
   one. The write stops and asks you, offering the name in the settings
   first. The names it offers include `AI Coding Assistant`, the name on
-  the AI codings Exegete made before each project had an AI coder name
-  of its own. Your answer is stored with the project
+  codings Exegete wrote before each project had an AI coder name of its
+  own. Your answer is stored with the project
   (`set_project_ai_coder_name`).
 
-A project that already has another AI coder name keeps it, and the
-next write asks you once whether to switch. See "Choosing the AI coder
-name" in TOOLS.md. The AI's codings stay apart from yours, in
+A project that already has another AI coder name keeps it, and the next
+write asks you once whether to switch. See "Choosing the AI coder name"
+in TOOLS.md. The name shows what was written through the assistant, not
+whose judgement it was: the suggestions you approved carry it, and so do
+the codings recorded as dictated, whose memo begins with the line
+"Dictated code" ("During a session", above). Your own coder name is on
+the codings you make by hand, in any software, so the two stay apart, in
 Exegete's reads and in QualCoder, if you use it. What was written under
 an earlier name keeps that name.
 

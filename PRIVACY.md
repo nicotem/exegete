@@ -875,28 +875,28 @@ earlier name. Nothing inside it is listed or read.
 originals:
 
 - **`exegete.json`**, the project's AI coder name setting. It holds the
-  coder name or names you have chosen for the AI's writes in this
-  project, when each was set, an optional note (one you typed, for
-  example the host and model version, or Exegete's own when the name
-  came from its settings at creation), and the AI coder name in
-  Exegete's settings at the time. Once you turn the reading labels off
-  or on (set_project_reading_labels), it also holds that choice, true or
-  false (`reading_labels`), and nothing else about it. It travels with the project folder,
-  its backups and its workspace copies, and a restore rolls it back with
-  the rest of the project (all but its `Exegete`, `Exegete coding
-  sessions`, `audio` and `video` folders, which a restore keeps). It is
-  returned into the conversation by create_project when it stores the
-  name, get_current_project, select_project and
-  set_project_ai_coder_name; set_project_reading_labels gives the AI
-  coder names it carries over from `qualcoder_mcp.json`; and the
-  current name appears on every write result. So the note reaches the
-  provider like
-  any other project text the assistant reads. QualCoder never reads or
-  writes this file. Deleting it makes the next AI write ask for the name
-  again. The exception is when the earlier `qualcoder_mcp.json` beside
-  it could not be marked as moved and still holds a name, which Exegete
-  says while it stays unmarked. That name would then come back without
-  a question, so you could remove both files.
+  coder name or names you have chosen for what is written through the
+  assistant in this project, when each was set, an optional note (one
+  you typed, for example the host and model version, or Exegete's own
+  when the name came from its settings at creation), and the AI coder
+  name in Exegete's settings at the time. Once you turn the reading
+  labels off or on (set_project_reading_labels), it also holds that
+  choice, true or false (`reading_labels`), and nothing else about it.
+  It travels with the project folder, its backups and its workspace
+  copies, and a restore rolls it back with the rest of the project (all
+  but its `Exegete`, `Exegete coding sessions`, `audio` and `video`
+  folders, which a restore keeps). It is returned into the conversation
+  by create_project when it stores the name, get_current_project,
+  select_project and set_project_ai_coder_name;
+  set_project_reading_labels gives the AI coder names it carries over
+  from `qualcoder_mcp.json`; and the current name appears on every write
+  result. So the note reaches the provider like any other project text
+  the assistant reads. QualCoder never reads or writes this file.
+  Deleting it makes the next write that needs the name ask for it again.
+  The exception is when the earlier `qualcoder_mcp.json` beside it could
+  not be marked as moved and still holds a name, which Exegete says
+  while it stays unmarked. That name would then come back without a
+  question, so you could remove both files.
 - **`qualcoder_mcp.json`**, a small file kept beside it until v1.0. It
   makes an older copy of Exegete (0.12 to 0.14, on another host or
   computer that opens the project) refuse to write to the project and
@@ -1278,12 +1278,11 @@ QualCoder:
   private note exists on a row, though never its content. Exegete
   accepts this so that a private note is never destroyed without an
   explicit decision, and never without a backup.
-- **One refusal of `set_memo`** can show the same. On a coding marked
-  as dictated, whose memo begins with the line "Dictated code", a new
-  memo that is that line alone is refused in some cases where the memo
-  has a private note, and is always written where it has none. From
-  that difference the AI can tell that a private note exists on that
-  coding, never what it says.
+- **One refusal of `set_memo`** can show the same. On a coding marked as
+  dictated, whose memo begins with the line "Dictated code", a new memo
+  that is that line alone is refused in some cases where the memo has a
+  private note, and is always written where it has none. So the AI can
+  tell that a private note exists on that coding, never what it says.
 - **Exports keep memos whole**, deliberately. Exported files keep memos
   in full, the private part included, because QualCoder's own exports
   do, and Exegete keeps its exports the same. Those files are the
@@ -1479,19 +1478,20 @@ any project.
 
 ## Attribution: the AI coder name is yours to choose
 
-Every row Exegete writes carries one coder name, so the AI's work stays
-apart from yours, in Exegete's reads and in QualCoder, if you use it.
-Exegete never writes the AI's rows under a name the model chose by
-itself: you set the name for each project, and the model can only ask.
-You can choose it in advance, in Exegete's settings ("AI coder name" in
-the extension, `EXEGETE_AI_CODER_NAME` on other routes). Exegete then
-stores it with each project it creates, without asking, and the answer
-that creates the project says so. The first write that needs a name
-stops and asks, in a project that has none yet, with the setting offered
-first. Your answer is stored with the project and reported back by the
-project reads. A name that belongs to a person (the project's own coder
-name, or the one in Exegete's settings) is refused. The `owner` argument
-of `apply_codings` and `import_text_file` was removed in 0.15.1.
+Every row Exegete writes carries the project's AI coder name, a coding
+you dictate included: it shows what was written through the assistant,
+not whose judgement it was, and stays apart from yours, in Exegete's
+reads and in QualCoder, if you use it. Exegete never picks the name: you
+set it for each project. The model is told to ask you. Exegete cannot
+check that it did. You can choose it in advance, in Exegete's settings
+("AI coder name" in the extension, `EXEGETE_AI_CODER_NAME` on other
+routes). Exegete then stores it with each project it creates, without
+asking, and the answer that creates the project says so. The first write
+that needs a name stops and asks, in a project that has none yet, with
+the setting offered first. Your answer is stored with the project and
+reported back by the project reads. Your own coder name (the project's,
+or the one in Exegete's settings) is refused. The `owner` argument of
+`apply_codings` and `import_text_file` was removed in 0.15.1.
 
 ## Approving AI suggestions: what Exegete can and cannot see
 

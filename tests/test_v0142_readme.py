@@ -327,7 +327,9 @@ def test_a_first_session_names_both_coder_names():
     """The researcher's own coder name, asked when the project is made
     (`create_project`'s `coder_name`), and the project's AI coder name,
     asked by the first write that needs it; the second is never called
-    "the AI's codings", since each coding under it was approved."""
+    "the AI's codings", since it shows what was written through the
+    assistant, not whose judgement it was (a coding the researcher
+    dictates carries it too)."""
     first = _between(_readme(), "### A first session",
                      "### Other assistants, and updates")
     names = _between(first, "**Two coder names.**",
@@ -348,10 +350,12 @@ def test_a_first_session_names_both_coder_names():
     # coding under it" goes, since QualCoder records coding under the name
     # in its own settings, and asks to keep or switch when the project
     # holds another: CODER_NAME_QUALCODER_SWITCH_NOTE in texts.py)
+    # (v0.15.5, the AI coder name in the documents: what the researcher's
+    # own name is on, where it said "your work and the AI's")
     assert ("When it makes the project, the assistant asks for your own "
             "coder name, unless you have filled it in Exegete's settings. "
-            "The project keeps it so that your work and the AI's stay "
-            "apart. Any name you choose will do, and if you do not know "
+            "It is on the codings you make by hand, not on what Exegete "
+            "writes. Any name you choose will do, and if you do not know "
             "yours, say so. Before Exegete first writes to the project, the "
             "assistant asks for the AI coder name. Exegete keeps it per "
             "project, and writes what is done through the conversation under "
@@ -364,7 +368,7 @@ def test_a_first_session_names_both_coder_names():
     # first write (import_text_file asks through _resolve_write_owner)
     example = _between(_read("README.md"), "> **You:** Bring this",
                        "*An illustration")
-    assert example.index("which name should my work be stored under?") < \
+    assert example.index("which name should I write under?") < \
         example.index("Done. Practice now holds Interview 3.")
     assert "the AI's codings" not in _readme()
     assert "coder_name" in inspect.signature(server.create_project).parameters

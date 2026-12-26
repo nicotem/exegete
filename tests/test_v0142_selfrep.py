@@ -624,15 +624,17 @@ class TestTheDocumentsSayExegete:
             "Exegete searches these places by default:"),
         # v0.15.2: the Terminal routes moved to the Terminal guide
         "docs/installing-from-the-terminal.md": (
-            "which groups Exegete's work with the assistant's under one "
+            # (v0.15.5: what Exegete and that assistant write, where it
+            # said their work)
+            "which groups what Exegete and that assistant write under one "
             "coder",
             "check whether the change was made (ask for the project summary, "
             "or the list of backups): Exegete may have finished it."),
         "TOOLS.md": (
             # (v0.15.2: without the release numbers; v0.15.5, the claims
             # audit's point 58: what the name is, not a default)
-            "`AI Coding Assistant` is the name on the AI codings Exegete "
-            "made before each project had an AI coder name of its own",),
+            "`AI Coding Assistant` is the name on codings Exegete wrote "
+            "before each project had an AI coder name of its own",),
     }
     SAID_THE_SERVER = (
         "the server only stores and applies what is marked approved",

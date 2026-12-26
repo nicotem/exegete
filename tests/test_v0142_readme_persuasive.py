@@ -418,6 +418,9 @@ def _tools(mode="full"):
 # The reading labels switch: "By default" before the labels' sentence,
 # 11 characters, and the review list's "each passage, its reason and any
 # label", in the paragraph and the drawing, 8 fewer: 42,117 in 657.
+# What the AI coder name shows: the example's question asks which name
+# the assistant writes under, and the researcher's own name is said to
+# be on the codings made by hand, 7 characters fewer: 42,110 in 657.
 README_LIMIT = 42_117
 README_LINES = 657
 
@@ -749,7 +752,7 @@ def test_the_example_shows_the_steps_the_software_takes():
         # a text brought in through the conversation
         "Bring this into the project Practice as \"Interview 3\".",
         # the AI coder name, asked before the first write
-        "which name should my work be stored under?",
+        "which name should I write under?",
         "Done. Practice now holds Interview 3.",
         # a coding session for a file the researcher names
         "suggest codings in Interview 3.",

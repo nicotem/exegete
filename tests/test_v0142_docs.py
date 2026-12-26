@@ -724,8 +724,10 @@ def test_deleting_the_name_file_says_its_exception():
     question, as the server's own warning says (removing_alone_warning)."""
     privacy = _flat("PRIVACY.md")
     # (v0.15.4: a suggestion, where it was an instruction; the readability
-    # reading: the exception in sentences of its own)
-    assert ("Deleting it makes the next AI write ask for the name again. "
+    # reading: the exception in sentences of its own; v0.15.5, the AI
+    # coder name in the documents: the next write that needs the name)
+    assert ("Deleting it makes the next write that needs the name ask for "
+            "it again. "
             "The exception is when the earlier `qualcoder_mcp.json` beside "
             "it could not be marked as moved and still holds a name, which "
             "Exegete says while it stays unmarked. That name would then come "

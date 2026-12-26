@@ -814,7 +814,7 @@ class TestTheDocuments:
             # default" (the claims audit's point 58)
             "Quick picks if you have no preference: `AI Coding Assistant`, "
             "or a name of your own. `AI Coding Assistant` is the name on "
-            "the AI codings Exegete made before each project had an AI "
+            "codings Exegete wrote before each project had an AI "
             "coder name of its own. A REFI-QDA export also gives the AI "
             "that name when neither the project nor Exegete's settings "
             "hold one. No write falls back to it: a write that needs a "

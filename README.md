@@ -19,7 +19,7 @@ format, so it can also be opened in
 software for qualitative analysis.
 
 > **You:** Bring this into the project Practice as "Interview 3". [text]\
-> **Assistant:** First: which name should my work be stored under?\
+> **Assistant:** First: which name should I write under?\
 > **You:** "AI assistant".\
 > **Assistant:** Done. Practice now holds Interview 3.\
 > **You:** Add a code "coping"; suggest codings in Interview 3.\
@@ -398,8 +398,8 @@ tool set cannot create a project or bring documents in: "A first
 project", in the Terminal guide's recipe, says how to do both once.
 
 **Two coder names.** When it makes the project, the assistant asks for
-your own coder name, unless you have filled it in Exegete's settings.
-The project keeps it so that your work and the AI's stay apart. Any name
+your own coder name, unless you have filled it in Exegete's settings. It
+is on the codings you make by hand, not on what Exegete writes. Any name
 you choose will do, and if you do not know yours, say so. Before Exegete
 first writes to the project, the assistant asks for the AI coder name.
 Exegete keeps it per project, and writes what is done through the

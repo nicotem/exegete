@@ -1194,27 +1194,27 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   of falling back to `~/Documents/Exegete projects`. The desktop
   extension sets it, so an emptied "Folder for projects" never sends
   projects into a synced Documents folder.
-- `EXEGETE_CODER_NAME` (0.15.0): your own coder name, the name your own
-  codings carry in a project, kept apart from the AI's. Set, it is given
-  by `create_project` to each project it makes, without asking, and the
-  answer says the name came from the settings (`coder_name_source`);
-  unset or blank, the assistant asks for it at each new project.
-  Projects that already exist keep their coder name, or their lack of
-  one: Exegete gives it only to the projects it creates from now on, and
-  selecting a project that records another name, or none, or whose AI
-  coder name is this one, says so (`coder_name_notes`). It must differ
-  from the AI coder name: with `EXEGETE_AI_CODER_NAME` the same,
-  `create_project` makes no project until one of them is changed, and
-  `set_project_ai_coder_name` refuses it as an AI coder name. If you
-  also use QualCoder, use the name its settings show as "Current coder",
-  exactly as written there. The value is trimmed and follows the rules
-  for `EXEGETE_AI_CODER_NAME`, below (at most 80 characters, single-line
-  plain text, no invisible formatting character, no `#####`). An invalid
-  value stops Exegete at start-up with "Error: EXEGETE_CODER_NAME ..."
-  on stderr, naming the setting, never its value, and saying where to
-  change it, or to leave it empty to be asked for the name in each new
-  project. The desktop extension sets it from its "Your coder name"
-  setting.
+- `EXEGETE_CODER_NAME` (0.15.0): your own coder name, the name on the
+  codings you make by hand in a project, in any software, kept apart
+  from the AI coder name. Set, it is given by `create_project` to each
+  project it makes, without asking, and the answer says the name came
+  from the settings (`coder_name_source`); unset or blank, the assistant
+  asks for it at each new project. Projects that already exist keep
+  their coder name, or their lack of one: Exegete gives it only to the
+  projects it creates from now on, and selecting a project that records
+  another name, or none, or whose AI coder name is this one, says so
+  (`coder_name_notes`). It must differ from the AI coder name: with
+  `EXEGETE_AI_CODER_NAME` the same, `create_project` makes no project
+  until one of them is changed, and `set_project_ai_coder_name` refuses
+  it as an AI coder name. If you also use QualCoder, use the name its
+  settings show as "Current coder", exactly as written there. The value
+  is trimmed and follows the rules for `EXEGETE_AI_CODER_NAME`, below
+  (at most 80 characters, single-line plain text, no invisible
+  formatting character, no `#####`). An invalid value stops Exegete at
+  start-up with "Error: EXEGETE_CODER_NAME ..." on stderr, naming the
+  setting, never its value, and saying where to change it, or to leave
+  it empty to be asked for the name in each new project. The desktop
+  extension sets it from its "Your coder name" setting.
 - `EXEGETE_AI_CODER_NAME`: the AI coder name in Exegete's settings. The
   name that rows actually carry is each project's own (see "Choosing the
   AI coder name" in TOOLS.md). Set, it is given by `create_project` to
@@ -1227,26 +1227,26 @@ the two of the check for new versions (`EXEGETE_UPDATE_CHECK` and
   offered first and checked against a project's own AI coder name, but
   never stored by itself. Give the model this host runs
   (`"Qwen 3.8 6bit"`). If you also use QualCoder 4.0's own assistant,
-  `AI Agent` is the exact name it writes under, which groups Exegete's
-  work with the assistant's under one coder in QualCoder's per-coder
-  visibility toggle, undo and reports. `default` and QualCoder's speaker
-  coder are never stored as an AI coder name: a new project is then made
-  without one, and its answer says why; nor are they, or your own coder
-  name, offered when a project is asked for one. Empty or unset, no name
-  is offered first. The value is trimmed and must be at most 80
-  characters of single-line plain text. It may hold no control
-  characters, no line or paragraph separators, and no invisible
-  formatting character of Unicode category Cf, which covers every
-  bidirectional control and every zero-width character. ZWNJ and ZWJ,
-  which spell words in Persian and Indic scripts, are the two
+  `AI Agent` is the exact name it writes under, which groups what
+  Exegete and that assistant write under one coder in QualCoder's
+  per-coder visibility toggle, undo and reports. `default` and
+  QualCoder's speaker coder are never stored as an AI coder name: a new
+  project is then made without one, and its answer says why; nor are
+  they, or your own coder name, offered when a project is asked for one.
+  Empty or unset, no name is offered first. The value is trimmed and
+  must be at most 80 characters of single-line plain text. It may hold
+  no control characters, no line or paragraph separators, and no
+  invisible formatting character of Unicode category Cf, which covers
+  every bidirectional control and every zero-width character. ZWNJ and
+  ZWJ, which spell words in Persian and Indic scripts, are the two
   exceptions. It must not contain `#####`, the QualCoder 4.0
   private-memo marker. An invalid value stops Exegete at start-up with
   "Error: EXEGETE_AI_CODER_NAME ..." on stderr. It must differ from your
-  own coder name (`EXEGETE_CODER_NAME`, and each project's): AI rows
-  would otherwise be indistinguishable from yours, in Exegete's reads
-  and, if you use it, in QualCoder, and the setter refuses that name
-  anyway. The desktop extension sets it, under both spellings, from its
-  "AI coder name" setting.
+  own coder name (`EXEGETE_CODER_NAME`, and each project's): rows
+  written through the assistant would otherwise be indistinguishable
+  from yours, in Exegete's reads and, if you use it, in QualCoder, and
+  the setter refuses that name anyway. The desktop extension sets it,
+  under both spellings, from its "AI coder name" setting.
 
   ```json
   "env": {

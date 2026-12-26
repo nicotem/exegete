@@ -1133,7 +1133,7 @@ class TestTheTool:
                 "one: no coding, annotation, case, memo, journal entry, code, "
                 "category, file, attribute or file-list view saved by "
                 "QualCoder carries it. This is the "
-                "researcher's own name, not the AI's (that is "
+                "researcher's own name, not the AI coder name (that is "
                 "`set_project_ai_coder_name`).") in tools
         assert ("The name can be corrected later with "
                 "`set_project_coder_name` only while nothing is recorded "

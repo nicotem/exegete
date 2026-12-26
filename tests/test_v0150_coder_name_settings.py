@@ -848,10 +848,13 @@ class TestTheDocuments:
             in install
         assert "The server still reads them" not in install
         assert "the server does not start, and says which" not in install
+        # (v0.15.5, the AI coder name in the documents: the codings made
+        # by hand, where it said "your own codings")
         assert ("- `EXEGETE_CODER_NAME` (0.15.0): your own coder name, the "
-                "name your own codings carry in a project, kept apart from "
-                "the AI's. Set, it is given by `create_project` to each "
-                "project it makes, without asking") in install
+                "name on the codings you make by hand in a project, in any "
+                "software, kept apart from the AI coder name. Set, it is "
+                "given by `create_project` to each project it makes, without "
+                "asking") in install
         assert ("Projects that already exist keep their coder name, or "
                 "their lack of one: Exegete gives it only to the projects it "
                 "creates from now on, and selecting a project that records "
@@ -875,9 +878,9 @@ class TestTheDocuments:
                 "the answer that creates the project says where the name "
                 "came from (`coder_name_source`, with `coder_name_note` when "
                 "the settings hold another name); refuses a coder name equal "
-                "to the AI coder name in the settings, or one AI work is "
-                "stored under (`AI Coding Assistant`, the name on the AI "
-                "codings Exegete made before each project had an AI coder "
+                "to the AI coder name in the settings, or a name an "
+                "assistant writes under (`AI Coding Assistant`, the name on "
+                "codings Exegete wrote before each project had an AI coder "
                 "name of its own, or `AI Agent`, the name QualCoder 4.0's "
                 "assistant "
                 "writes under), whether given or in the settings, and every "
@@ -935,9 +938,10 @@ class TestTheDocuments:
                 "A coder name that is not the "
                 "researcher's real name works as well, for a researcher who "
                 "would rather the AI provider did not see it.") in item
-        assert ("A name that belongs to a person (the project's own coder "
-                "name, or the one in Exegete's settings) is refused") \
-            in privacy
+        # (v0.15.5: the researcher's own names, which are what the setter
+        # refuses, where it said any name that belongs to a person)
+        assert ("Your own coder name (the project's, or the one in "
+                "Exegete's settings) is refused") in privacy
 
     def test_quickstart(self):
         # v0.15.1, the small corrections: the restart the setting needs is

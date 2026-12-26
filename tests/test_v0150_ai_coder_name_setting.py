@@ -730,7 +730,8 @@ class TestTheDocuments:
         # guide, and points to these two ways rather than repeat them)
         assert ("- in a project that has no AI coder name, the first time "
                 "a write needs one.") in guide
-        assert "\"Which coder name do AI codings carry?\", below" in guide
+        assert ("\"Which coder name do codings written through the "
+                "assistant carry?\", below") in guide
 
     def test_the_changelog(self):
         text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")

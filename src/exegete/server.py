@@ -7178,11 +7178,12 @@ def get_coded_segments(code_id: int, limit: int = 100,
         payload["codings_not_shown"] = not_shown
     note = _coder_visibility_note(coder)
     if note:
-        if coder is None:
+        if normalised_coder is None:
             # Count suppressed rows for THIS code (disclosure may count,
             # never name, hidden coders), on the files of file_ids as the
             # segments and codings_not_shown are (v0.15.4, the claims
-            # audit's point 44); an empty list is every file
+            # audit's point 44); an empty list is every file, and a blank
+            # coder is no coder (v0.15.5)
             suppressed = (db_.count_codings_for_code(
                 code_id, honor_visibility=False, file_ids=scoped_files)
                 - db_.count_codings_for_code(code_id, file_ids=scoped_files))
@@ -23350,6 +23351,10 @@ def export_coded_segments_report(
     refusal = _refuse_unknown_coder(ro_db, coder)
     if refusal is not None:
         return json.dumps(refusal, indent=2)
+    # The coder as the check read it: a blank one is no coder, and a name
+    # with spaces around it the name within, in the rows, the txt header
+    # and the answer alike (v0.15.5)
+    coder = normalize_coder(coder) or ""
     if file_ids:
         for fid in file_ids:
             validate_id(fid, "file_ids")

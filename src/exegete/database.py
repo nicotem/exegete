@@ -9955,14 +9955,16 @@ class QualcoderDatabase:
         CONTAINMENT rule (a coding belongs to a case iff fully inside
         one of the case's case_text spans on the same fid
         (pos0 >= case.pos0 AND pos1 <= case.pos1)), ordered code name,
-        case name. Coder filter is an EXACT owner match (never LIKE);
-        search_text is a seltext substring; important filters
-        important=1. Text codings only (image/AV excluded, disclosed by
-        the caller). Orphaned codings are excluded by the source join,
-        exactly as upstream.
+        case name. Coder filter is an EXACT owner match (never LIKE) of
+        the coder as normalize_coder reads it, so a blank coder is every
+        coder (v0.15.5); search_text is a seltext substring; important
+        filters important=1. Text codings only (image/AV excluded,
+        disclosed by the caller). Orphaned codings are excluded by the
+        source join, exactly as upstream.
         """
         if coder is not None and not isinstance(coder, str):
             raise TypeError("coder must be a string")
+        coder = normalize_coder(coder)
         if search_text is not None and not isinstance(search_text, str):
             raise TypeError("search_text must be a string")
         params: List[Any] = []
